@@ -269,7 +269,7 @@ class WebAppReleaseContract(unittest.TestCase):
         commands = [call.args[0] for call in run.call_args_list]
         self.assertEqual([command[2] for command in commands], ['setup', 'build', 'stage', 'test'])
         self.assertEqual(commands[0][-2:], ['--scope', 'browser'])
-        self.assertTrue(all('--scope' not in command for command in commands[1:]))
+        self.assertTrue(all(command[-2:] == ['--scope', 'browser'] for command in commands[1:]))
         self.assertTrue(all('--repo-root' in command for command in commands))
 
     def test_web_setup_detects_component_outputs_in_builds(self):

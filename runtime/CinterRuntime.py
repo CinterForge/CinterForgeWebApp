@@ -500,11 +500,13 @@ def _stream_file(environ, start_response, root: Path, relative: str, *, private:
         resolved_root = root.resolve(strict=True)
         resolved_path = path.resolve(strict=True)
         if (not resolved_path.is_relative_to(resolved_root) or not resolved_path.is_file()
-                or any(part.startswith(".") for part in relative.split("/"))):
+                or (any(part.startswith(".") for part in relative.split("/"))
+                    and relative != ".well-known/apple-app-site-association")):
             raise FileNotFoundError(relative)
         size = resolved_path.stat().st_size
         mime, _ = mimetypes.guess_type(resolved_path.name)
-        headers = [("Content-Type", mime or "application/octet-stream"),
+        headers = [("Content-Type", "application/json" if relative == ".well-known/apple-app-site-association"
+                    else (mime or "application/octet-stream")),
                    ("Content-Length", str(size)), ("X-Content-Type-Options", "nosniff"),
                    ("Cache-Control", "no-store" if private else "public, max-age=60")]
         if private:

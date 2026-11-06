@@ -21,7 +21,7 @@ def setup(workspace: Path, builds: Path) -> None:
     for phase in ('setup', 'build', 'stage', 'test'):
         subprocess.run([sys.executable, str(command), phase, 'plugins',
                         '--repo-root', str(owner), '--builds', str(builds)]
-                       + (['--scope', 'browser'] if phase == 'setup' else []),
+                       + ['--scope', 'browser'],
                        cwd=owner, check=True)
 
 

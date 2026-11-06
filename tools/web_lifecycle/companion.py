@@ -1,0 +1,33 @@
+"""WebApp-owned website integration for the sibling Companion App Clip.
+
+The authored native product stays in Companion; no Xcode build is triggered
+by Website Build. WebApp prepares its Apple website association and checks
+that bundle identifiers, entitlements and the published artifact agree.
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+import shutil
+
+
+def setup(workspace: Path, builds: Path) -> dict:
+    owner = workspace / 'CinterForgeCompanion'
+    lifecycle = owner / 'build/appclip/lifecycle.py'
+    output = builds / 'websites/content/CinterForgeCompanion/static/.well-known/apple-app-site-association'
+    if not lifecycle.is_file():
+        raise FileNotFoundError(f'Companion App Clip owner lifecycle missing: {lifecycle}')
+    spec = importlib.util.spec_from_file_location('companion_appclip_for_web', lifecycle)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.execute('setup', builds=builds)
+    module.execute('stage', builds=builds)
+    module.execute('test', builds=builds)
+    source = builds / 'Companion/Website/static/.well-known/apple-app-site-association'
+    data = json.loads(source.read_text(encoding='utf-8'))
+    if 'TAN2T5524R.com.cinterforge.ar.Clip' not in data['appclips']['apps']:
+        raise RuntimeError('Companion App Clip AASA identity mismatch')
+    output.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, output)
+    return {'association': str(output), 'app_clip': data['appclips']['apps'][0]}

@@ -55,14 +55,24 @@ def _valid_web(builds: Path, tool: str) -> bool:
 
 def setup(workspace: Path, builds: Path, *, refresh: bool = False) -> None:
     """Delegate each browser product to its WebApp-owned lifecycle file."""
-    from web_lifecycle import code, voxel, plugins
+    from web_lifecycle import code, voxel, plugins, ifplayer, companion
     workspace = workspace.resolve()
     builds = builds.resolve()
     for name, (env, url) in SOURCES.items():
         ensure_checkout(workspace, builds, name, env, url)
+    ifplayer.execute('setup', builds, inspect_only=True)
     code.setup(workspace, builds, refresh=refresh)
     voxel.setup(workspace, builds, refresh=refresh)
     plugins.setup(workspace, builds)
+    # Companion remains the App Clip source owner. Build its website association
+    # via this WebApp-owned adapter, without forcing a native Xcode compile.
+    companion_checkout = workspace / 'CinterForgeCompanion'
+    (builds / 'websites/content/CinterForgeCompanion/static').mkdir(parents=True, exist_ok=True)
+    if companion_checkout.is_dir():
+        companion.setup(workspace, builds)
+        print('[WebApp setup] Companion App Clip website association staged', flush=True)
+    else:
+        print('[WebApp setup] Companion checkout missing; native App Clip web integration skipped', flush=True)
     print(f'[WebApp setup] Verified CodeOSS and Voxel browser outputs in {builds / "InteractiveFiction"}', flush=True)
     print(f'[WebApp setup] Plugins browser-safe Packs staged in {builds / "Packs/Plugins/Staged/Browser"}', flush=True)
 

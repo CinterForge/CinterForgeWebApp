@@ -23,8 +23,13 @@ def setup(workspace: Path, builds: Path) -> dict:
     spec.loader.exec_module(module)
     module.execute('setup', builds=builds)
     module.execute('stage', builds=builds)
-    module.execute('test', builds=builds)
+    # Website integration validates only the hosted association and must not
+    # claim native App Clip acceptance. Companion's separate `test appclip`
+    # requires an actual Xcode build receipt and embedded AppClips/*.app.
     source = builds / 'Companion/Website/static/.well-known/apple-app-site-association'
+    staged = builds / 'Companion/Staged/AppClip/apple-app-site-association'
+    if not staged.is_file() or staged.read_bytes() != source.read_bytes():
+        raise RuntimeError('Companion staged App Clip association differs from website source')
     data = json.loads(source.read_text(encoding='utf-8'))
     if 'TAN2T5524R.com.cinterforge.ar.Clip' not in data['appclips']['apps']:
         raise RuntimeError('Companion App Clip AASA identity mismatch')

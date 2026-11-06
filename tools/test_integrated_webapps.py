@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import errno
 import json
 from pathlib import Path
 import shutil
@@ -33,6 +34,13 @@ class WebAppReleaseContract(unittest.TestCase):
         self.site = self.builds / 'websites/dev'
         self.site.mkdir(parents=True)
         (self.site / 'index.html').write_text('<html>WebApp</html>')
+        # Plugins Setup/Build/Stage creates an explicit public-safe catalog.
+        # Draft and private CONV FAQs never enter this browser stage.
+        plugin_stage = self.builds / 'Packs/Plugins/Staged/Browser'
+        plugin_stage.mkdir(parents=True)
+        (plugin_stage / 'catalog.json').write_text(json.dumps({
+            'schema': 'cinterforge.plugins.browser-packs.v1', 'packs': []
+        }))
         # IFPlayer's Blockify implementation must remain when Converter is absent.
         blockify = self.site / 'Code/IFPlayer/Runtime/Engine/Asset/Blockify'
         blockify.mkdir(parents=True)
@@ -63,6 +71,31 @@ class WebAppReleaseContract(unittest.TestCase):
                 output.parent.mkdir(parents=True, exist_ok=True)
                 output.write_bytes(content)
 
+    def test_plugins_stage_missing_fails_closed(self):
+        (self.builds / 'Packs/Plugins/Staged/Browser/catalog.json').unlink()
+        with self.assertRaisesRegex(RuntimeError, 'Plugins browser staging missing'):
+            build_components(self.repo, self.builds)
+
+    def test_plugins_stage_rejects_unlisted_private_pack(self):
+        stage = self.builds / 'Packs/Plugins/Staged/Browser'
+        (stage / 'CONV-HOPE').mkdir()
+        (stage / 'CONV-HOPE/faq.json').write_text('private')
+        with self.assertRaisesRegex(RuntimeError, 'Unreviewed file'):
+            build_components(self.repo, self.builds)
+
+    def test_existing_collection_cinter_forge_modes_remain_loaded(self):
+        # The first three website demos are modes of ONE WebApp, not new
+        # standalone Hugo products. Preserve their source and load ordering.
+        source = Path(__file__).resolve().parents[1]
+        loader = (source / 'layouts/partials/loaders/jsCodeFiles.html').read_text()
+        for mode in ('Collection', 'Cinter', 'Forge'):
+            script = f'static/Code/Workspaces/{mode}/{mode}.js'
+            self.assertTrue((source / script).is_file())
+            self.assertIn(script, loader)
+        self.assertIn('static/Code/CinterForge.js', loader)
+        self.assertTrue((source / 'static/Code/CinterForge.js').is_file())
+        self.assertFalse((source / 'static/Code/Cinter.js').exists())
+
     def test_webapp_packages_code_voxel_without_converter(self):
         built = build_components(self.repo, self.builds)
         self.assertEqual(set(built['components']), {'CodeOSS', 'Blockbench'})
@@ -86,6 +119,7 @@ class WebAppReleaseContract(unittest.TestCase):
         self.assertTrue(any(item['id'] == 'games' for item in faq['entries']))
         packaged = build_webapp(self.repo, self.builds)
         self.assertTrue((packaged / 'websites/dev/cinter/faq.json').is_file())
+        self.assertTrue((packaged / 'websites/dev/plugins/catalog.json').is_file())
 
     def test_no_model_faq_rejects_unsafe_links_and_duplicate_ids(self):
         csv_path = self.repo / 'tools/faq/cinter_faq.csv'
@@ -152,6 +186,55 @@ class WebAppReleaseContract(unittest.TestCase):
             self.assertEqual(set(p.filename.removeprefix('2026/') for p in bundle.infolist()),
                              set(manifest['files']) | {'manifest.json'})
 
+    def test_repeat_build_is_safe_when_finder_mutates_old_release_during_cleanup(self):
+        # On macOS the old package may receive .DS_Store after rmtree has
+        # enumerated a directory. That must never invalidate the new release
+        # or leave a .previous-build gate that breaks the next Build.
+        build_components(self.repo, self.builds)
+        package = build_webapp(self.repo, self.builds)
+        old_manifest = json.loads((package / 'manifest.json').read_text())
+        original_rmtree = shutil.rmtree
+        failures = []
+        retired_root = self.builds / 'Intermediates/WebApps/Retired'
+
+        def concurrent_finder_write(path, *args, **kwargs):
+            directory = Path(path)
+            if directory.parent == retired_root and not failures:
+                (directory / 'websites/dev/.DS_Store').write_bytes(b'Finder changed it')
+                failures.append(directory)
+                raise OSError(errno.ENOTEMPTY, 'Directory not empty', str(directory))
+            return original_rmtree(path, *args, **kwargs)
+
+        with patch('package.shutil.rmtree', side_effect=concurrent_finder_write):
+            rebuilt = build_webapp(self.repo, self.builds)
+        self.assertEqual(rebuilt, package)
+        self.assertEqual(len(failures), 1)
+        self.assertTrue(failures[0].exists())
+        new_manifest = json.loads((rebuilt / 'manifest.json').read_text())
+        self.assertEqual(new_manifest, old_manifest)
+        archive = self.builds / 'CreativeSuite/Zipped/CinterForgeWebApp-2026.zip'
+        with zipfile.ZipFile(archive) as bundle:
+            self.assertEqual({entry.filename.removeprefix('2026/') for entry in bundle.infolist()},
+                             set(new_manifest['files']) | {'manifest.json'})
+            for path, digest in new_manifest['files'].items():
+                self.assertEqual(hashlib.sha256(bundle.read('2026/' + path)).hexdigest(), digest)
+        # Next build reclaims the retired package. No manual cleanup needed.
+        build_webapp(self.repo, self.builds)
+        self.assertFalse(failures[0].exists())
+        self.assertFalse(package.with_name(package.name + '.previous-build').exists())
+
+    def test_packaging_failure_keeps_previous_release_and_zip(self):
+        build_components(self.repo, self.builds)
+        package = build_webapp(self.repo, self.builds)
+        before = (package / 'manifest.json').read_bytes()
+        archive = self.builds / 'CreativeSuite/Zipped/CinterForgeWebApp-2026.zip'
+        archive_hash = hashlib.sha256(archive.read_bytes()).hexdigest()
+        with patch('package.zip_tree', side_effect=RuntimeError('simulated archive failure')):
+            with self.assertRaisesRegex(RuntimeError, 'simulated archive failure'):
+                build_webapp(self.repo, self.builds)
+        self.assertEqual((package / 'manifest.json').read_bytes(), before)
+        self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), archive_hash)
+
     def test_even_if_converter_checkout_exists_website_does_not_build_it(self):
         converter = self.root / 'CinterForgeConverter'
         converter.mkdir()
@@ -174,6 +257,20 @@ class WebAppReleaseContract(unittest.TestCase):
         build_components(self.repo, self.builds)
         self.assertFalse(candidate.exists())
         self.assertFalse(old_route.exists())
+
+    def test_web_setup_plugins_use_browser_only_not_full_rag_acquisition(self):
+        from web_lifecycle import plugins
+        owner = self.root / 'CinterForgePlugins'
+        owner.mkdir()
+        (owner / 'lifecycle.py').write_text('# fixture owner')
+        with patch.object(plugins.subprocess, 'run') as run:
+            plugins.setup(self.root, self.builds)
+        self.assertEqual(run.call_count, 4)
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertEqual([command[2] for command in commands], ['setup', 'build', 'stage', 'test'])
+        self.assertEqual(commands[0][-2:], ['--scope', 'browser'])
+        self.assertTrue(all('--scope' not in command for command in commands[1:]))
+        self.assertTrue(all('--repo-root' in command for command in commands))
 
     def test_web_setup_detects_component_outputs_in_builds(self):
         from web_setup import _valid_web

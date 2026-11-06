@@ -166,19 +166,15 @@ def build(repo: Path, builds: Path, site_output: Path | None = None) -> dict:
     from sys import path as module_path
     module_path.insert(0, str(repo / 'runtime'))
     from package import zip_tree
-    products = {}
-    for tool, (build_name, rel, marker, zip_name) in BUNDLES.items():
-        source = builds / 'InteractiveFiction' / build_name / 'Web'
-        if not source.is_dir():
-            raise RuntimeError(f'{tool} source-built browser output missing: {source}; run ./Cinter setup web')
-        destination = site / rel
-        result = copy_source_build(source, destination, tool)
-        if not (destination / marker).is_file():
-            raise RuntimeError(f'{tool} browser output incomplete: {marker}')
-        zip_tree(destination, release_dir / zip_name)
-        products[tool] = {'path': rel, 'marker': marker, 'zip': zip_name, **result}
+    from web_lifecycle import code, voxel
+    products = {
+        'CodeOSS': code.build(builds, site, release_dir, zip_tree),
+        'Blockbench': voxel.build(builds, site, release_dir, zip_tree),
+    }
     if_games = bundle_approved_if_games(builds, site / 'codeoss/if')
     faq = bundle_browser_faq(repo, site / 'cinter/faq.json')
+    from web_lifecycle import plugins
+    plugin_packs = plugins.embed(builds, site)
     # Converter is a separately built native Creative Suite application. Do not
     # build CC, ship a Converter browser bundle, or delete IFPlayer's own
     # Blockify sources. The latter are needed independently of Converter.
@@ -192,7 +188,8 @@ def build(repo: Path, builds: Path, site_output: Path | None = None) -> dict:
         shutil.rmtree(old_vendor)
     manifest = {'schema': 'cinterforge.webapp.embedded.v1', 'version': VERSION,
                 'launchable': 'CinterForgeWebApp', 'components': products,
-                'if_demo_games': len(if_games['games']), 'faq': faq}
+                'if_demo_games': len(if_games['games']), 'faq': faq,
+                'plugin_packs': plugin_packs}
     (site / 'cinterforge-web-components.json').write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + '\n', encoding='utf-8')
     print(f'[WebApp] Integrated Code and Voxel inside one Hugo site: {site}', flush=True)

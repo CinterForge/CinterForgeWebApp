@@ -13,6 +13,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import zipfile
+from uuid import uuid4
 
 VERSION = '2026'
 SCHEMA = 'cinterforge.webapp.bundle.v1'
@@ -75,6 +76,27 @@ def zip_tree(source: Path, output: Path) -> None:
         temp.replace(output)
     finally:
         temp.unlink(missing_ok=True)
+
+
+
+def _clean_retired_packages(builds: Path) -> None:
+    """Reclaim replaced packages without making a good new release fail.
+
+    Finder and other readers may create directory entries while rmtree walks
+    a previous version (macOS ENOTEMPTY / errno 66). Retired output is never
+    the current release or the staged runnable bundle, so a failed reclaim may
+    remain under Builds/Intermediates until a later build can remove it.
+    """
+    retired_root = builds / 'Intermediates/WebApps/Retired'
+    if not retired_root.is_dir():
+        return
+    for old in retired_root.iterdir():
+        if not old.is_dir() or not old.name.startswith(f'CinterForgeWebApp-{VERSION}-'):
+            continue
+        try:
+            shutil.rmtree(old)
+        except OSError as error:
+            print(f'[WebApp] Retained previous package for later cleanup: {old} ({error})', flush=True)
 
 
 def build(repo: Path, builds: Path, corporate_output: Path | None = None) -> Path:
@@ -143,20 +165,39 @@ def build(repo: Path, builds: Path, corporate_output: Path | None = None) -> Pat
             'embedded': ['CodeOSS', 'Voxel/Blockbench'],
             'files': asset_digests,
         }, indent=2, sort_keys=True) + '\n')
-        previous = destination.with_name(destination.name + '.previous-build')
-        if previous.exists():
-            raise RuntimeError(f'Unreconciled prior WebApp build: {previous}')
-        if destination.exists():
-            destination.rename(previous)
+        # Complete and validate the immutable archive while the candidate is
+        # private. No release is touched if ZIP creation fails.
+        candidate_zip = Path(workspace) / f'CinterForgeWebApp-{VERSION}.zip'
+        zip_tree(candidate, candidate_zip)
+        release_zip = zips / candidate_zip.name
+        release_zip.parent.mkdir(parents=True, exist_ok=True)
+        previous_zip = Path(workspace) / 'previous-release.zip'
+        retired_root = builds / 'Intermediates/WebApps/Retired'
+        retired_root.mkdir(parents=True, exist_ok=True)
+        previous = retired_root / f'CinterForgeWebApp-{VERSION}-{uuid4().hex}'
+        promoted = False
         try:
+            if destination.exists():
+                destination.rename(previous)
+            if release_zip.exists():
+                release_zip.rename(previous_zip)
             candidate.rename(destination)
-        except Exception:
-            if previous.exists() and not destination.exists():
+            promoted = True
+            candidate_zip.rename(release_zip)
+        except BaseException:
+            # A failure in either promotion restores both the directory and
+            # the exact old ZIP; Stage cannot consume a mixed-version pair.
+            if promoted and destination.exists():
+                destination.rename(candidate)
+            if previous.exists():
                 previous.rename(destination)
+            if previous_zip.exists():
+                previous_zip.rename(release_zip)
             raise
-        if previous.exists():
-            shutil.rmtree(previous)
-    zip_tree(destination, zips / f'CinterForgeWebApp-{VERSION}.zip')
+    # Older released versions are no longer inputs to the build. Their
+    # deletion is intentionally separate from the successful promotion; do
+    # not fail Build after a working directory and ZIP have been installed.
+    _clean_retired_packages(builds)
     print(f'[WebApp] BUILT one standalone CinterForgeWebApp + mini-server: {destination}', flush=True)
     return destination
 

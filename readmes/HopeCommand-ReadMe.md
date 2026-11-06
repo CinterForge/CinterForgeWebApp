@@ -36,7 +36,7 @@ So, every interactive element (button, link, form, select, etc.) should call the
 
 ## 2. Dispatcher stays simple (and tiny)
 
-`Cinter.HandleCommand` lives in `Cinter.js`:
+`Cinter.HandleCommand` lives in `CinterForge.js`:
 
 ```js
 Cinter.HandleCommand = function (commandDict) {
@@ -101,14 +101,14 @@ HandleCommand: function (commandDict) {
 
   Alternatively, modules that already have a reference to the workspace can call `Cinter.gWorkspaces[Cinter.gCurrentWorkspace].SomeMethod()`, but using the dispatcher keeps behaviour consistent.  
 <br>
-  > Note: **The dispatcher is the rule** whenever the code you need lives inside a workspace—always route it through `HandleCommand` and **do not reach over the controller wall.** That boundary lets us put any view on top of the document models. `Cinter.js` is the backbone of the front end and should stay tiny; adding new methods there should be extremely rare. If you think something belongs in `Cinter.js`, talk to Pete first so we can decide whether it should live there or if a manager should own it (even temporarily).
+  > Note: **The dispatcher is the rule** whenever the code you need lives inside a workspace—always route it through `HandleCommand` and **do not reach over the controller wall.** That boundary lets us put any view on top of the document models. `CinterForge.js` is the backbone of the front end and should stay tiny; adding new methods there should be extremely rare. If you think something belongs in `CinterForge.js`, talk to Pete first so we can decide whether it should live there or if a manager should own it (even temporarily).
 
 ## 6. Summary
 
 - **UI:** Always call `Cinter.HandleCommand(this)` and supply identifying attributes.
-- **Cinter.js:** Forwards the element to the current workspace’s `HandleCommand`.
+- **CinterForge.js:** Forwards the element to the current workspace’s `HandleCommand`.
 - **Workspace:** Implements `HandleCommand` to branch on the control and perform the action; returns `false` to cancel default behaviour.
-- **Respect the controller wall:** Workspace logic runs through `HandleCommand`; keep `Cinter.js` minimal and coordinate with Pete before expanding it.
+- **Respect the controller wall:** Workspace logic runs through `HandleCommand`; keep `CinterForge.js` minimal and coordinate with Pete before expanding it.
 
 Following this pattern keeps new features aligned with the Cinter architecture and avoids editing the core dispatcher again.
 
@@ -148,5 +148,5 @@ If your helper overlay, card browser, etc., needs to trigger a workspace action,
 - UI authors **just give controls names and call `Cinter.HandleCommand(this)`.**
 - Returning `false` from the workspace handler remains the way to block default behavior.
 
-**To add a new component** in this system: (**A**) wire its controls to `Cinter.HandleCommand`, (**B**) make sure the current workspace knows about the controls’ `names`/`data`, and (**C**) implement the corresponding branch in `HandleCommand`. That keeps everything in line with the refactor and avoids touching core Cinter.js again.
+**To add a new component** in this system: (**A**) wire its controls to `Cinter.HandleCommand`, (**B**) make sure the current workspace knows about the controls’ `names`/`data`, and (**C**) implement the corresponding branch in `HandleCommand`. That keeps everything in line with the refactor and avoids touching core CinterForge.js again.
 [See above](#how-to-adapt-or-add-components)

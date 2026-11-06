@@ -10,7 +10,7 @@ The application switcher is the global navigation control for CinterForge’s wo
 | --- | --- | --- |
 | Host markup | `layouts/_default/index.html` | Renders the empty `[data-workspace-switcher]` container and the `#workspace` content host. |
 | Alternate partial | `layouts/partials/components/workspace_buttons.html` | Provides the same switcher hook for layouts that include the partial. |
-| Runtime controller | `static/Code/Cinter.js` | Loads metadata, owns switching/lifecycle/global state, and delegates switcher UI work. |
+| Runtime controller | `static/Code/CinterForge.js` | Loads metadata, owns switching/lifecycle/global state, and delegates switcher UI work. |
 | Switcher component | `static/Code/Components/WorkspaceSwitcher.js` | Builds controls, binds input/feedback behavior, and renders active state. |
 | Workspace registry | `static/Code/Workspaces/Workspaces.json` | Defines workspace names, HTML/JSON references, icon paths, feature flags, and canvas types. |
 | Mode configuration | `static/Code/Workspaces/app_mode.json` | Selects the default workspace and controls switcher/status/help/Cinter visibility. |

@@ -9,7 +9,7 @@ This guide describes the current process for adding a **development workspace** 
   - workspace-specific wrapper ids
   - workspace-specific toolbar/view hooks
   - local left/right drawer toggle JS
-- It is also registered in the loader, workspace registry, and `Cinter.js`.
+- It is also registered in the loader, workspace registry, and `CinterForge.js`.
 
 ## Current Status Of `Template`
 
@@ -128,11 +128,11 @@ That entry controls:
 - icon
 - feature flags
 
-### 4. Initialize It In `Cinter.js`
+### 4. Initialize It In `CinterForge.js`
 
 Add the workspace constructor and init call in:
 
-- `static/Code/Cinter.js`
+- `static/Code/CinterForge.js`
 
 You need both:
 
@@ -228,7 +228,7 @@ For a new development workspace today:
 1. Start from `Template`.
 2. Copy the file set into a new workspace name.
 3. Rename every workspace-specific selector immediately.
-4. Register the new workspace in the loader, Sass index, registry, and `Cinter.js`.
+4. Register the new workspace in the loader, Sass index, registry, and `CinterForge.js`.
 5. Verify show / hide drawer toggles inside the new wrapper only.
 6. Build with Hugo and test the workspace in the app.
 

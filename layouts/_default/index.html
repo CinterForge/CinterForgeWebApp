@@ -26,7 +26,7 @@
 	<!-- Style Loader -->
 	{{ partial "loaders/styleLoader.html" . }}
 
-	<!-- One configurable API endpoint; set before loading Cinter.js. -->
+	<!-- One configurable API endpoint; set before loading CinterForge.js. -->
     <script>
         window.CINTERFORGE_WEB_API_URL = {{ .Site.Params.webapiurl | jsonify | safeJS }};
         window.CINTERFORGE_LOCAL_API_PORT = {{ .Site.Params.localapiport | jsonify | safeJS }};
@@ -51,7 +51,7 @@
 
 
 	{{/* // Main Controller - Workspace Switcher */}}
-	{{/* // Note: The data-workspace-switcher component's contents are set by Cinter.js */}}
+	{{/* // Note: The data-workspace-switcher component's contents are set by CinterForge.js */}}
 	{{/* // Note: data-workspace-switcher-style; "resizing-icons" (default), "button-group", "label-group" */}}
 	<div data-workspace-switcher data-workspace-switcher-style="label-group" data-position="top-center"></div>
 

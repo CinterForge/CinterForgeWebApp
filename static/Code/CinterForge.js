@@ -1,4 +1,4 @@
-// Cinter.js
+// CinterForge.js
 /*
 Copyright 2025 CinterForge Inc.
 

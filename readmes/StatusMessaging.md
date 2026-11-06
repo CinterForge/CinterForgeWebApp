@@ -5,7 +5,7 @@ This document captures every location where the UI status bar (`[data-status]`, 
 ## Status Helpers
 
 ### `Cinter.UpdateStatus(message, metadata?)`
-- Core setter defined in `static/Code/Cinter.js`.
+- Core setter defined in `static/Code/CinterForge.js`.
 - Locates `[data-status]` and writes the message.
 - Optional `metadata` object supports `origin` and `state` keys, which map to `data-status-origin` and `data-status-state` attributes for styling/telemetry.
 
@@ -30,8 +30,8 @@ this.gCinter.UpdateStatusBar(
 
 | Area | File | Notes |
 | --- | --- | --- |
-| Workspace switcher hover | `static/Code/Cinter.js` | `Cinter.EnsureWorkspaceControl` calls `UpdateStatus(workspaceName)` on hover. |
-| Folder open success | `static/Code/Cinter.js:864` | Legacy `LoadCinterCardFromMemory` path. |
+| Workspace switcher hover | `static/Code/CinterForge.js` | `Cinter.EnsureWorkspaceControl` calls `UpdateStatus(workspaceName)` on hover. |
+| Folder open success | `static/Code/CinterForge.js:864` | Legacy `LoadCinterCardFromMemory` path. |
 | Cinter3D viewer | `static/Code/Libs/Cinter/Cinter3D.js` | `SetCardTexture` & GLTF loaders use `this.gCinter.UpdateStatus`. |
 | Mosaic workspace | `static/Code/Workspaces/Mosaic/Mosaic.js` | Mirrors Cinter3D card loading. |
 | Generate workspace | `static/Code/Workspaces/Generate/Generate.js` | Numerous updates: batch toggle, prompt generation, template swaps, rendering progress, downloads, viewer init, cancellation, etc. |

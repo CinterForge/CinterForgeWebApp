@@ -2,7 +2,7 @@
 
 ## Prompt Dispatch
 - The Generate workspace form posts to `/cinterimage` (`CinterWebApp/layouts/workspace/generate.html:340`, `CinterWebApp/layouts/workspace/generate.html:341-416`). Hidden fields such as `prompt_text`, `uci`, model info, etc., are populated just before submit (`CinterWebApp/static/Code/Workspaces/Generate/Generate.js:520-559`).
-- Submission is proxied through `Cinter.GenerateImage` into `GenerateWorkspace.GenerateImage`, which streams the form to the server and starts polling the viewer service for progress (`CinterWebApp/static/Code/Cinter.js:770-775`, `CinterWebApp/static/Code/Workspaces/Generate/Generate.js:697-745`). Progress polling hits `http://<host>:8080/dlprogress…` and `…/aistep…` (`CinterWebApp/static/Code/Workspaces/Generate/Generate.js:625-663`, `CinterWebApp/static/Code/Workspaces/Generate/Generate.js:563-604`).
+- Submission is proxied through `Cinter.GenerateImage` into `GenerateWorkspace.GenerateImage`, which streams the form to the server and starts polling the viewer service for progress (`CinterWebApp/static/Code/CinterForge.js:770-775`, `CinterWebApp/static/Code/Workspaces/Generate/Generate.js:697-745`). Progress polling hits `http://<host>:8080/dlprogress…` and `…/aistep…` (`CinterWebApp/static/Code/Workspaces/Generate/Generate.js:625-663`, `CinterWebApp/static/Code/Workspaces/Generate/Generate.js:563-604`).
 
 ## Server Routing
 - The HTTP handler spots posted forms that include `prompt_text` and rewrites them into an `image?…` command for Cinter’s dispatcher (`CinterServer/python/libs/cf/io/CinterHTTP.py:35-48`).  

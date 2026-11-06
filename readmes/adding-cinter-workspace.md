@@ -17,8 +17,8 @@ Use this checklist right after cloning the `Template` workspace into `static/Cod
   ```
 - Use whichever `featureFlag` values and `canvasType` your workspace needs.
 
-## 2. Register the controller in Cinter.js
-- In `static/Code/Cinter.js` inside `Cinter.InitializeWorkspaces()`:
+## 2. Register the controller in CinterForge.js
+- In `static/Code/CinterForge.js` inside `Cinter.InitializeWorkspaces()`:
   1. Instantiate the workspace:
      ```js
      this.gWorkspaces["Cinter"] = new CinterWorkspace();

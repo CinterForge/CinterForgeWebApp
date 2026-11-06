@@ -62,7 +62,7 @@ Update these core files:
   - `"png": "../../../Assets/Images/NewName.png"`
 - `layouts/partials/loaders/jsCodeFiles.html`
   - workspace script include path
-- `static/Code/Cinter.js`
+- `static/Code/CinterForge.js`
   - workspace object key
   - constructor name
   - init call and workspace settings key
@@ -144,7 +144,7 @@ If onboarding appears but tooltips do not:
 ## Minimal Rename Checklist
 
 - `Workspaces.json` updated
-- `Cinter.js` workspace mapping updated
+- `CinterForge.js` workspace mapping updated
 - JS include path updated
 - Workspace folder/file names updated
 - `helperInfo.json` updated

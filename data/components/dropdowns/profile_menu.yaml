@@ -1,0 +1,44 @@
+id: profile-menu
+name: profile_menu
+type: dropdown
+variant: menu
+label: Profile menu
+density: compact
+popover: auto
+popoverSide: bottom
+popoverAlign: end
+
+trigger:
+  variant: icon
+  ariaLabel: Profile menu
+  title: Profile menu
+  leading:
+    type: icon
+    name: personCropCircle
+    width: 24
+    height: 24
+
+header:
+  title: Account
+  info: Settings and session controls
+
+groups:
+  - label: Workspace
+    name: workspace
+    items:
+      - title: Settings
+        layout: menu
+        action: open-settings
+        leading:
+          type: icon
+          name: gearshape
+  - separator: true
+  - label: Session
+    name: session
+    items:
+      - title: Quit CinterForge
+        layout: menu
+        action: quit-app
+        leading:
+          type: icon
+          name: power

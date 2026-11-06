@@ -1,0 +1,64 @@
+id: character-summary
+type: dropdown
+variant: popover
+label: Character summary
+density: default
+popover: auto
+popoverSide: bottom
+popoverAlign: start
+closeOnSelect: false
+
+trigger:
+  variant: inline
+  ariaLabel: Open Marina Vale summary
+  leading:
+    type: image
+    src: /images/characters/marina.jpg
+    alt: ""
+  label:
+    primary: Marina Vale
+    meta: Quick summary
+  trailing:
+    type: icon
+    value: ⌄
+
+header:
+  title: Marina Vale
+  info: Descriptive popover content
+
+groups:
+  - label: Overview
+    name: overview
+    items:
+      - layout: entity
+        title: Forest faction
+        info: Support mage with shield and cleanse utility
+        meta: Rare
+        leading:
+          type: icon
+          value: ✦
+      - layout: entity
+        title: Deployment
+        info: Available for active roster assignment
+        meta: Ready
+        leading:
+          type: icon
+          value: ✓
+  - separator: true
+  - label: Loadout
+    name: loadout
+    items:
+      - layout: entity
+        title: Bloom Staff
+        info: Primary focus weapon
+        meta: Tier 3
+        leading:
+          type: icon
+          value: ⚚
+      - layout: entity
+        title: Verdant Ward
+        info: Defensive passive kit
+        meta: Equipped
+        leading:
+          type: icon
+          value: ⛨

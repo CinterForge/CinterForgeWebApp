@@ -1,0 +1,3062 @@
+@use 'sass:color'
+@use 'sass:map'
+@use '../core/variables' as vars
+@use '../core/mixins'
+@use '../core/tokens/foundations' as f
+
+// #mainBody[data-workspace="Collection"]
+
+// ----------------------------------------------------
+// iPad / macOS split-view shell — Apple-like styling
+// Compatible with Hugo’s LibSass pipeline (no @use)
+// ----------------------------------------------------
+
+/* ============================
+ Collection Sidebar Variables
+ ============================ */
+
+/* Base colors */
+$color-surface: #1e1e1e // card background
+$color-border: #2a2a2a // card + list borders
+$color-text: #f5f5f5 // main text
+$color-text-muted: #c0c0c0b9 // secondary / muted text
+
+/* Accents */
+$color-accent-bg: #2e3a4f // selected row background
+$color-accent-text: #ffffff // selected row text
+$color-badge-bg: #444b5a // badge background
+$color-badge-text: #dcdcdc // badge text
+$color-star: #f5c518 // "starred" icon yellow
+
+$-ws-tokens: f.$workspace-switcher
+$collection-ws-button: map.get($-ws-tokens, 'button')
+$collection-ws-active: map.get($-ws-tokens, 'active')
+$collection-ws-label: map.get($-ws-tokens, 'label')
+
+/* Shadows */
+$shadow-light: 0 1px 3px rgba(0, 0, 0, .25)
+$shadow-hover: 0 2px 6px rgba(0, 0, 0, .35)
+
+/* Typography */
+$font-size-base: .9rem
+$font-size-small: .75rem
+$font-size-tiny: .7rem
+$font-weight-normal: 400
+$font-weight-semibold: 600
+$font-weight-bold: 700
+
+/* Spacing */
+$card-padding: map.get(vars.$space, 'lg')
+$list-row-padding: .4rem 1rem
+$list-nested-indent: 1.25rem
+$list-nested-padding: .75rem
+$gap-cards: map.get(vars.$space, 'lg')
+$radius-card: map.get(vars.$radius, 'lg')
+$radius-badge: map.get(vars.$radius, 'lg')
+
+
+// ------- Foundations
+$font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif
+$font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, "Courier New", monospace
+
+$radius-s: map.get(vars.$radius, 'md')
+$radius-m: map.get(vars.$radius, 'lg')
+$radius-l: map.get(vars.$radius, 'xl')
+
+$sp-1: map.get(vars.$space, 'xs')
+$sp-2: map.get(vars.$space, 'sm')
+$sp-3: map.get(vars.$space, 'md')
+$sp-4: map.get(vars.$space, 'lg')
+$sp-5: map.get(vars.$space, 'xl')
+$sp-6: map.get(vars.$space, '2xl')
+$sp-8: map.get(vars.$space, '3xl')
+$collection-panel-width: map.get(vars.$workspace-layout, 'panel-width')
+
+
+// Light theme (tweak to taste)
+$bg-window: #f5f6f8
+$bg-surface: #ffffff
+$bg-sidebar: #f2f3f7
+$bg-card: #ffffff
+$ink: $color-text // #111214
+$ink-muted: #5d6270
+$ink-subtle: #7c8191
+$blue: #0a84ff
+$purple: #8e7aff
+$hairline: rgba(0,0,0,.08)
+$shadow-1: 0 1px 2px rgba(0,0,0,.06), 0 3px 8px rgba(0,0,0,.04)
+$shadow-2: 0 6px 18px rgba(0,0,0,.08)
+$shadow-bevel: 0 8px 32px rgba(31,38,135,.162),inset 0 4px 20px rgba(255,255,255,.38)
+
+$bg-gradient-hover: linear-gradient(135deg, rgba(74, 222, 255, .55), rgba(99, 102, 241, .64))
+$bg-gradient-active: linear-gradient(135deg, rgba(74, 222, 255, .85), rgba(99, 102, 241, .92))
+
+
+// ------- App Shell
+.app-shell
+  position: absolute
+  top: 0
+  bottom: var(--app-workspace-bottom-clearance)
+  left: 0
+  right: 0
+  width: 100%
+  height: auto
+  margin: 0
+
+  font-family: $font-ui
+  color: $ink
+  background: transparent // $bg-window
+  min-height: 0
+  padding: $sp-4
+
+  // Note: From Splash overlay
+  // background-color: rgba(0, 0, 0, 1)
+  // background-image: url("../Assets/Images/StartupSplash.png")
+  background-repeat: no-repeat
+  background-position: center center
+  background-attachment: fixed
+  background-size: cover
+  @include mixins.background-stack('forge-ribbon')
+
+  @include mixins.respond('tablet')
+    padding: $sp-6
+
+  &.app-shell-compact
+    padding: $sp-2
+  &.app-shell-no-pad
+    padding: 0
+  &.app-shell-no-status
+    bottom: var(--app-bottom-offset)
+
+
+#collection-workspace
+  .collection-deck-menu
+    position: absolute
+    z-index: 40
+    display: flex
+    min-width: 240px
+    max-width: 320px
+    flex-direction: column
+    gap: $sp-1
+    padding: $sp-2
+    border-radius: 8px
+    border: 1px solid rgba(255,255,255,.16)
+    background: rgba(22, 25, 32, .96)
+    box-shadow: 0 16px 36px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.08)
+    backdrop-filter: blur(12px) saturate(130%)
+
+    &[hidden]
+      display: none !important
+
+    &__title
+      padding: $sp-1 $sp-2 $sp-2
+      color: rgba(255,255,255,.9)
+      font-size: .78rem
+      font-weight: 700
+      line-height: 1.2
+
+    &__label
+      padding: $sp-1 $sp-2
+      color: rgba(255,255,255,.58)
+      font-size: .68rem
+      font-weight: 700
+      line-height: 1.2
+      text-transform: uppercase
+
+    &__divider
+      block-size: 1px
+      margin: $sp-1 0
+      background: rgba(255,255,255,.12)
+
+    &__item
+      @include mixins.control-reset
+      display: flex
+      align-items: center
+      width: 100%
+      min-height: 32px
+      padding: 0 $sp-2
+      border-radius: 6px
+      color: rgba(255,255,255,.86)
+      font-size: .76rem
+      font-weight: 600
+      line-height: 1.2
+      text-align: left
+
+      &:hover,
+      &:focus-visible
+        background: rgba(78, 157, 255, .2)
+        color: white
+        outline: none
+
+      &--primary
+        color: rgba(220, 240, 255, .96)
+
+      &:disabled
+        opacity: .42
+        cursor: not-allowed
+        color: rgba(255,255,255,.48)
+        background: transparent
+
+    &__empty
+      padding: $sp-1 $sp-2 $sp-2
+      color: rgba(255,255,255,.56)
+      font-size: .74rem
+      line-height: 1.3
+
+  .collection-deck-import-dialog
+    position: absolute
+    inset: 0
+    z-index: 80
+    display: grid
+    place-items: center
+    padding: $sp-4
+    background: rgba(0,0,0,.42)
+    backdrop-filter: blur(6px)
+
+    &[hidden]
+      display: none !important
+
+    &__panel
+      display: grid
+      width: min(38rem, 100%)
+      gap: $sp-3
+      padding: $sp-4
+      border-radius: 8px
+      border: 1px solid rgba(255,255,255,.16)
+      background: rgba(22, 25, 32, .98)
+      box-shadow: 0 22px 56px rgba(0,0,0,.44), inset 0 1px 0 rgba(255,255,255,.08)
+
+    &__title
+      margin: 0
+      color: rgba(255,255,255,.92)
+      font-size: .95rem
+      font-weight: 800
+      line-height: 1.2
+
+    &__label
+      color: rgba(255,255,255,.72)
+      font-size: .72rem
+      font-weight: 700
+
+    &__input
+      width: 100%
+      min-height: 34px
+      padding: 0 $sp-3
+      border-radius: 6px
+      border: 1px solid rgba(255,255,255,.18)
+      color: rgba(255,255,255,.92)
+      background: rgba(8, 10, 14, .72)
+      font-size: .82rem
+
+      &:focus
+        outline: 2px solid rgba(255,255,255,.78)
+        outline-offset: 2px
+
+    &__textarea
+      width: 100%
+      min-height: 16rem
+      resize: vertical
+      padding: $sp-3
+      border-radius: 6px
+      border: 1px solid rgba(255,255,255,.18)
+      color: rgba(255,255,255,.9)
+      background: rgba(8, 10, 14, .72)
+      font-family: $font-mono
+      font-size: .78rem
+      line-height: 1.35
+
+      &:focus
+        outline: 2px solid rgba(255,255,255,.78)
+        outline-offset: 2px
+
+    &__actions
+      display: flex
+      justify-content: flex-end
+      gap: $sp-2
+
+    &__button
+      @include mixins.control-reset
+      min-height: 32px
+      padding: 0 $sp-3
+      border-radius: 6px
+      border: 1px solid rgba(255,255,255,.18)
+      color: rgba(255,255,255,.86)
+      background: rgba(255,255,255,.08)
+      font-size: .76rem
+      font-weight: 700
+
+      &:hover,
+      &:focus-visible
+        background: rgba(255,255,255,.14)
+
+      &:focus-visible
+        outline: 2px solid rgba(255,255,255,.78)
+        outline-offset: 2px
+
+      &--primary
+        border-color: rgba(136, 192, 255, .42)
+        color: rgba(255,255,255,.96)
+        background: rgba(68, 116, 196, .42)
+
+  .collection-virtual-deck-menu
+    position: absolute
+    z-index: 2500
+    display: grid
+    min-width: 180px
+    gap: $sp-1
+    padding: $sp-2
+    border-radius: 8px
+    border: 1px solid rgba(255,255,255,.16)
+    background: rgba(22, 25, 32, .98)
+    box-shadow: 0 16px 36px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.08)
+
+    &[hidden]
+      display: none !important
+
+    &__item
+      @include mixins.control-reset
+      display: flex
+      align-items: center
+      min-height: 32px
+      padding: 0 $sp-2
+      border-radius: 6px
+      color: rgba(255,255,255,.86)
+      font-size: .76rem
+      font-weight: 700
+      text-align: left
+
+      &:hover,
+      &:focus-visible
+        background: rgba(78, 157, 255, .2)
+        color: white
+
+      &:focus-visible
+        outline: 2px solid rgba(255,255,255,.78)
+        outline-offset: 2px
+
+      &--danger
+        color: rgba(255, 183, 183, .94)
+
+        &:hover,
+        &:focus-visible
+          background: rgba(210, 64, 64, .24)
+          color: white
+
+  #collection-panel-1
+    @include mixins.glass()
+    left: 0
+    right: 0
+    bottom: 24px
+    height: auto
+    max-height: 62dvh
+    width: 100dvw
+    border-radius: 1rem 1rem 0 0
+    transition: top 162ms ease-in-out, bottom 162ms ease-in-out, right 162ms ease-in-out, left 162ms ease-in-out, width 162ms ease-in-out, height 162ms ease-in-out, transform 162ms ease
+
+    &.closed
+      transform: translateY(100%)
+
+    @include mixins.respond('tablet')
+      top: auto
+      right: 0
+      width: 435px
+      min-width: 435px
+      max-width: 435px
+      max-height: initial
+      margin: 0 0 0 auto
+      padding: 2rem
+      overflow: auto
+      border-radius: 1rem 0 0 0
+      transition: top 162ms ease-in-out, bottom 162ms ease-in-out, right 162ms ease-in-out, left 162ms ease-in-out, width 162ms ease-in-out, height 162ms ease-in-out
+
+      &.closed
+        right: -435px
+
+      .panel.open
+        width: 280px // max-width minus handle width (300px – 12px)
+    
+    .card__row
+      color: white !important
+
+  .split
+    display: grid
+    grid-template-columns: $collection-panel-width 1fr
+    gap: $sp-2
+    align-items: stretch
+    height: 100%
+
+    @include mixins.respond('mobile')
+      grid-template-columns: 1fr
+    @include mixins.respond('tablet')
+      grid-template-columns: $collection-panel-width 1fr
+    // @include mixins.respond('xxl')
+    //   grid-template-columns: $collection-panel-width 1fr $collection-panel-width
+
+  // ------- Sidebar
+  .sidebar
+    @include mixins.glass("clear-waters")
+    // background: $bg-sidebar
+    border-radius: $radius-l
+    box-shadow: $shadow-bevel
+    display: flex
+    flex-direction: column
+    overflow: clip
+    width: auto
+    z-index: 900
+    pointer-events: all
+    gap: $sp-2
+
+    height: 100%
+
+    &__header
+      @include mixins.hairline('bottom', $hairline)
+      padding: $sp-5 $sp-5 $sp-4
+      display: inline-flex
+      align-items: center
+      justify-content: space-between
+
+    .app-title
+      font-weight: 700
+      font-size: 1.125rem
+      letter-spacing: -.012em
+      margin: 0 0 0 3.75rem
+
+    &__nav
+      overflow: auto
+      padding: $sp-3 $sp-2
+      // background: $bg-sidebar
+
+    .hairline
+      height: 1px
+      border: 0
+      background: $hairline
+      margin: $sp-2 $sp-3
+
+    &__section
+      @include mixins.hide-scrollbars
+      overflow-y: auto
+      list-style: none
+      margin: 0
+      padding: $sp-1 $sp-4
+      // background: $bg-sidebar
+
+    &__item
+      margin: $sp-1 $sp-1
+      .sidebar__link
+        @include mixins.control-reset
+        display: grid
+        grid-template-columns: 1.5rem 1fr auto
+        align-items: center
+        gap: $sp-3
+        width: 100%
+        padding: $sp-3 $sp-3
+        border-radius: $radius-m
+        &:hover
+          background: rgba(0,0,0,.04)
+        &:active
+          background: rgba(0,0,0,.06)
+      &.is-active .sidebar__link
+        background: rgba($blue, .12)
+        color: $blue
+        font-weight: 600
+
+    &__glyph
+      font-variation-settings: "wght" 600
+      opacity: .9
+
+    &__label
+      @include mixins.ellipsis
+
+    &__badge
+      font-size: .75rem
+      padding: 0 $sp-2
+      border-radius: $radius-s
+      background: rgba(0,0,0,.06)
+
+    &__footer
+      margin-top: auto
+      padding: $sp-3 $sp-4
+      @include mixins.hairline('top', $hairline)
+      text-align: center
+
+    .control-card-folder
+      max-height: 32dvh
+      overflow-y: auto
+      @include mixins.hide-scrollbars
+
+  .main-wrapper
+    display: grid
+    grid-template-rows: 54px 1fr
+    gap: $sp-2
+
+    height: 100%
+    min-height: 0  
+
+  .main-content
+    display: grid
+    grid-template-columns: 1fr auto
+    gap: $sp-2
+
+    height: 100%
+    min-height: 0
+
+    .main-gallery
+      @include mixins.glass("clear-waters")
+      box-shadow: $shadow-bevel
+      pointer-events: auto
+      display: flex
+      flex-direction: column
+      flex-wrap: nowrap
+      align-content: center
+      justify-content: stretch
+      min-height: 0
+      gap: 0.5rem
+
+      .gallery-toolbar
+        display: flex
+        min-height: 0
+        height: 42px
+        align-items: center
+        justify-content: space-between
+        padding: $sp-4 $sp-4 $sp-2
+
+        &__actions
+          display: flex
+          align-items: center
+          gap: $sp-4
+          min-width: 0
+          overflow: hidden
+
+          .collection-toolbar-wrapper[data-cardfile-toolbar-search-filter]
+            display: block
+            flex: 1 1 auto
+            min-width: 0
+            max-width: min(58vw, 780px)
+            overflow-x: auto
+            overflow-y: hidden
+            scrollbar-width: none
+            -ms-overflow-style: none
+
+            &::-webkit-scrollbar
+              display: none
+
+          .gallery-toolbar__select-group
+            display: inline-flex
+            align-items: center
+            gap: 0
+            padding: 2px
+            border-radius: 9999px
+            border: 1px solid rgba(255,255,255,.12)
+            background: rgba(255,255,255,.06)
+            overflow: hidden
+            transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease
+
+          .gallery-toolbar__select
+            @include mixins.control-reset
+            order: 3
+            display: inline-flex
+            align-items: center
+            justify-content: center
+            max-inline-size: 5.5rem
+            min-height: 30px
+            padding: 0 $sp-3
+            overflow: hidden
+            border-radius: 9999px
+            border: 0
+            background: transparent
+            color: rgba(255,255,255,.88)
+            font-size: .78rem
+            font-weight: 600
+            line-height: 1
+            letter-spacing: .01em
+            white-space: nowrap
+            transition: max-inline-size 180ms ease, opacity 140ms ease, padding 180ms ease, background 160ms ease, color 160ms ease, box-shadow 160ms ease
+
+            &[data-visible="false"]
+              max-inline-size: 0
+              padding-inline: 0
+              opacity: 0
+              pointer-events: none
+
+            &:hover
+              background: linear-gradient(180deg, rgba(36, 149, 255, .24), rgba(22, 94, 186, .3))
+              color: rgba(230, 244, 255, 1)
+              box-shadow: inset 0 0 0 1px rgba(122, 197, 255, .34), 0 0 14px rgba(28, 121, 224, .42), 0 6px 16px rgba(0, 0, 0, .22)
+              backdrop-filter: blur(6px) saturate(130%)
+
+            &:focus-visible
+              outline: 2px solid rgba(122, 197, 255, .5)
+              outline-offset: 2px
+
+          .gallery-toolbar__select-actions
+            order: 2
+            display: inline-flex
+            align-items: center
+            gap: $sp-2
+            max-inline-size: 0
+            margin-right: 0
+            opacity: 0
+            overflow: hidden
+            pointer-events: none
+            transform: translateX(-6px)
+            transition: max-inline-size 180ms ease, margin-right 180ms ease, opacity 140ms ease, transform 180ms ease
+
+            &[hidden]
+              display: none !important
+
+            &[data-expanded="true"]
+              max-inline-size: 15rem
+              margin-right: $sp-2
+              opacity: 1
+              pointer-events: auto
+              transform: translateX(0)
+
+          .gallery-toolbar__select-count
+            order: 1
+            display: inline-flex
+            align-items: center
+            max-inline-size: 0
+            margin-right: 0
+            overflow: hidden
+            opacity: 0
+            font-size: .78rem
+            font-weight: 600
+            line-height: 1
+            color: rgba(255,255,255,.84)
+            padding: 0
+            white-space: nowrap
+            transition: max-inline-size 180ms ease, margin-right 180ms ease, opacity 140ms ease, padding 180ms ease
+
+            &[hidden]
+              display: none !important
+
+            &[data-visible="true"]
+              max-inline-size: 8rem
+              margin-right: $sp-2
+              opacity: 1
+              padding: 0 $sp-1
+
+          .gallery-toolbar__select
+            &[hidden]
+              display: none !important
+
+            &.is-active
+              background: $bg-gradient-active
+              border-color: map.get($collection-ws-active, 'border')
+              color: white
+              box-shadow: map.get($collection-ws-active, 'shadow')
+
+              &:hover
+                background: map.get($collection-ws-active, 'hover-bg')
+                color: map.get($collection-ws-active, 'hover-text')
+                box-shadow: map.get($collection-ws-active, 'hover-shadow')
+
+          .gallery-toolbar__select-action
+            @include mixins.control-reset
+            display: inline-flex
+            align-items: center
+            justify-content: center
+            inline-size: 30px
+            block-size: 30px
+            border-radius: 9999px
+            border: 0
+            background: transparent
+            color: rgba(255,255,255,.86)
+            transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease
+
+            .icon
+              width: 20px
+              height: 20px
+
+            &:hover
+              background: linear-gradient(180deg, rgba(36, 149, 255, .24), rgba(22, 94, 186, .3))
+              color: rgba(230, 244, 255, 1)
+              box-shadow: inset 0 0 0 1px rgba(122, 197, 255, .34), 0 0 14px rgba(28, 121, 224, .42), 0 6px 16px rgba(0, 0, 0, .22)
+              backdrop-filter: blur(6px) saturate(130%)
+
+            &:disabled
+              opacity: .3
+              cursor: not-allowed
+              box-shadow: none
+              background: transparent
+              color: rgba(255,255,255,.48)
+
+            &--delete
+              color: rgba(255, 121, 121, .92)
+
+              &:hover
+                background: linear-gradient(180deg, rgba(255, 74, 74, .28), rgba(186, 36, 36, .32))
+                color: rgba(255, 226, 226, 1)
+                box-shadow: inset 0 0 0 1px rgba(255, 136, 136, .36), 0 0 14px rgba(228, 70, 70, .42), 0 6px 16px rgba(0, 0, 0, .22)
+
+          .gallery-toolbar__select-actions[data-has-selection="false"]
+            .gallery-toolbar__select-action--delete,
+            .gallery-toolbar__select-action--share,
+            .gallery-toolbar__select-action--collect-folder,
+            .gallery-toolbar__select-action--steam-workshop,
+            .gallery-toolbar__select-action--cancel
+              display: none
+
+          .gallery-toolbar__select-actions[data-has-selection="true"]
+            .gallery-toolbar__select-action--delete,
+            .gallery-toolbar__select-action--share,
+            .gallery-toolbar__select-action--collect-folder,
+            .gallery-toolbar__select-action--steam-workshop,
+            .gallery-toolbar__select-action--cancel
+              opacity: 1
+
+          .label-filter-bar
+            display: inline-flex
+            align-items: center
+            gap: 0
+            min-width: 0
+            max-inline-size: 34px
+            padding: 2px
+            border-radius: 9999px
+            border: 1px solid rgba(255,255,255,.12)
+            background: rgba(255,255,255,.06)
+            overflow: hidden
+            transition: max-inline-size 180ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease
+
+            &[hidden]
+              display: none !important
+
+          .label-filter-toggle
+            @include mixins.control-reset
+            order: 2
+            display: inline-flex
+            align-items: center
+            justify-content: center
+            inline-size: 30px
+            block-size: 30px
+            flex: 0 0 30px
+            border-radius: 9999px
+            color: rgba(255,255,255,.86)
+            transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease
+
+            .icon
+              width: 20px
+              height: 20px
+
+            [data-label-filter-icon="clear"]
+              display: none
+
+            &:hover
+              background: linear-gradient(180deg, rgba(36, 149, 255, .24), rgba(22, 94, 186, .3))
+              color: rgba(230, 244, 255, 1)
+              box-shadow: inset 0 0 0 1px rgba(122, 197, 255, .34), 0 0 14px rgba(28, 121, 224, .42), 0 6px 16px rgba(0, 0, 0, .22)
+              backdrop-filter: blur(6px) saturate(130%)
+
+            &:focus-visible
+              outline: 2px solid rgba(122, 197, 255, .5)
+              outline-offset: 2px
+
+          .label-filter-bar[data-expanded="true"]
+            max-inline-size: 240px
+
+            .label-filter-chips
+              inline-size: calc(240px - 30px - #{$sp-2} - 4px)
+              flex: 0 1 calc(240px - 30px - #{$sp-2} - 4px)
+              max-inline-size: calc(240px - 30px - #{$sp-2} - 4px)
+              margin-right: $sp-2
+              opacity: 1
+              transform: translateX(0)
+              pointer-events: auto
+
+          .label-filter-bar[data-active="true"]
+            max-inline-size: 34px
+            border-color: map.get($collection-ws-active, 'border')
+            background: $bg-gradient-active
+            box-shadow: map.get($collection-ws-active, 'shadow')
+
+            .label-filter-toggle
+              color: white
+
+              [data-label-filter-icon="tag"]
+                display: none
+
+              [data-label-filter-icon="clear"]
+                display: inline-flex
+
+          [data-cardfile-grid-toggle-group]
+            display: inline-flex
+            align-items: center
+            gap: $sp-2
+            padding: 2px
+            border-radius: 9999px
+            border: 1px solid rgba(255,255,255,.12)
+            background: rgba(255,255,255,.06)
+
+            [data-cardfile-grid-option]
+              @include mixins.control-reset
+              display: inline-flex
+              align-items: center
+              justify-content: center
+              inline-size: 30px
+              block-size: 30px
+              border-radius: 9999px
+              color: rgba(255,255,255,.82)
+              transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease
+
+              .icon
+                width: 20px
+                height: 20px
+
+              &:hover
+                background: linear-gradient(180deg, rgba(36, 149, 255, .24), rgba(22, 94, 186, .3))
+                color: rgba(230, 244, 255, 1)
+                box-shadow: inset 0 0 0 1px rgba(122, 197, 255, .34), 0 0 14px rgba(28, 121, 224, .42), 0 6px 16px rgba(0, 0, 0, .22)
+                backdrop-filter: blur(6px) saturate(130%)
+
+              &[data-active="true"]
+                background: $bg-gradient-active // map.get($collection-ws-active, 'bg')
+                color: $color-text // map.get($collection-ws-active, 'text')
+                box-shadow: map.get($collection-ws-active, 'shadow')
+                border: 1px solid map.get($collection-ws-active, 'border')
+
+                &:hover
+                  background: map.get($collection-ws-active, 'hover-bg')
+                  color: $color-text // map.get($collection-ws-active, 'hover-text')
+                  box-shadow: map.get($collection-ws-active, 'hover-shadow')
+
+        // ------- CardFileToolbar (Search & Filter Component)
+        // Multi-select filter chips, search input, and sort control
+        .cardfile-toolbar
+          display: flex
+          align-items: center
+          flex-wrap: nowrap
+          width: max-content
+          min-width: 100%
+          min-height: 32px
+          gap: $sp-2
+          padding: 2px
+          border-radius: 9999px
+          border: 1px solid rgba(255,255,255,.12)
+          background: rgba(255,255,255,.06)
+          box-shadow: 0 -0.5px 0.5px 0.25px #ffffff33
+          overflow-x: visible
+          overflow-y: visible
+
+          &__filters
+            display: inline-flex
+            align-items: center
+            gap: $sp-2
+            flex-wrap: nowrap
+            white-space: nowrap
+
+          .filter-segment
+            position: relative
+            display: inline-flex
+            align-items: center
+
+          .filter-chip
+            @include mixins.control-reset
+            display: inline-flex
+            align-items: center
+            gap: $sp-2
+            min-height: 30px
+            padding: 0 $sp-3
+            border-radius: 999rem
+            font-size: .78rem
+            font-weight: 600
+            line-height: 1
+            letter-spacing: .01em
+            color: rgba(255,255,255,.88)
+            background: rgba(255,255,255,.06)
+            border: 1px solid rgba(255,255,255,.12)
+            cursor: pointer
+            transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease, border-color 160ms ease
+            white-space: nowrap
+            flex-wrap: nowrap
+            flex: none
+
+            &:hover
+              background: linear-gradient(180deg, rgba(36, 149, 255, .24), rgba(22, 94, 186, .3))
+              color: rgba(230, 244, 255, 1)
+              border-color: rgba(122, 197, 255, .34)
+              box-shadow: inset 0 0 0 1px rgba(122, 197, 255, .34), 0 0 14px rgba(28, 121, 224, .42), 0 6px 16px rgba(0, 0, 0, .22)
+              backdrop-filter: blur(6px) saturate(130%)
+
+            &[data-metadata-state="partial"]
+              border-color: rgba(255, 193, 7, .34)
+
+            &[data-metadata-state="missing"]
+              border-style: dashed
+              border-color: rgba(255, 193, 7, .46)
+              color: rgba(255,255,255,.68)
+
+            &.active,
+            &[aria-pressed="true"]
+              background: $bg-gradient-active
+              border-color: map.get($collection-ws-active, 'border')
+              color: white
+              box-shadow: map.get($collection-ws-active, 'shadow')
+              border-style: solid
+
+              &:hover
+                background: map.get($collection-ws-active, 'hover-bg')
+                color: map.get($collection-ws-active, 'hover-text')
+                box-shadow: map.get($collection-ws-active, 'hover-shadow')
+
+            &__count
+              display: inline-flex
+              align-items: center
+              justify-content: center
+              min-width: 1.25rem
+              padding: 0 .375rem
+              background: rgba(255,255,255,.14)
+              border: 1px solid rgba(255,255,255,.22)
+              border-radius: 999rem
+              font-size: .7rem
+              font-weight: 700
+
+          .filter-menu
+            position: absolute
+            top: calc(100% + #{$sp-1})
+            left: 0
+            z-index: 60
+            min-width: 11rem
+            max-height: 18rem
+            overflow: auto
+            padding: $sp-1
+            border-radius: 10px
+            border: 1px solid rgba(255,255,255,.16)
+            background: rgba(10, 14, 22, .98)
+            box-shadow: 0 12px 32px rgba(0, 0, 0, .38)
+
+            &[hidden]
+              display: none
+
+            &__item
+              @include mixins.control-reset
+              width: 100%
+              min-height: 28px
+              display: flex
+              align-items: center
+              gap: $sp-2
+              padding: $sp-1 $sp-2
+              border-radius: 7px
+              color: rgba(255,255,255,.88)
+              font-size: .78rem
+              line-height: 1.2
+              text-align: left
+              cursor: pointer
+
+              &::before
+                content: ""
+                width: .65rem
+                height: .65rem
+                border-radius: 999rem
+                border: 1px solid rgba(255,255,255,.34)
+                flex: 0 0 auto
+
+              &:hover,
+              &:focus
+                background: rgba(122, 197, 255, .12)
+                color: rgba(230, 244, 255, 1)
+                outline: none
+
+              &.is-selected,
+              &[aria-checked="true"]
+                color: white
+
+                &::before
+                  border-color: $blue
+                  background: $blue
+                  box-shadow: inset 0 0 0 2px rgba(10, 14, 22, .98)
+
+            &__empty
+              padding: $sp-2
+              color: rgba(255,255,255,.66)
+              font-size: .76rem
+              line-height: 1.25
+
+            &__note
+              margin-top: $sp-1
+              padding: $sp-1 $sp-2
+              border-top: 1px solid rgba(255,255,255,.1)
+              color: rgba(255,255,255,.58)
+              font-size: .72rem
+              line-height: 1.25
+
+          &__search
+            display: inline-flex
+            align-items: center
+            flex-wrap: nowrap
+
+          .search-container
+            display: inline-flex
+            align-items: center
+            position: relative
+            flex-wrap: nowrap
+
+            &.has-value .search-clear
+              opacity: .9
+              pointer-events: auto
+
+          .search-input
+            min-height: 30px
+            padding: 0 $sp-3
+            padding-right: 4.15rem
+            border: 1px solid rgba(255,255,255,.18)
+            border-radius: 9999px
+            font-size: .8rem
+            background: rgba(10, 14, 22, .42)
+            color: rgba(255,255,255,.94)
+            transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease, width 160ms ease
+            width: 200px
+            outline: none
+            white-space: nowrap
+
+            &:focus
+              border-color: $blue
+              background: rgba(14, 20, 32, .58)
+              box-shadow: 0 0 0 3px rgba(122, 197, 255, .28)
+              width: 280px
+
+            &::placeholder
+              color: rgba(255,255,255,.62)
+
+            &::-webkit-search-cancel-button,
+            &::-webkit-search-decoration
+              appearance: none
+              display: none
+
+          .search-submit
+            position: absolute
+            right: 2rem
+            background: none
+            border: 0
+            cursor: pointer
+            padding: 2px
+            font-size: 1rem
+            color: rgba(255,255,255,.72)
+            line-height: 1
+            transition: color 160ms ease, transform 160ms ease
+
+            &:hover
+              color: rgba(230, 244, 255, 1)
+              transform: scale(1.06)
+
+          .search-clear
+            position: absolute
+            right: $sp-2
+            width: 22px
+            height: 22px
+            min-width: 22px
+            display: inline-flex
+            align-items: center
+            justify-content: center
+            border: 1px solid rgba(255,255,255,.14)
+            border-radius: 9999px
+            padding: 0
+            background: rgba(255,255,255,.045)
+            color: rgba(255,255,255,.78)
+            font-size: .72rem
+            line-height: 1
+            cursor: pointer
+            opacity: 0
+            pointer-events: none
+            transition: opacity 160ms ease, color 160ms ease, border-color 160ms ease, background 160ms ease
+
+            &:hover
+              color: rgba(230, 244, 255, 1)
+              border-color: rgba(122, 197, 255, .34)
+              background: rgba(122, 197, 255, .12)
+
+          &__actions
+            display: inline-flex
+            align-items: center
+            gap: $sp-2
+            flex-wrap: nowrap
+
+          .sort-control
+            display: inline-flex
+            align-items: center
+            position: relative
+
+          .sort-control__icon
+            // position: absolute
+            // left: $sp-2
+            // top: 50%
+            // transform: translateY(-50%)
+            // display: grid
+            // place-items: center
+            // align-items: center
+            // justify-content: center
+            // color: rgba(255,255,255,.78)
+            // line-height: 1
+            // pointer-events: none
+            // z-index: 1
+            position: absolute
+            top: 50%
+            right: 1.75rem // place just left of dropdown chevron
+            left: auto
+            transform: translateY(-50%)
+            pointer-events: none
+            z-index: 1
+
+            .icon
+              width: 16px
+              height: 16px
+
+          .sort-select
+            min-height: 30px
+            // padding: 0 $sp-4 0 calc(#{$sp-2} + 1.25rem)
+            padding-left: $sp-2
+            padding-right: calc(#{$sp-4} + 1.25rem) // reserve room for icon + chevron
+            border: 1px solid rgba(255,255,255,.18)
+            border-radius: 9999px
+            background: rgba(10, 14, 22, .42)
+            font-size: .8rem
+            color: rgba(255,255,255,.92)
+            cursor: pointer
+            appearance: none
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23666' d='M6 8L1 3h10z'/%3E%3C/svg%3E")
+            background-repeat: no-repeat
+            background-position: right $sp-2 center
+            transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease
+            white-space: nowrap
+
+            &:hover
+              background: rgba(14, 20, 32, .58)
+              border-color: rgba(122, 197, 255, .34)
+
+            &:focus
+              border-color: $blue
+              box-shadow: 0 0 0 3px rgba(122, 197, 255, .28)
+              outline: none
+
+        // Responsive adjustments for CardFileToolbar
+        @include mixins.respond('tablet')
+          .cardfile-toolbar
+            gap: $sp-2
+
+        // Accessibility
+        @media (prefers-reduced-motion: reduce)
+          .filter-chip,
+          .search-input,
+          .search-clear,
+          .sort-select
+            transition: none
+
+        // Dark mode support (if your project uses prefers-color-scheme)
+        @media (prefers-color-scheme: dark)
+          .cardfile-toolbar
+            background: rgba(255,255,255,.06)
+            border-color: rgba(255,255,255,.16)
+
+            .filter-chip
+              background: rgba(255,255,255,.06)
+              border-color: rgba(255,255,255,.16)
+              color: rgba(255,255,255,.9)
+
+              &:hover
+                border-color: rgba(122, 197, 255, .34)
+
+              &.active,
+              &[aria-pressed="true"]
+                border-color: map.get($collection-ws-active, 'border')
+                color: white
+
+            .search-input
+              background: rgba(12, 16, 24, .5)
+              border-color: rgba(255,255,255,.2)
+              color: rgba(255,255,255,.94)
+
+              &:focus
+                border-color: $blue
+                box-shadow: 0 0 0 3px rgba(122, 197, 255, .28)
+
+            .sort-select
+              background: rgba(12, 16, 24, .5)
+              border-color: rgba(255,255,255,.2)
+              color: rgba(255,255,255,.92)
+
+            &:focus
+              border-color: $blue
+              box-shadow: 0 0 0 3px rgba(122, 197, 255, .28)
+
+      // Optional object-level context, such as an opened deck. The
+      // controller supplies content and state; Sass owns presentation.
+      .gallery-header
+        display: grid
+        grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr) auto
+        align-items: center
+        gap: $sp-4
+        min-height: 150px
+        margin: 0 $sp-4 $sp-2
+        padding: $sp-4
+        border: 1px solid rgba(255,255,255,.14)
+        border-radius: $radius-m
+        background: linear-gradient(135deg, rgba(24,29,38,.96), rgba(32,48,68,.92))
+        box-shadow: 0 10px 30px rgba(0,0,0,.22)
+
+        &[hidden]
+          display: none !important
+
+        &__artwork
+          display: flex
+          align-items: center
+          justify-content: center
+          height: 128px
+          overflow: hidden
+          border-radius: $radius-s
+          background: rgba(0,0,0,.22)
+
+        &__image
+          width: 100%
+          height: 100%
+          object-fit: contain
+
+        &__artwork--loading
+          background: linear-gradient(120deg, rgba(255,255,255,.08), rgba(73,208,255,.24), rgba(255,255,255,.08))
+          background-size: 220% 100%
+          animation: cardfile-thumb-loading 1.8s ease-in-out infinite
+
+        &__copy
+          display: grid
+          gap: $sp-1
+          min-width: 0
+
+        &__eyebrow
+          color: rgba(255,255,255,.62)
+          font-size: .72rem
+          font-weight: 700
+          text-transform: uppercase
+
+        &__title
+          margin: 0
+          color: rgba(255,255,255,.96)
+          font-size: clamp(1.35rem, 2.4vw, 2.15rem)
+          line-height: 1.05
+
+        &__summary
+          margin: 0
+          color: rgba(255,255,255,.72)
+          font-size: .88rem
+
+        &__actions
+          display: flex
+          flex-wrap: wrap
+          justify-content: flex-end
+          gap: $sp-2
+
+        &__action
+          padding: .45rem .65rem
+
+          &--primary
+            border-color: rgba(122,197,255,.56)
+            background: $bg-gradient-active
+            color: white
+            box-shadow: map.get($collection-ws-active, 'shadow')
+
+            &:hover
+              background: map.get($collection-ws-active, 'hover-bg')
+
+      .collection-story-surface
+        display: grid
+        gap: $sp-3
+        margin: 0 $sp-4 $sp-3
+        min-width: 0
+
+        &[hidden]
+          display: none !important
+
+        &__header
+          margin-bottom: $sp-1
+
+          h1
+            margin: 0
+            color: rgba(255,255,255,.96)
+            font-size: clamp(1.8rem, 3vw, 3rem)
+
+          p
+            margin: .35rem 0 0
+            color: rgba(255,255,255,.68)
+
+        &__title
+          margin: 0
+
+        &__categories
+          display: flex
+          flex-wrap: wrap
+          gap: $sp-2
+          min-width: 0
+
+        &__layout-controls
+          display: inline-flex
+          justify-self: end
+          align-items: center
+          gap: 2px
+          padding: 2px
+          border: 1px solid rgba(255,255,255,.12)
+          border-radius: 9999px
+          background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.1))
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 2px 8px rgba(0,0,0,.18)
+
+        &__shelf-controls
+          display: inline-flex
+          justify-self: end
+          align-items: center
+          gap: 2px
+          padding: 2px
+          border: 1px solid rgba(255,255,255,.12)
+          border-radius: 9999px
+          background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.1))
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 2px 8px rgba(0,0,0,.18)
+          margin-top: -$sp-2
+
+        &__control-button
+          display: inline-flex
+          align-items: center
+          justify-content: center
+          width: 30px
+          height: 30px
+          padding: 0
+          border: 0
+          border-radius: 9999px
+          background: transparent
+          color: rgba(255,255,255,.72)
+          cursor: pointer
+          transition: background .16s ease, box-shadow .16s ease, color .16s ease, transform .16s ease
+
+          .icon
+            display: block
+            fill: currentColor
+
+          &:hover,
+          &.is-active
+            background: linear-gradient(180deg, rgba(122,197,255,.28), rgba(79,128,206,.18))
+            box-shadow: inset 0 0 0 1px rgba(154,214,255,.38), 0 3px 8px rgba(0,0,0,.18)
+            color: white
+
+          &:hover .icon
+            transform: scale(1.05)
+
+          &:focus-visible
+            outline: 2px solid rgba(154,214,255,.86)
+            outline-offset: 2px
+
+          &:disabled
+            opacity: .3
+            cursor: default
+
+            &:hover
+              background: transparent
+              box-shadow: none
+              color: rgba(255,255,255,.72)
+
+          &--previous,
+          &--next
+            font-size: 1.65rem
+            line-height: 1
+
+        &__category
+          padding: .35rem .65rem
+          border: 1px solid rgba(255,255,255,.16)
+          border-radius: $radius-s
+          background: rgba(255,255,255,.06)
+          color: rgba(255,255,255,.78)
+          cursor: pointer
+
+          &.is-active,
+          &:hover
+            border-color: rgba(122,197,255,.56)
+            background: $bg-gradient-active
+            color: white
+
+      .collection-story-hero
+        display: grid
+        grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr)
+        align-items: center
+        gap: $sp-4
+        min-height: 150px
+        padding: $sp-4
+        border: 1px solid rgba(255,255,255,.14)
+        border-radius: $radius-m
+        background: linear-gradient(135deg, rgba(24,29,38,.96), rgba(48,42,32,.92))
+        box-shadow: 0 10px 30px rgba(0,0,0,.22)
+
+        &__cover-image
+          width: 100%
+          height: 128px
+          object-fit: contain
+          border-radius: $radius-s
+
+        &__copy
+          display: grid
+          gap: $sp-1
+          min-width: 0
+
+        &__eyebrow
+          color: rgba(255,255,255,.62)
+          font-size: .72rem
+          font-weight: 700
+          text-transform: uppercase
+
+        &__title,
+        &__summary
+          margin: 0
+
+        &__title
+          color: rgba(255,255,255,.96)
+          font-size: clamp(1.35rem, 2.4vw, 2.15rem)
+          line-height: 1.05
+
+        &__summary
+          max-width: 68ch
+          color: rgba(255,255,255,.72)
+          font-size: .88rem
+          line-height: 1.35
+
+      #collection-cardfile .promptcard-gallery__grid[data-story-layout="shelf"]
+        grid-template-columns: none
+        grid-auto-flow: column
+        grid-auto-columns: minmax(10rem, 14rem)
+        overflow-x: auto
+        overflow-y: hidden
+        padding-bottom: $sp-2
+
+      #collection-cardfile .promptcard-gallery__grid[data-story-layout="grid"]
+        grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr))
+        grid-auto-flow: row
+        overflow-x: hidden
+        overflow-y: auto
+
+      #collection-cardfile .promptcard-card--story-pack .promptcard-card__thumbnail,
+      #collection-cardfile .promptcard-card--story .promptcard-card__thumbnail
+        position: relative
+        // CR80 / ISO 7810 ID-1 portrait ratio: 53.98mm x 85.60mm.
+        aspect-ratio: 53.98 / 85.6
+        min-height: 0
+        overflow: hidden
+              color: map.get($collection-ws-active, 'hover-text')
+              box-shadow: map.get($collection-ws-active, 'hover-shadow')
+
+      .gallery-wall
+        flex: 1 1 auto
+        min-height: 0
+        display: flex
+        flex-direction: column
+        overflow: clip
+        padding: $sp-2 $sp-4 $sp-4
+        gap: $sp-2
+
+        // overrides for Gallery Wall
+        
+        .promptcard-card
+          @include mixins.glass("deep-waters")
+          border-radius: 0.75rem
+          // box-shadow: $shadow-1
+
+        #collection-cardfile .promptcard-card__select-overlay
+          position: absolute
+          inset: 0
+          border-radius: inherit
+          background: rgba(255, 255, 255, .2)
+          opacity: 0
+          pointer-events: none
+          transition: opacity 140ms ease
+          z-index: 4
+
+        #collection-cardfile .promptcard-card__select-toggle
+          @include mixins.control-reset
+          position: absolute
+          inset-inline-start: 50%
+          inset-block-start: 50%
+          transform: translate(-50%, -50%)
+          width: 63px
+          height: 63px
+          border-radius: 9999px
+          border: 1px solid rgba(255,255,255,.5)
+          background: rgba(16, 18, 24, .45)
+          color: rgba(255,255,255,.92)
+          display: inline-flex
+          align-items: center
+          justify-content: center
+          opacity: 0
+          pointer-events: none
+          z-index: 6
+          transition: opacity 140ms ease, background 140ms ease, border-color 140ms ease, color 140ms ease
+
+          .icon
+            width: 39px
+            height: 39px
+
+        #collection-cardfile .promptcard-card[data-cardfile-selected="true"] .promptcard-card__select-toggle
+          color: rgba(230, 245, 255, 1)
+          border-color: rgba(126, 196, 255, .82)
+          background: rgba(24, 88, 168, .72)
+
+        #collection-cardfile .promptcard-card[data-cardfile-selected="true"] .promptcard-card__select-overlay
+          background: rgba(255, 255, 255, .05)
+
+        #collection-cardfile.is-cardfile-select-mode .promptcard-card
+          cursor: pointer
+
+          &:hover,
+          &:focus
+            transform: none
+
+          .promptcard-card__image
+            transform: none
+            transition: none
+
+        #collection-cardfile.is-cardfile-select-mode .promptcard-card__select-overlay,
+        #collection-cardfile.is-cardfile-select-mode .promptcard-card__select-toggle
+          opacity: 1
+
+        #collection-cardfile.is-cardfile-select-mode .promptcard-card__asset-picker
+          display: none !important
+
+        #collection-cardfile.is-cardfile-select-mode .promptcard-card[data-cardfile-selected="true"]
+          border-color: rgba(133, 205, 255, .72)
+          box-shadow: 0 0 0 1px rgba(133, 205, 255, .3), 0 10px 24px rgba(0, 0, 0, .62)
+
+        #collection-cardfile.promptcard-panel__body
+          flex: 1 1 auto
+          min-height: 0
+
+        #collection-cardfile .promptcard-view--browser
+          flex: 1 1 auto
+          min-height: 0
+          overflow: clip
+
+        #collection-cardfile .promptcard-gallery
+          position: relative
+          flex: 1 1 auto
+          display: flex
+          flex-direction: column
+          min-height: 0
+
+          [data-cardfile-empty]
+            position: absolute
+            inset: 0
+            display: flex
+            flex-direction: column
+            align-items: center
+            justify-content: center
+            padding: $sp-4
+            text-align: center
+            font-size: 0.95rem
+            color: rgba(255,255,255,.72)
+            // pointer-events: none
+            &[hidden]
+              display: none !important
+
+            &[data-cardfile-empty-reason="no-results"],
+            &[data-cardfile-empty-reason="no-renderable"]
+              h3
+                font-size: 1.5rem
+
+              p
+                width: min(100%, 28rem)
+                font-size: 1rem
+                line-height: 1.45
+
+            .banner-wrapper-offset
+              transform: translateY(-48px)
+              // position: absolute
+              width: 100%
+              inset: 0
+              display: flex
+              flex-direction: column
+              align-items: center
+              justify-content: center
+              padding: $sp-4
+              text-align: center
+              font-size: 0.95rem
+              color: rgba(255,255,255,.72)
+
+            svg.icon.icon--missingcards
+              margin-bottom: $sp-8
+              width: 240px
+              height: 240px
+              max-width: 100%
+            
+            h3
+              display: block
+              margin-bottom: $sp-8
+              font-size: 2rem
+
+            p
+              display: block
+              // min-width: 38dvw
+              // max-width: 62dvw
+              width: 50%
+              font-size: 1.25rem
+
+
+
+        #collection-cardfile .promptcard-gallery__grid[data-cardfile-gallery-grid]
+          flex: 1 1 auto
+          min-height: 0
+          overflow-y: scroll
+          grid-template-columns: repeat(8, minmax(0, 1fr))
+          gap: $sp-2
+          align-content: start
+          justify-content: start
+          align-items: start
+          @include mixins.hide-scrollbars
+
+          // Keep every card at the width of its grid track.  Without this,
+          // intrinsic artwork/registered embellishments can widen individual
+          // cards and make the gallery appear to have mixed card sizes.
+          .promptcard-card
+            position: relative
+            width: 100%
+            min-width: 0
+            max-width: 100%
+
+          .promptcard-card--virtual-deck,
+          .promptcard-card--virtual-deck-utility
+            width: 100%
+            min-width: 0
+            aspect-ratio: 53.98 / 85.6
+
+            .promptcard-card__thumbnail
+              position: relative
+              min-height: 0
+              aspect-ratio: 53.98 / 85.6
+              overflow: hidden
+
+          // ARTICLE tag for styling article "promptcard" blocks in gallery (grid)
+
+        #collection-cardfile.is-grid-medium .promptcard-gallery__grid[data-cardfile-gallery-grid],
+        #collection-cardfile.is-grid-comfortable .promptcard-gallery__grid[data-cardfile-gallery-grid]
+          grid-template-columns: repeat(5, minmax(0, 1fr))
+
+        #collection-cardfile.is-grid-actual .promptcard-gallery__grid[data-cardfile-gallery-grid]
+          grid-template-columns: repeat(2, minmax(0, 1fr))
+
+        // The Story shelf is a horizontal scroller, so it must opt out of the
+        // parent gallery's small/medium/actual column templates. Keep one
+        // stable auto-sized track per card instead of collapsing early tracks.
+        #collection-cardfile .promptcard-gallery__grid[data-cardfile-gallery-grid][data-story-layout="shelf"]
+          grid-template-columns: none
+          grid-auto-flow: column
+          grid-auto-columns: minmax(10rem, 14rem)
+          overflow-x: auto
+          overflow-y: hidden
+
+
+    .panel-details
+      @include mixins.glass("clear-waters")
+      @include mixins.hide-scrollbars
+      box-shadow: $shadow-bevel
+      pointer-events: auto
+      // overflow-y: auto
+      // padding: 1.25rem 1rem 0.75rem // 0.75rem 1.5rem
+      display: flex
+      flex-direction: column
+      gap: $sp-3
+      max-width: 380px
+
+      .card-detail
+        // @include mixins.glass("deep-waters")
+        border-radius: $radius-m
+        // padding: $sp-3
+        display: flex
+        flex-direction: column
+        gap: $sp-2
+
+        &__placeholder
+          text-align: center
+          color: rgba(255,255,255,.65)
+          font-size: .9rem
+
+        &__caption
+          display: flex
+          flex-direction: column
+          gap: 2px
+          font-size: .85rem
+          color: rgba(255,255,255,.8)
+
+        &__list
+          display: grid
+          grid-template-columns: max-content 1fr
+          gap: 4px 12px
+          font-size: .85rem
+
+          dt
+            color: rgba(255,255,255,.6)
+            text-align: left
+          dd
+            margin: 0
+            color: rgba(255,255,255,.9)
+            text-align: left
+
+        &__json
+          margin: 0
+          font-size: .78rem
+          background: rgba(0,0,0,.35)
+          border-radius: $radius-s
+          padding: $sp-2
+          max-height: 220px
+          overflow: auto
+          font-family: "SFMono-Regular", Menlo, Consolas, monospace
+          text-align: left
+
+      [data-card-detail-artwork-image]
+        width: 100%
+        height: auto
+        border-radius: $radius-s
+        box-shadow: $shadow-1
+        &[hidden]
+          display: none
+
+  // ------- Toolbar
+  .toolbar
+    @include mixins.glass("clear-waters")
+    border-radius: $radius-l
+    padding: $sp-4 $sp-5
+    display: flex
+    align-items: center
+    justify-content: space-between
+    box-shadow: $shadow-bevel
+    // margin-bottom: $sp-3
+    z-index: 900
+    pointer-events: all
+    gap: $sp-2
+
+    &--detail
+      position: sticky
+      top: $sp-4
+      z-index: 2
+
+    &__title
+      margin: 0
+      font-size: 1.0625rem
+      font-weight: 700
+      letter-spacing: -.012em
+    .subtitle
+      margin: $sp-1 0 0
+      color: $ink-muted
+      font-size: .9rem
+
+    &__actions
+      display: flex
+      gap: $sp-2
+
+  // Buttons & pills
+  .btn
+    @include mixins.control-reset
+    padding: $sp-2 $sp-3
+    border-radius: $radius-s
+    &:hover
+      background: rgba(0,0,0,.06)
+
+  .pill
+    @include mixins.control-reset
+    padding: $sp-2 $sp-4
+    border-radius: 999rem
+    font-weight: 600
+    &--primary
+      background: $blue
+      color: white
+      box-shadow: $shadow-1
+      &:hover
+        filter: brightness(.98)
+    &--ghost
+      background: rgba(0,0,0,.06)
+      &:hover
+        background: rgba(0,0,0,.1)
+
+    &--icon
+      padding: $sp-1
+
+
+  // ------- Middle list
+  .list
+    display: flex
+    flex-direction: column
+    min-height: 0
+    z-index: 900
+    pointer-events: all
+    height: auto
+    overflow: clip
+    gap: $sp-2
+
+    .list__items
+      list-style: none
+      margin: 0
+      padding: 0
+      overflow: auto
+      background: $bg-surface
+      border-radius: $radius-l
+      box-shadow: $shadow-1
+    .list__row
+      @include mixins.hairline('bottom', $hairline)
+      display: flex
+      flex-flow: row nowrap
+
+      &:last-child::after
+        display: none
+      &.is-selected .list__cell
+        background: rgba($purple, .09)
+      &:hover .list__cell
+        background: rgba($blue, .06)
+        cursor: pointer
+    .list__cell
+      @include mixins.control-reset
+      width: 100%
+      text-align: left
+      padding: $sp-4 $sp-5
+      border-radius: $radius-m
+      display: grid
+      grid-template-columns: 1fr auto
+      gap: $sp-2
+      &:hover
+        background: rgba($blue, .06)
+        cursor: pointer
+    .list__title
+      font-weight: 600
+      @include mixins.ellipsis
+    .list__meta
+      display: flex
+      gap: $sp-3
+      color: $ink-subtle
+      align-items: center
+    .list__note
+      @include mixins.ellipsis
+    .list__time
+      font-variant-numeric: tabular-nums
+      opacity: .8
+    .list__star
+      color: #f5b100
+
+  // ------- Detail cards
+  .detail
+    @include mixins.glass("deep-waters")
+    z-index: 900
+    pointer-events: all
+    min-height: 0
+    .cards
+      display: grid
+      gap: $sp-4
+    .card
+      @include mixins.glass()
+      // background: $bg-card
+      border-radius: $radius-l
+      box-shadow: $shadow-1
+      padding: $sp-4 $sp-4
+      &__header
+        display: flex
+        align-items: center
+        justify-content: space-between
+        margin-bottom: $sp-2
+      &__title
+        font-size: .95rem
+        font-weight: 700
+      &__list
+        list-style: none
+        margin: 0
+        padding: 0
+        display: grid
+        gap: $sp-2
+      &__row
+        display: flex
+        align-items: center
+        justify-content: space-between
+        padding: $sp-3 $sp-3
+        border-radius: $radius-m
+        background: linear-gradient(180deg, rgba(0,0,0,.02), rgba(0,0,0,0))
+        &:hover
+          background: rgba($blue, .06)
+          cursor: pointer
+    .badge
+      font-size: .75rem
+      padding: $sp-1 $sp-2
+      border-radius: $radius-s
+      background: rgba(0,0,0,.06)
+
+
+
+  [data-segmented]
+    display: inline-flex
+    align-items: center
+    padding: 2px
+    gap: 2px
+
+  [data-segment]
+    padding: .4rem .85rem
+
+
+
+
+
+// ------- Responsiveness
+@include mixins.respond('mobile')
+  .split
+    gap: $sp-4
+  .sidebar
+    order: 1
+  .main-wrapper,
+  .topbar
+    order: 2
+  .detail
+    order: 3
+
+@include mixins.respond('phablet')
+  .cards
+    grid-template-columns: 1fr
+
+@include mixins.respond('tablet')
+  .cards
+    grid-template-columns: 1fr // 1fr
+
+@include mixins.respond('laptop')
+  .cards
+    grid-template-columns: 1fr // 1fr 1fr
+
+/* ============================
+ Collection Sidebar Cards
+ ============================ */
+
+.sidebar__section.cards
+  display: flex
+  flex-direction: column
+  gap: 1rem
+
+  article
+    @include mixins.glass("clear-waters")
+    // border-radius: $radius-l
+    // box-shadow: $shadow-1
+    // padding: $sp-4 $sp-4
+
+.collection-sidebar-shell
+  .collection-sidebar__nav
+    display: flex
+    flex-direction: column
+    gap: $sp-3
+
+  .sidebar__footer
+    display: flex
+    align-items: center
+    justify-content: center
+
+    [data-popover="dropdown"]
+      display: inline-flex
+
+    [data-popover-id="collection-footer-new-menu"]
+      --panel-min-inline-size: 14.5rem
+      --panel-max-inline-size: 19rem
+      --item-min-h: 2.25rem
+      --item-pad-y: .45rem
+      --item-pad-x: .625rem
+      --dropdown-gap: .125rem
+
+      [data-role="header"]
+        padding: .625rem .75rem .375rem
+
+      [data-slot="header-title"]
+        font-size: .875rem
+        font-weight: 600
+
+      [data-slot="header-info"]
+        font-size: .75rem
+
+      [data-role="list"]
+        padding: .375rem
+
+      [data-role="separator"]
+        margin: .25rem .375rem
+
+    .collection-sidebar__footer-new-trigger[data-role="trigger"]
+      min-block-size: auto
+      padding: 0.45rem 0.95rem
+      border-radius: 999rem
+      border: 1px solid map.get($collection-ws-active, 'border')
+      background: map.get($collection-ws-active, 'bg')
+      color: map.get($collection-ws-active, 'text')
+      box-shadow: map.get($collection-ws-active, 'shadow')
+      grid-template-columns: minmax(0, 1fr)
+      line-height: 1.15
+      letter-spacing: 0.03em
+      text-transform: none
+      transition: transform 160ms ease, background 200ms ease, border-color 200ms ease, box-shadow 200ms ease, color 200ms ease
+
+      [data-slot="label-primary"]
+        font-weight: 600
+        text-shadow: map.get($collection-ws-label, 'text-shadow')
+
+      &:hover
+        background: linear-gradient(135deg, rgba(36, 175, 230, .98), rgba(74, 88, 226, .98))
+        color: #050505
+        border-color: map.get($collection-ws-active, 'border')
+        box-shadow: 0 20px 36px rgba(40, 135, 235, .48), 0 0 24px rgba(66, 190, 255, .36)
+        transform: translateY(-1px)
+
+      &:focus-visible
+        outline: 2px solid map.get($collection-ws-button, 'focus-outline')
+        outline-offset: 2px
+        background: linear-gradient(135deg, rgba(36, 175, 230, .98), rgba(74, 88, 226, .98))
+        color: #050505
+        border-color: map.get($collection-ws-active, 'border')
+        box-shadow: 0 20px 36px rgba(40, 135, 235, .48), 0 0 24px rgba(66, 190, 255, .36)
+
+      &:active
+        transform: translateY(1px)
+
+      &[aria-expanded="true"]
+        background: linear-gradient(135deg, rgba(36, 175, 230, .98), rgba(74, 88, 226, .98))
+        color: #050505
+        border-color: map.get($collection-ws-active, 'border')
+        box-shadow: 0 20px 36px rgba(40, 135, 235, .48), 0 0 24px rgba(66, 190, 255, .36)
+
+    [data-popover="dropdown"]:has([data-role="panel"]:popover-open) .collection-sidebar__footer-new-trigger[data-role="trigger"],
+    [data-popover="dropdown"]:has([data-role="panel"][data-open="true"]) .collection-sidebar__footer-new-trigger[data-role="trigger"]
+      background: linear-gradient(135deg, rgba(36, 175, 230, .98), rgba(74, 88, 226, .98))
+      color: #050505
+      border-color: map.get($collection-ws-active, 'border')
+      box-shadow: 0 20px 36px rgba(40, 135, 235, .48), 0 0 24px rgba(66, 190, 255, .36)
+
+.collection-sidebar-panels
+  display: flex
+  flex-direction: column
+  gap: $sp-3
+
+.collection-sidebar-panel__body--classic
+  padding-bottom: .5rem
+
+.card
+  background-color: oklch(38% 0.16 240deg / .62) // $color-surface
+  border: 1px solid color.adjust($color-border, $lightness: 10%)
+  border-radius: .75rem
+  box-shadow: 0 1px 3px rgba(0,0,0,.1)
+  overflow: clip
+  transition: background-color .2s ease
+
+  &__header
+    display: flex
+    justify-content: space-between
+    align-items: center
+    padding: .75rem 1rem
+    background: oklch(62% 0.16 240deg / .62) // color.adjust($color-surface, $lightness: 2%)
+    border-bottom: 1px solid color.adjust($color-border, $lightness: 12%)
+
+  &__title
+    font-size: .9rem
+    font-weight: 600
+    color: $color-text
+
+  .pill
+    font-size: .75rem
+    padding: .25rem .75rem
+    border-radius: 1rem
+
+  &__list
+    list-style: none
+    margin: 0
+    padding: .25rem 0
+
+    &--nested
+      margin-left: 1.25rem
+      padding-left: .75rem
+      border-left: 1px dashed color.adjust($color-border, $lightness: 18%)
+
+  &__row
+    display: flex
+    justify-content: space-between
+    align-items: center
+    padding: .4rem 1rem
+    font-size: .85rem
+    color: $color-text-muted
+    cursor: pointer
+    transition: background-color .15s ease, color .15s ease
+
+    &:hover
+      background-color: color.adjust($color-surface, $lightness: 4%)
+      color: $color-text
+
+    &.is-selected
+      background-color: $color-accent-bg
+      color: $color-accent-text
+      font-weight: 600
+
+  /* Glyphs & badges */
+  .sidebar__glyph
+    display: inline-block
+    width: 1.25rem
+    text-align: center
+    margin-right: .5rem
+    opacity: .8
+
+  .badge
+    display: inline-block
+    min-width: 1.25rem
+    padding: 0 .4rem
+    font-size: .7rem
+    font-weight: 600
+    text-align: center
+    border-radius: .75rem
+    background-color: $color-badge-bg
+    color: $color-badge-text
+
+  /* Optional extras */
+  .list__time
+    font-size: .7rem
+    color: $color-text-muted
+    margin-left: .25rem
+
+  .list__star
+    color: $color-star
+    margin-left: .25rem
+
+  .scroll-hidden
+    overflow-y: auto // or scroll if you want it always active
+    @include mixins.hide-scrollbars
+
+.card__row-group
+  list-style: none
+  margin: 0
+  padding: 0
+
+  > .card__list--nested
+    margin-top: .15rem
+
+
+/* Collection hybrid sidebar */
+.collection-panel
+  // background: color.adjust($color-surface, $lightness: 2%)
+  // border: 1px solid color.adjust($color-border, $lightness: 12%)
+  border-radius: .9rem
+  box-shadow: $shadow-light
+  overflow: clip
+
+  &[open]
+    border-color: color.adjust($color-border, $lightness: 24%)
+
+  &__summary
+    @include mixins.control-reset
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: $sp-2
+    width: 100%
+    padding: .8rem 1rem
+    // background: color.adjust($color-surface, $lightness: 4%)
+    cursor: pointer
+    list-style: none
+
+    &:hover
+      // background: color.adjust($color-surface, $lightness: 7%)
+
+      .collection-panel__summary-action
+        opacity: 1
+
+    &::-webkit-details-marker
+      display: none
+
+  &__title
+    margin: 0
+    font-size: .9rem
+    font-weight: 600
+    color: rgba($color-text, .96)
+
+  &__summary-meta
+    display: inline-flex
+    align-items: center
+    column-gap: $sp-2
+
+    > * + *
+      margin-left: 0
+
+  &__summary-action
+    --collection-panel-action-icon-size: 18px
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    // Keep alignment local; visual treatment comes from [data-toolbar-button]
+    color: rgba($color-text, .82)
+    opacity: 0
+
+    svg,
+    .icon
+      width: var(--collection-panel-action-icon-size)
+      height: var(--collection-panel-action-icon-size)
+      display: block
+
+    &--folder
+      // folderBadgePlus is a wide/short glyph (non-square viewBox),
+      // so it needs a larger square box to match perceived icon height.
+      --collection-panel-action-icon-size: 28px
+
+    &--new,
+    &--open
+      --collection-panel-action-icon-size: 18px
+
+  &__chevron
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    width: 1rem
+    color: rgba($color-text, .66)
+    transition: transform .15s ease, color .15s ease
+
+  &[open] &__chevron
+    transform: rotate(90deg)
+    color: rgba($color-text, .9)
+
+  &__body
+    padding: .35rem 0 .5rem
+
+  .badge
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    flex: 0 0 auto
+    min-width: 1.35rem
+    padding: 0 .45rem
+    border-radius: 999px
+    background: rgba(255, 255, 255, .12)
+    color: rgba($color-text, .9)
+    font-size: .72rem
+    font-weight: 600
+
+.collection-tree
+  list-style: none
+  margin: 0
+  padding: 0
+
+  &--nested
+    margin-top: .2rem
+
+  &__item
+    list-style: none
+    margin: 0
+    padding: 0
+
+    &.has-children > .collection-tree__row .collection-tree__text
+      font-weight: 600
+
+    &.is-selected > .collection-tree__row
+      background: color.adjust($color-accent-bg, $lightness: 6%)
+      color: $color-accent-text
+
+      .badge
+        background: rgba(255, 255, 255, .16)
+        color: $color-accent-text
+
+  &__row
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: $sp-2
+    min-width: 0
+    padding: .42rem 0.25rem
+    color: rgba($color-text, .82)
+    border-radius: .7rem
+    transition: background-color .15s ease, color .15s ease
+
+    &:hover
+      background: rgba(255, 255, 255, .06)
+      color: rgba($color-text, .98)
+
+      .collection-tree__row-action
+        opacity: 1
+        pointer-events: auto
+
+      .collection-tree__row-affordance > .badge
+        opacity: 0
+
+  &__row:focus-within
+    .collection-tree__row-action
+      opacity: 1
+      pointer-events: auto
+
+    .collection-tree__row-affordance > .badge
+      opacity: 0
+
+  &__row-affordance
+    position: relative
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    flex: 0 0 1.55rem
+    width: 1.55rem
+    height: 1.55rem
+    margin-left: auto
+
+    > .badge
+      transition: opacity .15s ease
+
+  &__row-action
+    @include mixins.control-reset
+    position: absolute
+    inset: 0
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    width: 1.55rem
+    height: 1.55rem
+    border-radius: 999px
+    color: rgba($color-text, .86)
+    background: rgba(255, 255, 255, .08)
+    opacity: 0
+    pointer-events: none
+    font-size: .82rem
+    font-weight: 800
+    line-height: 1
+    transition: opacity .15s ease, background-color .15s ease, color .15s ease
+
+    &:hover,
+    &:focus-visible,
+    &[aria-expanded="true"]
+      opacity: 1
+      pointer-events: auto
+      color: rgba($color-text, .98)
+      background: rgba(255, 255, 255, .16)
+
+    &:focus-visible
+      outline: 2px solid rgba(255, 255, 255, .74)
+      outline-offset: 2px
+
+  &__label
+    display: inline-flex
+    align-items: center
+    flex-wrap: nowrap
+    gap: .25rem
+    min-width: 0
+    flex: 1 1 auto
+
+  &__icon
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    flex: 0 0 1.25rem
+    width: 1.25rem
+    height: 1.25rem
+    margin-right: .25rem
+    border-radius: 999px
+    opacity: .84
+
+  [data-story-genre-key] &__icon
+    opacity: 1
+    border: 1px solid rgba(255, 255, 255, .16)
+    background: rgba(255, 255, 255, .08)
+
+  [data-story-genre-key="drama"] &__icon
+    background: rgba(109, 94, 252, .18)
+    border-color: rgba(155, 143, 255, .48)
+    color: #d9d3ff
+
+  [data-story-genre-key="comedy"] &__icon
+    background: rgba(245, 174, 45, .18)
+    border-color: rgba(255, 198, 77, .52)
+    color: #ffd98a
+
+  [data-story-genre-key="action-and-adventure"] &__icon
+    background: rgba(47, 177, 111, .18)
+    border-color: rgba(86, 218, 146, .48)
+    color: #a9f0c4
+
+  [data-story-genre-key="thriller-and-suspense"] &__icon
+    background: rgba(219, 73, 86, .18)
+    border-color: rgba(255, 118, 130, .5)
+    color: #ffb5bc
+
+  [data-story-genre-key="mystery-and-detective"] &__icon
+    background: rgba(54, 152, 219, .18)
+    border-color: rgba(104, 190, 255, .48)
+    color: #b8e0ff
+
+  [data-story-genre-key="romance"] &__icon
+    background: rgba(226, 83, 153, .18)
+    border-color: rgba(255, 128, 188, .5)
+    color: #ffc1df
+
+  [data-story-genre-key="science-fiction-sci-fi"] &__icon
+    background: rgba(40, 205, 205, .18)
+    border-color: rgba(104, 235, 235, .48)
+    color: #b7f8f8
+
+  [data-story-genre-key="fantasy"] &__icon
+    background: rgba(143, 100, 245, .18)
+    border-color: rgba(185, 147, 255, .5)
+    color: #dfcaff
+
+  [data-story-genre-key="horror"] &__icon
+    background: rgba(185, 61, 201, .18)
+    border-color: rgba(226, 112, 239, .48)
+    color: #f1b8f8
+
+  [data-story-genre-key="historical"] &__icon
+    background: rgba(184, 132, 67, .2)
+    border-color: rgba(224, 174, 103, .52)
+    color: #f4d1a0
+
+  &__text
+    display: block
+    min-width: 0
+    overflow: hidden
+    text-overflow: ellipsis
+    white-space: nowrap
+
+    &[contenteditable="true"]
+      min-width: 4rem
+      padding: .06rem .22rem
+      border-radius: 4px
+      background: rgba(255, 255, 255, .12)
+      color: rgba($color-text, .98)
+      outline: 2px solid rgba(255, 255, 255, .62)
+      outline-offset: 1px
+
+  [data-section-key="projects"] &__row
+    flex-wrap: nowrap
+    display: grid
+    grid-template-columns: minmax(0, 1fr) auto
+
+  [data-section-key="projects"] &__text
+    max-width: 100%
+
+  &__children
+    margin-left: .75rem
+    padding-left: .25rem
+    border-left: 1px dashed color.adjust($color-border, $lightness: 24%)
+
+  .list__time
+    font-size: .7rem
+    color: rgba($color-text, .58)
+
+  .list__star
+    color: $color-star
+
+.collection-sidebar-panels--hybrid
+  .control-card-folder
+    padding: 0 1rem .35rem
+
+
+.collection-sidebar__new-actions
+  display: flex
+  flex: 1 1 auto
+  justify-content: flex-end
+  align-content: center
+  gap: 8px
+
+
+
+/* Generic tree disclosure */
+[data-type="tree"]
+  .disclosure
+    @include mixins.control-reset
+    width: 1.25rem
+    height: 1.25rem
+    display: inline-grid
+    place-content: center
+    &::after
+      content: "▶"
+      transition: transform 140ms ease
+
+  [aria-expanded="true"] > .disclosure::after
+      transform: rotate(90deg)
+
+  [data-panel]
+    display: grid
+    grid-template-rows: 0fr
+    overflow: clip
+    transition: grid-template-rows 160ms ease
+    &[hidden]
+      grid-template-rows: 0fr
+    &:not([hidden])
+      grid-template-rows: 1fr
+    > *
+      overflow: clip
+
+
+
+#simple-modal
+  border: none
+  border-radius: 8px
+  padding: 2em
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1)
+  max-width: 500px
+
+  &::backdrop
+    background: rgba(0, 0, 0, 0.6)
+
+.collection-delete-confirm-dialog
+  @include mixins.glass("clear-waters")
+  border: 1px solid rgba(255,255,255,.2)
+  border-radius: $radius-m
+  box-shadow: 0 24px 48px rgba(0,0,0,.38)
+  color: rgba(255,255,255,.94)
+  width: min(92vw, 26rem)
+  padding: 0
+
+  &::backdrop
+    background: rgba(8, 10, 16, .56)
+    backdrop-filter: blur(2px)
+
+  &__form
+    display: flex
+    flex-direction: column
+    gap: $sp-4
+    padding: $sp-4
+
+  &__header
+    display: flex
+    flex-direction: column
+    gap: $sp-2
+
+    h3
+      margin: 0
+      font-size: 1rem
+      font-weight: 700
+
+    p
+      margin: 0
+      font-size: .85rem
+      color: rgba(255,255,255,.8)
+
+      strong
+        color: rgba(255,255,255,.96)
+        font-weight: 700
+
+  &__actions
+    display: flex
+    align-items: center
+    justify-content: flex-end
+    gap: $sp-2
+
+  &__button
+    @include mixins.control-reset
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    min-height: 32px
+    padding: 0 $sp-3
+    border-radius: 9999px
+    border: 1px solid rgba(255,255,255,.16)
+    background: rgba(255,255,255,.08)
+    color: rgba(255,255,255,.9)
+    font-size: .78rem
+    font-weight: 600
+    line-height: 1
+    transition: background 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease
+
+    &:hover
+      background: rgba(255,255,255,.14)
+      border-color: rgba(255,255,255,.28)
+
+    &:disabled
+      opacity: .35
+      cursor: not-allowed
+
+    &--confirm
+      color: rgba(255, 226, 226, 1)
+      border-color: rgba(255, 136, 136, .36)
+      background: linear-gradient(180deg, rgba(255, 74, 74, .24), rgba(186, 36, 36, .32))
+
+      &:hover
+        background: linear-gradient(180deg, rgba(255, 74, 74, .32), rgba(186, 36, 36, .42))
+        border-color: rgba(255, 136, 136, .56)
+
+      &:disabled
+        background: rgba(255, 74, 74, .12)
+        border-color: rgba(255, 136, 136, .2)
+
+
+#collection-workspace
+  .split
+    min-height: 0
+    overflow: clip
+
+    > *
+      min-height: 0
+
+  .main-wrapper
+    min-height: 0
+    overflow: clip
+
+  .main-content
+    display: grid
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 23.75rem)
+    align-items: stretch
+    height: 100%
+    min-height: 0
+    overflow: clip
+
+    > *
+      min-height: 0
+      max-height: 100%
+
+  &.ws--no-right
+    .main-content
+      grid-template-columns: minmax(0, 1fr)
+
+    .panel-details
+      display: none
+      pointer-events: none
+
+  .gallery-wall
+    min-width: 0
+
+    > *
+      min-height: 0
+
+  #collection-cardfile.promptcard-panel__body
+    display: flex
+    flex-direction: column
+    flex: 1 1 auto
+    min-height: 0
+    height: 100%
+    overflow: clip
+
+  #collection-cardfile .promptcard-view--browser
+    display: flex
+    flex-direction: column
+    flex: 1 1 auto
+    min-height: 0
+    height: 100%
+    overflow: clip
+    padding-bottom: 0
+
+  #collection-cardfile .promptcard-gallery
+    display: grid
+    grid-template-rows: auto minmax(0, 1fr)
+    flex: 1 1 auto
+    min-height: 0
+    height: 100%
+    overflow: clip
+
+  #collection-cardfile .promptcard-gallery__header
+    flex: none
+
+  #collection-cardfile .promptcard-gallery__grid[data-cardfile-gallery-grid]
+    min-height: 0
+    max-height: 100%
+    overflow-y: auto
+    overflow-x: hidden
+
+  .panel-details
+    display: grid
+    grid-template-rows: auto minmax(0, 1fr)
+    min-width: 0
+    min-height: 0
+    height: 100%
+    max-height: 100%
+    max-width: 23.75rem
+    padding: 0
+    overflow: clip
+
+  .panel-details__header,
+  .panel-deatils__footer
+    padding-left: 1rem
+    padding-right: 1rem
+    flex: none
+  
+  .panel-details__header
+    padding-top: 1rem
+
+  .panel-deatils__footer
+    padding-bottom: 1rem
+
+  .panel-details__title
+    margin: 0
+    font-size: 1rem
+    line-height: 1.2
+
+  .panel-details__body
+    min-height: 0
+    overflow-y: auto
+    overflow-x: hidden
+    padding: 0 1rem
+    display: flex
+    flex-direction: column
+    gap: $sp-3
+    @include mixins.hide-scrollbars
+
+  .panel-details__section
+    flex: none
+    min-height: 0
+
+  .panel-details__viewer
+    display: flex
+    flex-direction: column
+    gap: $sp-2
+
+  #collection-under-viewer
+    min-height: 0
+
+    [data-collection-controls-root],
+    [data-collection-controls]
+      display: flex
+      flex-direction: column
+      gap: 1rem
+
+    [data-collection-template-menu],
+    [data-collection-controls]
+      color: #fff
+
+
+    details[data-panel][data-workspace="collection"] > summary[data-panel-summary],
+    .form-group > label,
+    input,
+    select,
+    textarea,
+    button,
+    .cinter-display,
+    .output-value
+      color: #fff
+
+  // @include mixins.respond('mobile')
+  //   .main-content
+  //     grid-template-columns: 1fr
+
+  //   .panel-details
+  //     max-width: none
+
+
+
+
+// ----------------------------------------------------
+// Visual Card Labeling System
+// Labels overlay on card thumbnails in the gallery grid.
+// Supports color-coded badges, inline add/edit/remove UI,
+// and label-based gallery filtering.
+// ----------------------------------------------------
+
+/* ============================
+   Label Overlay Container
+   ============================ */
+
+.label-overlay
+  position: absolute
+  bottom: $sp-2
+  left: $sp-2
+  display: flex
+  align-items: center
+  gap: $sp-1
+  z-index: 50
+  pointer-events: auto
+  z-index: 60
+
+// A picker is inserted beside the card overlay. Elevate the owning article so
+// the picker can cross the gallery's sibling stacking contexts.
+.promptcard-card.has-label-picker
+  position: relative
+  z-index: 100
+
+.label-add-btn
+  pointer-events: all
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  width: 22px
+  height: 22px
+  min-width: 22px
+  border-radius: 50%
+  border: 1.5px solid rgba(255, 255, 255, 0.45)
+  background: rgba(0, 0, 0, 0.55)
+  color: #fff
+  font-size: 16px
+  line-height: 1
+  cursor: pointer
+  transition: background 120ms ease, transform 100ms ease, border-color 120ms ease
+  backdrop-filter: blur(4px)
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35)
+
+  &:hover
+    background: rgba(74, 144, 255, 0.6)
+    border-color: rgba(122, 197, 255, 0.7)
+    transform: scale(1.1)
+
+  &:active
+    transform: scale(0.95)
+    background: rgba(74, 144, 255, 0.8)
+
+/* ============================
+   Label Badges on Cards
+   ============================ */
+
+.label-badge
+  pointer-events: all
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  padding: 2px $sp-2
+  border-radius: 9999px
+  font-size: 0.65rem
+  font-weight: 600
+  color: #fff
+  line-height: 1.3
+  cursor: pointer
+  transition: transform 100ms ease, box-shadow 120ms ease, opacity 120ms ease
+  white-space: nowrap
+  text-overflow: ellipsis
+  overflow: hidden
+  max-width: 90px
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3)
+
+  &:hover
+    transform: scale(1.08)
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45)
+
+/* ============================
+   Label Picker Popup
+   ============================ */
+
+.label-picker
+  pointer-events: all
+  z-index: 9999
+
+.label-picker-surface
+  pointer-events: all
+  border-radius: $radius-m
+  backdrop-filter: blur(12px) saturate(140%)
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08)
+
+.label-picker-row
+  display: flex
+  align-items: center
+  gap: $sp-2
+  padding: $sp-1 $sp-2
+  border-radius: $radius-s
+  transition: background 100ms ease
+
+  &:hover
+    background: rgba(255, 255, 255, 0.08)
+
+.label-color-dot
+  flex-shrink: 0
+  box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.3)
+
+.label-picker-text
+  overflow: hidden
+  text-overflow: ellipsis
+  white-space: nowrap
+
+.label-remove-btn
+  pointer-events: all
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  width: 18px
+  height: 18px
+  min-width: 18px
+  border-radius: 50%
+  border: none
+  background: transparent
+  color: #999
+  font-size: 16px
+  line-height: 1
+  cursor: pointer
+  transition: background 100ms ease, color 100ms ease
+
+  &:hover
+    background: rgba(255, 70, 70, 0.2)
+    color: #ff6b6b
+
+.label-color-row
+  display: flex
+  align-items: center
+  gap: $sp-1
+  padding-top: $sp-2
+  border-top: 1px solid rgba(255, 255, 255, 0.1)
+
+.label-color-option
+  width: 16px
+  height: 16px
+  min-width: 16px
+  min-height: 16px
+  border-radius: 50%
+  cursor: pointer
+  transition: transform 100ms ease, outline 100ms ease
+  box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.2)
+
+  &:hover
+    transform: scale(1.25)
+
+.label-text-row
+  display: flex
+  align-items: center
+  gap: $sp-1
+  padding-top: $sp-2
+  border-top: 1px solid rgba(255, 255, 255, 0.1)
+
+.label-text-input
+  flex-grow: 1
+  background: rgba(255, 255, 255, 0.1)
+  border: 1px solid rgba(255, 255, 255, 0.2)
+  border-radius: $radius-s
+  color: #fff
+  font-size: 0.75rem
+  padding: 4px 8px
+  outline: none
+  transition: border-color 120ms ease
+
+  &::placeholder
+    color: rgba(255, 255, 255, 0.4)
+
+  &:focus
+    border-color: rgba(74, 144, 255, 0.6)
+    box-shadow: 0 0 0 2px rgba(74, 144, 255, 0.15)
+
+.label-add-confirm-btn
+  pointer-events: all
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  min-width: 28px
+  height: 28px
+  border-radius: $radius-s
+  border: none
+  background: rgba(74, 144, 255, 0.3)
+  color: #fff
+  font-size: 16px
+  font-weight: 600
+  cursor: pointer
+  transition: background 120ms ease, transform 80ms ease
+
+  &:hover
+    background: rgba(74, 144, 255, 0.5)
+    transform: scale(1.05)
+
+  &:active
+    transform: scale(0.95)
+
+/* ============================
+   Card with Labels — visual state
+   ============================ */
+
+.promptcard-card.has-card-labels
+  .promptcard-card__thumbnail::after
+    content: ''
+    position: absolute
+    bottom: 0
+    left: 0
+    right: 0
+    height: 3px
+    background: linear-gradient(90deg, rgba(74, 144, 255, 0.8), rgba(142, 122, 255, 0.8))
+    border-radius: 0 0 $radius-card $radius-card
+
+/* ============================
+   Label Filter Bar (gallery toolbar)
+   ============================ */
+
+.label-filter-bar
+  display: inline-flex
+  align-items: center
+  gap: 0
+  max-inline-size: 34px
+  overflow: hidden
+  scrollbar-width: none
+  -ms-overflow-style: none
+
+  &::-webkit-scrollbar
+    display: none
+
+.label-filter-chips
+  order: 1
+  display: inline-flex
+  align-items: center
+  gap: $sp-2
+  min-width: 0
+  inline-size: 0
+  flex: 0 1 0
+  max-inline-size: 0
+  margin-right: 0
+  opacity: 0
+  overflow-x: auto
+  overflow-y: hidden
+  transform: translateX(6px)
+  pointer-events: none
+  overscroll-behavior-x: contain
+  -webkit-overflow-scrolling: touch
+  scrollbar-width: none
+  -ms-overflow-style: none
+  transition: max-inline-size 180ms ease, opacity 140ms ease, transform 180ms ease
+
+  &[hidden]
+    display: none !important
+
+  &::-webkit-scrollbar
+    display: none
+
+.label-filter-chip
+  display: inline-flex
+  align-items: center
+  gap: $sp-1
+  flex: 0 0 auto
+  padding: 3px $sp-2
+  border-radius: 9999px
+  font-size: 0.7rem
+  font-weight: 500
+  color: #fff
+  cursor: pointer
+  transition: opacity 120ms ease, transform 80ms ease
+  white-space: nowrap
+  border: 1px solid rgba(255, 255, 255, 0.15)
+  background: rgba(255, 255, 255, 0.06)
+
+  &:hover
+    opacity: 0.8
+    transform: scale(1.03)
+
+  &.is-active-filter
+    border-color: rgba(74, 144, 255, 0.6)
+    background: rgba(74, 144, 255, 0.25)
+    box-shadow: 0 0 8px rgba(74, 144, 255, 0.2)
+
+.label-filter-chip-remove
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  width: 14px
+  height: 14px
+  min-width: 14px
+  border-radius: 50%
+  background: rgba(255, 255, 255, 0.15)
+  color: rgba(255, 255, 255, 0.7)
+  font-size: 11px
+  line-height: 1
+  cursor: pointer
+  transition: background 80ms ease
+
+  &:hover
+    background: rgba(255, 70, 70, 0.4)
+    color: #ff6b6b
+
+/* ============================
+   Filtered Gallery — dim non-matching cards
+   ============================ */
+
+.gallery-wall.is-label-filtering
+  .promptcard-card:not(.label-match)
+    opacity: 0.25
+    transition: opacity 200ms ease
+
+  .promptcard-card.label-match
+    opacity: 1
+    transition: opacity 200ms ease
+
+/* ============================
+   Responsive adjustments
+   ============================ */
+
+@include mixins.respond('mobile')
+  .label-badge
+    max-width: 60px
+    font-size: 0.55rem
+    padding: 1px $sp-1
+
+  .label-picker-surface
+    min-width: 120px
+    max-width: 90vw
+
+/* ============================
+   Reduced motion preference
+   ============================ */
+
+@media (prefers-reduced-motion: reduce)
+  .label-badge,
+  .label-add-btn,
+  .label-color-option,
+  .label-remove-btn,
+  .label-filter-chip,
+  .promptcard-card.has-card-labels .promptcard-card__thumbnail::after
+    transition: none
+
+

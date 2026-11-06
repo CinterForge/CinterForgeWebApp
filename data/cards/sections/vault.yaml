@@ -1,0 +1,28 @@
+group: Vault
+headerNote: "$87,492.63"
+nodes:
+  - name: Magic The Gathering
+    icon: "🜲"
+    badge: 0
+  - name: Pokemon
+    icon: "􀊯"
+    badge: 0
+  - name: YuGiOh!
+    icon: "Y"
+    badge: 0
+  - name: Baseball
+    icon: "􀊯"
+    badge: 0
+  - name: Cards
+    icon: "􀉩"
+    badge: 0
+  - name: In Processing
+    icon: "􀕓"
+    badge: 0
+  # Storage and Shipping are intentionally retained here as commented
+  # design data, but hidden from the live Collection sidebar for now.
+  # - name: Storage
+  #   icon: "􀇻"
+  # - name: Shipping
+  #   icon: "􀙙"
+  #   badge: 11

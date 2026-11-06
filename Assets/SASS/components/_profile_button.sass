@@ -1,0 +1,114 @@
+#ProfileButton, [data-component="profile-button"]
+  display: block
+  position: absolute
+  top: 1rem
+  right: 4rem
+  margin-left: auto
+  margin-bottom: auto
+  z-index: 5000
+
+  [data-popover="dropdown"]
+    --trigger-min-h: 40px
+    --trigger-pad-x: 0
+    --trigger-pad-y: 0
+    --trigger-gap: 0
+    --trigger-radius: 9999px
+    --panel-min-inline-size: 14rem
+    --panel-max-inline-size: 18rem
+    --panel-max-block-size: min(26rem, calc(100vh - 5rem))
+    --panel-offset-y: .75rem
+
+  [data-role="trigger"]
+    background: none
+    border: none
+    cursor: pointer
+    position: relative
+    display: inline-grid
+    place-items: center
+    inline-size: 40px
+    block-size: 40px
+    overflow: clip
+    color: inherit
+    transition: transform .3s ease-in-out
+    z-index: 5001
+
+    &:hover
+      transform: scale(1.2)
+
+    &:focus-visible
+      outline-offset: 4px
+
+  [data-role="trigger"] [data-slot="leading"]
+    inline-size: 32px
+    block-size: 32px
+
+    svg
+      inline-size: 100%
+      block-size: 100%
+
+  [data-role="panel"]
+    z-index: 5002
+
+  [data-role="surface"]
+    border-color: rgba(255,255,255,.14)
+    box-shadow: 0 10px 24px rgba(0,0,0,.18)
+
+  @media (max-width: 768px)
+    right: 3.75rem
+
+    [data-role="trigger"]
+      inline-size: 32px
+      block-size: 32px
+
+    [data-role="trigger"] [data-slot="leading"]
+      inline-size: 24px
+      block-size: 24px
+
+#ProfileIdentity, [data-component="profile-identity"]
+  display: flex
+  position: absolute
+  top: 1rem
+  right: calc(4rem + 40px + .65rem)
+  min-block-size: 40px
+  max-inline-size: min(12rem, calc(100vw - 12rem))
+  flex-direction: column
+  justify-content: center
+  align-items: flex-end
+  gap: .125rem
+  color: rgba(255,255,255,.94)
+  line-height: 1
+  text-align: right
+  text-shadow: 0 1px 2px rgba(0,0,0,.28)
+  pointer-events: none
+  z-index: 5000
+
+  [data-role="steam-display-name"],
+  [data-role="steam-id-hash"]
+    display: block
+    max-inline-size: 100%
+    overflow: hidden
+    text-overflow: ellipsis
+    white-space: nowrap
+    // Identity values are user/account data; never apply UI label casing.
+    text-transform: none
+
+  [data-role="steam-display-name"]
+    font-size: .78rem
+    font-weight: 650
+
+  [data-role="steam-id-hash"]
+    color: rgba(255,255,255,.62)
+    font-size: .62rem
+    font-weight: 600
+    letter-spacing: .08em
+
+  @media (max-width: 768px)
+    right: calc(3.75rem + 32px + .5rem)
+    min-block-size: 32px
+    max-inline-size: min(9rem, calc(100vw - 8rem))
+
+    [data-role="steam-display-name"]
+      font-size: .7rem
+
+    [data-role="steam-id-hash"]
+      font-size: .56rem

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <title>CII Universe Viewer - Random Universe</title>
+    <script src="https://preview.babylonjs.com/ammo.js"></script>
+    <script src="https://preview.babylonjs.com/cannon.js"></script>
+    <script src="https://preview.babylonjs.com/Oimo.js"></script>
+    <script src="https://preview.babylonjs.com/earcut.min.js"></script>
+    <script src="https://preview.babylonjs.com/babylon.js"></script>
+    <script src="https://preview.babylonjs.com/materialsLibrary/babylonjs.materials.min.js"></script>
+    <script src="https://preview.babylonjs.com/proceduralTexturesLibrary/babylonjs.proceduralTextures.min.js"></script>
+    <script src="https://preview.babylonjs.com/postProcessesLibrary/babylonjs.postProcess.min.js"></script>
+    <script src="https://preview.babylonjs.com/loaders/babylonjs.loaders.js"></script>
+    <script src="https://preview.babylonjs.com/serializers/babylonjs.serializers.min.js"></script>
+    <script src="https://preview.babylonjs.com/gui/babylon.gui.min.js"></script>
+    <script src="https://preview.babylonjs.com/inspector/babylon.inspector.bundle.js"></script>
+    <script src="sizeAttenuationMaterialPlugin.js"></script>
+    <script src="universes/RandomUniverse.js"></script>
+    <script src="universeViewer.js"></script>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.1/jquery.min.js"></script>
+
+    <link rel="stylesheet" type="text/css" href="universeViewer.css">
+
+    <script>
+    // Required for drag and drop file access
+    jQuery.event.props.push('dataTransfer');
+    $(function() {
+    var dropTimer;
+    var dropTarget = $('.dragArea');
+    var fileInput = $('#imageFile');
+    dropTarget.on("dragover", function(event) {
+        dropTarget.addClass('over');
+        return false; // Required for drop to work
+    });
+    dropTarget.on('dragleave', function(event) {
+        dropTarget.removeClass('over');
+    });
+    handleDrop = function(files) {
+        dropTarget.removeClass('over');
+        var file;
+        // iterate through all dropped files
+        for (var i = 0; i < files.length; i++) {
+        file = files[i];
+        if (file.type.match('image.*')) {
+            resizeImage(file, 100, function(result) {
+            // we now need to append a new Image instead of reusing a single one
+            $('.resultImageWrapper').append(
+                $('<img>', {src: result})
+            )
+            $('.resultImageWrapper').show();
+            });
+        } else {
+            alert("That file wasn't an image.");
+        }
+        }
+    };
+    dropTarget.on('drop', function(event) {
+        event.preventDefault(); // Or else the browser will open the file
+        handleDrop(event.dataTransfer.files);
+    });
+    fileInput.on('change', function(event) {
+        handleDrop(event.target.files);
+    });
+    resizeImage = function(file, size, callback) {
+        // no need for a FileReader, a blobURI is better
+        var image = new Image();
+        image.onload = function() {
+        var canvas = document.createElement("canvas");
+        /*
+        if(image.height > size) {
+            image.width *= size / image.height;
+            image.height = size;
+        }
+        */
+        if (image.width > size) {
+            image.height *= size / image.width;
+            image.width = size;
+        }
+        var ctx = canvas.getContext("2d");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        ctx.drawImage(image, 0, 0, image.width, image.height);
+        callback(canvas.toDataURL("image/png"));
+        };
+        image.src = URL.createObjectURL(file);
+
+    };
+    });
+    </script>
+    <style>
+    body {
+    padding: 50px;
+    font: 16px Helvetica;
+    }
+
+    .dragArea {
+    background-color: #efefef;
+    border: 3px dashed #cccccc;
+    border-radius: 10px;
+    text-align: center;
+    padding: 50px;
+    }
+
+    .dragArea.over {
+    border-color: #ff0000;
+    background-color: #FFE9EA;
+    }
+
+    .resultImageWrapper {
+    display: none;
+    margin-top: 50px;
+    text-align: center;
+    }
+
+    .resultImageWrapper>img {
+    box-shadow: rgba(0, 0, 0, 0.4) 0 2px 5px;
+    }
+    </style>
+</head>
+<body>
+<div class="dragArea">
+  <h3>Drag & Drop File Here</h3>
+  <h4>Or Select File:</h4>
+  <div>
+    <input type="file" id="imageFile" />
+  </div>
+</div>
+
+<div class="resultImageWrapper">
+
+</div>
+
+</body>
+
+</html>

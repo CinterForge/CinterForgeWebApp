@@ -1,0 +1,958 @@
+@use '../core/mixins'
+@use './base' as ws-base
+@use './tokens' as ws
+
+$ws-lobby-panel-width: ws.$layout-panel-width
+$ws-lobby-left-w: $ws-lobby-panel-width
+$ws-lobby-right-w: $ws-lobby-panel-width
+$ws-lobby-bottom-h: ws.$layout-bottom-height
+$ws-lobby-gap: ws.$layout-gap
+$ws-lobby-tools-h: 64px
+$ws-lobby-prompt-h: 160px
+$ws-lobby-canvas-max-height: 700px
+
+$ws-lobby-panel-radius: ws.$radius-lg
+$ws-lobby-panel-padding: calc($ws-lobby-gap * 2)
+$ws-lobby-panel-surface: hsla(220, 8%, 8%, 0.162)
+$ws-lobby-panel-glass-key: 'panel'
+$ws-lobby-panel-divider: 1px solid hsl(0 0% 100% / 0.08)
+$ws-lobby-bottom-glass-key: 'panel-strong'
+
+$ws-lobby-toolbar-bg: hsla(220, 10%, 12%, 0.162)
+$ws-lobby-toolbar-divider: 1px solid hsl(0 0% 100% / 0.08)
+
+@mixin ws-lobby-panel($border: null, $padding: $ws-lobby-panel-padding, $overflow: auto, $glass: $ws-lobby-panel-glass-key, $surface: $ws-lobby-panel-surface)
+  @include mixins.glass($glass)
+  pointer-events: auto
+  background: $surface
+  border-radius: $ws-lobby-panel-radius
+  padding: $padding
+  min-width: 0
+  min-height: 0
+  overflow: $overflow
+
+  @if $border == left
+    border-left: $ws-lobby-panel-divider
+  @else if $border == right
+    border-right: $ws-lobby-panel-divider
+  @else if $border == top
+    border-top: $ws-lobby-panel-divider
+
+@mixin ws-lobby-canvas-view
+  @include ws-base.ws-region-slot(canvas-view)
+  height: min(100%, $ws-lobby-canvas-max-height)
+  max-height: $ws-lobby-canvas-max-height
+  width: 100%
+  display: flex
+  justify-content: center
+  align-items: center
+  gap: $ws-lobby-gap
+  overflow: visible
+  position: relative
+  z-index: 186
+
+.lobby-workspace
+  height: 100%
+
+.lobby-workspace #lobby-wrapper
+  @include ws-base.ws-workspace-wrapper-shell('forge-ribbon')
+
+.ws-lobby
+  @include ws-base.ws-shell-grid($ws-lobby-gap, $ws-lobby-left-w, $ws-lobby-right-w, $ws-lobby-tools-h, $ws-lobby-bottom-h)
+
+  &__toolbar
+    @include ws-base.ws-toolbar-shell($ws-lobby-gap, ws.$space-md, $ws-lobby-tools-h, 64px, $ws-lobby-toolbar-divider, $ws-lobby-toolbar-bg)
+    @include ws-base.ws-toolbar-button-shell(ws.$radius-md)
+
+  &__left
+    @include ws-lobby-panel($border: right, $padding: 0, $overflow: clip)
+    @include ws-base.ws-region-slot(left, 160)
+    @include ws-base.ws-left-drawer-column-shell(ws.$space-sm, $ws-lobby-panel-divider)
+
+    .drawer-left__header
+      padding: ws.$space-lg ws.$space-sm ws.$space-sm
+
+    .drawer-left__body
+      padding: 0 ws.$space-sm ws.$space-sm
+
+  &__canvas
+    @include ws-lobby-panel($padding: $ws-lobby-gap, $overflow: visible)
+    @include ws-base.ws-region-slot(canvas)
+    min-width: 0
+    min-height: 0
+    outline: 1px solid hsl(0 0% 100% / 0.06)
+    display: grid
+    height: 100%
+    width: 100%
+    gap: $ws-lobby-gap
+    grid-template-columns: 1fr
+    grid-template-rows: $ws-lobby-tools-h 1fr $ws-lobby-prompt-h
+    grid-template-areas: "canvas-toolbar" "canvas-view" "canvas-prompt"
+    z-index: 140
+
+    &[data-layout-no-prompt]
+      grid-template-rows: $ws-lobby-tools-h 1fr
+      grid-template-areas: "canvas-toolbar" "canvas-view"
+
+  .canvas-toolbar,
+  [data-lobby-toolbar]
+    @include ws-base.ws-region-slot(canvas-toolbar, 190)
+    @include ws-base.ws-canvas-toolbar-shell($ws-lobby-gap)
+    @include ws-base.ws-canvas-toolbar-track-shell($ws-lobby-gap)
+
+    @include ws-base.ws-toolbar-toggle-states()
+
+    [data-lobby-play-controls]
+      display: inline-flex
+      align-items: center
+      justify-content: center
+      gap: ws.$space-sm
+
+      .lobby-game-surface__toolbar
+        display: inline-flex
+        align-items: center
+        gap: ws.$space-sm
+
+      .lobby-profile-combobox
+        position: relative
+
+        input
+          width: 12rem
+          min-height: 2rem
+          padding: .4rem .6rem
+          border: 1px solid hsl(0 0% 100% / .2)
+          border-radius: ws.$radius-md
+          background: hsl(220 20% 12% / .8)
+          color: inherit
+          font: inherit
+
+        ul
+          position: absolute
+          top: calc(100% + .25rem)
+          left: 0
+          z-index: 20
+          width: 14rem
+          max-height: 16rem
+          margin: 0
+          padding: .25rem
+          overflow-y: auto
+          list-style: none
+          border: 1px solid hsl(0 0% 100% / .2)
+          border-radius: ws.$radius-md
+          background: hsl(220 20% 10% / .96)
+          box-shadow: 0 1rem 2rem hsl(0 0% 0% / .35)
+
+          li
+            padding: .45rem .55rem
+            border-radius: .35rem
+            cursor: pointer
+
+            &:hover
+              background: hsl(203 92% 55% / .5)
+
+  .canvas-view,
+  [data-lobby-view]
+    @include ws-lobby-canvas-view
+
+  .lobby-card
+    padding: ws.$space-sm ws.$space-sm ws.$space-xs
+    border-radius: ws.$radius-lg
+    background: rgba(255,255,255,.04)
+    border: 1px solid hsla(0,0%,100%,.06)
+    color: rgba(255,255,255,.82)
+
+    p
+      margin: 0 0 ws.$space-sm
+      line-height: 1.45
+
+    &__title
+      font-size: .86rem
+      font-weight: 700
+      margin-bottom: .45rem
+      color: rgba(255,255,255,.95)
+
+    &--subtle
+      background: rgba(255,255,255,.03)
+
+    &--stage
+      width: min(42rem, 100%)
+      margin-top: ws.$space-lg
+
+  .lobby-panel
+    margin-bottom: .65rem
+
+    summary
+      cursor: pointer
+      list-style: none
+
+      &::-webkit-details-marker
+        display: none
+
+    &__badge
+      display: inline-flex
+      min-width: 1.35rem
+      height: 1.35rem
+      align-items: center
+      justify-content: center
+      margin-left: .35rem
+      border-radius: 999px
+      background: var(--cinter-accent, #5b8cff)
+      color: #fff
+      font-size: .72rem
+
+    &__body
+      padding: .45rem .55rem .65rem
+
+    &__empty
+      margin: 0 0 .55rem
+      font-size: .8rem
+      opacity: .72
+
+  .lobby-friend-row
+    display: flex
+    align-items: center
+    gap: .45rem
+    min-height: 2rem
+
+    &__status
+      width: .5rem
+      height: .5rem
+      border-radius: 50%
+      background: #42c77a
+
+    &__name
+      flex: 1
+
+    &__actions
+      display: flex
+      gap: .2rem
+
+      button
+        @include mixins.control-reset
+        display: inline-flex
+        align-items: center
+        justify-content: center
+        min-width: 1.7rem
+        height: 1.7rem
+        padding: .2rem
+        border: 1px solid hsl(0 0% 100% / .18)
+        border-radius: ws.$radius-md
+        background: hsl(220 20% 12% / .42)
+        color: hsl(0 0% 100% / .82)
+        cursor: pointer
+
+        &:hover,
+        &:focus-visible
+          background: hsl(203 92% 55% / .72)
+          border-color: hsl(203 92% 72% / .9)
+          color: #fff
+
+  .lobby-checklist
+    margin: 0
+    padding-left: 1.15rem
+    color: rgba(255,255,255,.78)
+
+    li
+      margin-bottom: .55rem
+
+    code
+      color: rgba(255,255,255,.96)
+
+  .lobby-steps
+    margin: 0
+    padding-left: 1.2rem
+    color: rgba(255,255,255,.8)
+
+    li
+      margin-bottom: .65rem
+      line-height: 1.45
+
+  .lobby-stage
+    display: flex
+    flex-direction: column
+    gap: ws.$space-md
+    width: min(42rem, 100%)
+    height: min(42rem, 100%)
+    padding: ws.$space-xl
+    border-radius: ws.$radius-xl
+    border: 1px solid hsla(0,0%,100%,.08)
+    box-shadow: 0 18px 48px rgba(0,0,0,.24)
+    color: rgba(255,255,255,.88)
+
+  &__right
+    @include ws-lobby-panel($border: left, $padding: 0, $overflow: clip)
+    @include ws-base.ws-region-slot(right, 180)
+
+    .drawer-right__top,
+    .drawer-right__bottom
+      padding: ws.$space-lg ws.$space-sm
+
+    .drawer-right__top
+      padding-bottom: ws.$space-sm
+
+    .drawer-right__bottom
+      padding-top: ws.$space-sm
+    display: flex
+    flex-direction: column
+    position: relative
+
+    .drawer-right__top
+      flex: 0 0 auto
+      padding: ws.$space-sm ws.$space-sm 0 ws.$space-sm
+
+    .drawer-right__bottom
+      flex: 1 1 auto
+      padding: 0 ws.$space-sm ws.$space-sm ws.$space-sm
+      min-height: 0
+      overflow-y: auto
+
+  &__bottom
+    @include ws-lobby-panel($border: top, $padding: $ws-lobby-gap, $overflow: auto, $glass: $ws-lobby-bottom-glass-key)
+    @include ws-base.ws-region-slot(bottom)
+
+// Hidden panel states (shared base mixin, workspace-scoped selectors)
+@include ws-base.ws-hide-modifiers(
+  $root: '.ws-lobby',
+  $left: '.ws-lobby__left',
+  $right: '.ws-lobby__right',
+  $left-width: $ws-lobby-left-w,
+  $right-width: $ws-lobby-right-w,
+  $toolbar: '.ws-lobby__toolbar'
+)
+
+.lobby-workspace
+  @include ws-base.ws-canvas-stage-column(
+    $view-selector: '[data-lobby-view]',
+    $canvas-selector: '.ws-lobby__canvas'
+  )
+
+  [data-lobby-view]
+    height: 100%
+    max-height: none
+    min-height: 0
+    align-items: stretch
+    justify-content: stretch
+    overflow: hidden
+
+.lobby-library
+  flex: 1 1 auto
+  min-height: 0
+  height: 100%
+  width: 100%
+  max-width: none
+  box-sizing: border-box
+  padding: ws.$space-lg ws.$space-xl ws.$space-xl
+  overflow: auto
+
+  &__header
+    margin-bottom: ws.$space-md
+
+    h1
+      margin: 0
+      font-size: clamp(1.8rem, 3vw, 3rem)
+
+    p
+      margin: .35rem 0 0
+      color: rgba(255,255,255,.68)
+
+.lobby-game-surface
+  width: 100%
+  height: 100%
+  min-height: 0
+  display: flex
+  flex-direction: column
+  gap: ws.$space-md
+  padding: ws.$space-md
+  overflow: auto
+
+  &[hidden]
+    display: none !important
+
+.lobby-library[hidden]
+  display: none !important
+
+.lobby-game-surface__toolbar
+  display: flex
+  align-items: center
+
+.lobby-play-modes
+  display: grid
+  gap: .45rem
+  margin-top: .75rem
+
+  &--compact
+    margin-top: .5rem
+
+  &__label
+    color: rgba(255,255,255,.68)
+    font-size: .72rem
+    font-weight: 700
+
+  &__buttons
+    display: grid
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+    gap: .45rem
+
+  &:not(.lobby-play-modes--compact) &__buttons
+    grid-template-columns: repeat(3, minmax(0, 1fr))
+
+    .lobby-play-mode--modern
+      grid-column: auto
+
+  .lobby-play-mode
+    min-width: 0
+    border: 1px solid rgba(255,255,255,.22)
+    border-radius: .65rem
+    background: linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.045))
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 8px 20px rgba(0,0,0,.16)
+    backdrop-filter: blur(12px) saturate(135%)
+    color: rgba(255,255,255,.9)
+    font-weight: 700
+    transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease
+
+    &:hover,
+    &:focus-visible
+      border-color: rgba(255,255,255,.5)
+      background: linear-gradient(145deg, rgba(255,255,255,.25), rgba(255,255,255,.08))
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 10px 24px rgba(0,0,0,.24)
+
+    &:hover
+      transform: translateY(-1px)
+
+    &:disabled
+      opacity: .42
+      cursor: not-allowed
+      filter: saturate(.45)
+      transform: none
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.1)
+
+    &--modern
+      grid-column: 1 / -1
+  gap: ws.$space-sm
+
+  label
+    color: rgba(255,255,255,.72)
+    font-size: .82rem
+
+  select
+    min-width: 12rem
+    border: 1px solid rgba(255,255,255,.18)
+    border-radius: ws.$radius-md
+    padding: .55rem .7rem
+    color: rgba(255,255,255,.92)
+    background: rgba(20,20,28,.85)
+
+.lobby-retro-screen
+  --retro-fg: #d8d8d8
+  --retro-bg: #050505
+  --retro-accent: #ffffff
+  --retro-font-scale: 1
+  --retro-font-family: 'Courier New', monospace
+  position: relative
+  flex: 1 1 auto
+  min-height: 0
+  width: 100%
+  padding: clamp(1.25rem, 4vw, 3rem)
+  border: .45rem solid #252525
+  border-radius: .7rem
+  color: var(--retro-fg)
+  background: var(--retro-bg)
+  box-shadow: inset 0 0 0 .2rem #5d55a5, 0 1.5rem 3rem rgba(0,0,0,.35)
+  font-family: var(--retro-font-family)
+  font-size: calc(1rem * var(--retro-font-scale))
+  isolation: isolate
+  overflow: hidden
+  text-shadow: 0 0 .08em color-mix(in srgb, var(--retro-fg) 55%, transparent)
+
+  .lobby-if-monitor__transcript
+    position: relative
+    z-index: 1
+    flex: 1 1 auto
+    min-height: 8rem
+    overflow-y: auto
+    white-space: pre-wrap
+    line-height: 1.35
+
+  .lobby-if-monitor__line
+    margin: 0 0 .45rem
+
+    &--command
+      color: var(--retro-accent)
+
+    &--system
+      opacity: .78
+
+  .lobby-if-monitor__form
+    position: relative
+    z-index: 1
+    display: flex
+    align-items: center
+    gap: .6rem
+    margin-top: auto
+    padding-top: 1rem
+
+    label
+      position: absolute
+      width: 1px
+      height: 1px
+      overflow: hidden
+      clip: rect(0 0 0 0)
+
+    input
+      flex: 1 1 auto
+      min-width: 0
+      border: 1px solid color-mix(in srgb, var(--retro-fg) 55%, transparent)
+      border-radius: .2rem
+      padding: .55rem .7rem
+      color: var(--retro-fg)
+      background: color-mix(in srgb, var(--retro-bg) 88%, white 12%)
+      font: inherit
+
+      &:focus-visible
+        outline: 2px solid var(--retro-accent)
+        outline-offset: 2px
+
+    .lobby-action-button
+      margin: 0
+      color: var(--retro-bg)
+      background: var(--retro-accent)
+      border-color: var(--retro-accent)
+
+  &::before,
+  &::after
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: 3
+    pointer-events: none
+
+  // Fine CRT scanlines and a restrained glass reflection.
+  &::before
+    background: linear-gradient(105deg, rgba(255,255,255,.09), transparent 22%, transparent 76%, rgba(255,255,255,.025)), repeating-linear-gradient(to bottom, rgba(255,255,255,.035) 0, rgba(255,255,255,.035) 1px, transparent 1px, transparent 3px)
+    opacity: .72
+    mix-blend-mode: screen
+
+  // Darkened tube edges create the monitor falloff without covering controls.
+  &::after
+    background: radial-gradient(ellipse at center, transparent 54%, rgba(0,0,0,.08) 72%, rgba(0,0,0,.52) 100%)
+    box-shadow: inset 0 0 3rem rgba(0,0,0,.28)
+    animation: lobby-crt-flicker 7s steps(1, end) infinite
+
+  &[data-effects="off"]
+    &::after
+      animation: none
+
+    .lobby-retro-screen__prompt::after
+      animation: none
+
+  > *
+    position: relative
+    z-index: 1
+
+  h2
+    margin: .6rem 0
+    color: var(--retro-accent)
+    font-family: inherit
+
+  p
+    max-width: 42rem
+    color: var(--retro-fg)
+
+  &__prompt
+    margin: 2rem 0
+    padding: 1rem
+    border: 1px solid color-mix(in srgb, var(--retro-accent) 70%, transparent)
+    color: var(--retro-accent)
+    line-height: 1.7
+
+    &::after
+      content: '█'
+      display: inline-block
+      margin-left: .2em
+      color: var(--retro-accent)
+      animation: lobby-retro-cursor 1s steps(1, end) infinite
+
+  &__hint
+    opacity: .78
+
+  &[data-display-profile="commodore-64"]
+    color: #a8a8a8
+    background: #352879
+    border-color: #18134b
+    box-shadow: inset 0 0 0 .2rem #5d55a5, inset 0 0 3rem rgba(0,0,0,.2), 0 1.5rem 3rem rgba(0,0,0,.35)
+
+  &[data-display-profile="trs-80"]
+    color: #d8d8d8
+    background: #050505
+    border-color: #303030
+    box-shadow: inset 0 0 0 .2rem #171717, inset 0 0 2rem rgba(255,255,255,.04), 0 1.5rem 3rem rgba(0,0,0,.45)
+
+  @media (prefers-reduced-motion: reduce)
+    &::after,
+    .lobby-retro-screen__prompt::after
+      animation: none
+
+@keyframes lobby-retro-cursor
+  0%, 45%
+    opacity: 1
+  46%, 100%
+    opacity: 0
+
+@keyframes lobby-crt-scan
+  from
+    background-position: 0 0, 0 0
+  to
+    background-position: 0 0, 0 18px
+
+@keyframes lobby-crt-flicker
+  0%, 92%, 100%
+    opacity: 1
+  93%
+    opacity: .82
+
+.lobby-directory
+  padding: ws.$space-sm
+
+  &__tabs
+    display: flex
+    gap: .35rem
+    margin-bottom: ws.$space-sm
+
+    button
+      text-align: left
+
+  &__item
+    display: block
+    width: 100%
+    margin: .2rem 0
+
+.lobby-nav-button,
+.lobby-action-button
+  @include mixins.control-reset
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  min-height: 2rem
+  padding: .45rem .75rem
+  border: 1px solid hsl(0 0% 100% / .18)
+  border-radius: ws.$radius-md
+  background: hsl(220 20% 12% / .42)
+  color: hsl(0 0% 100% / .84)
+  cursor: pointer
+  font: inherit
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease
+
+  &:hover,
+  &:focus-visible,
+  &[aria-current="true"],
+  &.is-active
+    background: hsl(203 92% 55% / .72)
+    border-color: hsl(203 92% 72% / .9)
+    color: #fff
+    box-shadow: 0 6px 16px hsl(203 92% 30% / .25)
+
+  &:disabled
+    opacity: .42
+    cursor: not-allowed
+    box-shadow: none
+
+.lobby-directory__item
+  justify-content: flex-start
+  width: 100%
+
+  &__empty
+    margin: 0
+    padding: .5rem
+    color: rgba(255,255,255,.55)
+    font-size: .85rem
+
+.lobby-category-rail
+  display: flex
+  gap: .45rem
+  overflow-x: auto
+  padding: .25rem 0 ws.$space-lg
+
+  button
+    @extend .lobby-nav-button
+    flex: 0 0 auto
+    border-radius: 999px
+
+.lobby-hero
+  min-height: 18rem
+  display: flex
+  align-items: end
+  margin-bottom: ws.$space-xl
+  padding: ws.$space-xl
+  border-radius: ws.$radius-xl
+  background: linear-gradient(110deg, rgba(47,79,112,.95), rgba(25,25,42,.9) 55%, rgba(124,71,92,.7))
+  box-shadow: 0 20px 50px rgba(0,0,0,.25)
+
+  h2
+    margin: .3rem 0
+    font-size: clamp(1.6rem, 3vw, 2.7rem)
+
+  .lobby-action-button
+    margin-top: ws.$space-sm
+    background: linear-gradient(135deg, hsl(203 92% 55%), hsl(224 82% 62%))
+    border-color: hsl(203 92% 72% / .9)
+    box-shadow: 0 8px 20px hsl(220 80% 25% / .35)
+
+    &:hover,
+    &:focus-visible
+      background: linear-gradient(135deg, hsl(203 92% 62%), hsl(224 82% 70%))
+
+.lobby-shelf:first-child [data-game-id="colossal-cave-adventure"] .lobby-game-card__art
+  background-image: url('/Assets/Images/Packs/colossal-cave-adventure.png') !important
+
+.lobby-shelf:first-child [data-game-id="zork-1"] .lobby-game-card__art
+  background-image: url('/Assets/Images/Packs/zork-i-the-great-underground-empire.png') !important
+
+// IFCCG uses the selected story's Game/title artwork, not its conversation card.
+.lobby-shelf:nth-child(2) [data-game-id="colossal-cave-adventure"] .lobby-game-card__art
+  background-image: url('/Assets/Images/Stories/colossal-cave-adventure-cover.png') !important
+
+.lobby-shelf:nth-child(2) [data-game-id="zork-1"] .lobby-game-card__art
+  background-image: url('/Assets/Images/Stories/zork-cover.png') !important
+
+  p
+    max-width: 34rem
+    color: rgba(255,255,255,.76)
+
+.lobby-eyebrow
+  color: rgba(255,255,255,.58)
+  font-size: .7rem
+  font-weight: 700
+  letter-spacing: .12em
+
+.lobby-shelf
+  margin-bottom: ws.$space-xl
+
+  header
+    display: flex
+    align-items: end
+    justify-content: space-between
+
+    h2
+      margin: 0
+
+    p
+      margin: .25rem 0 .7rem
+      color: rgba(255,255,255,.6)
+
+  &__controls
+    display: flex
+    gap: .25rem
+
+  &__previous,
+  &__next
+    border: 0
+    background: transparent
+    color: rgba(255,255,255,.75)
+    font-size: 1.8rem
+    cursor: pointer
+
+    &:disabled
+      opacity: .25
+      cursor: default
+
+  &__track
+    display: grid
+    grid-auto-flow: column
+    grid-auto-columns: calc((100% - 4 * 1.5rem) / 5)
+    gap: 1.5rem
+    overflow-x: auto
+    padding: .2rem .1rem .7rem
+    scroll-snap-type: x mandatory
+    overscroll-behavior-x: contain
+    overscroll-behavior-y: auto
+    touch-action: auto
+    scrollbar-width: thin
+
+.lobby-game-card
+  scroll-snap-align: start
+  padding-bottom: .5rem
+
+  min-width: 0
+
+  &__art
+    // CR80 / ISO 7810 ID-1 portrait ratio: 53.98mm x 85.60mm.
+    aspect-ratio: 53.98 / 85.6
+    height: auto
+    margin-bottom: .65rem
+    border-radius: ws.$radius-lg
+    background: linear-gradient(135deg, rgba(87,118,151,.9), rgba(48,38,72,.95))
+    background-position: center
+    background-size: cover
+
+  h3
+    margin: .2rem 0
+    font-size: 1rem
+
+  p
+    min-height: 2.4em
+    margin: 0 0 .5rem
+    color: rgba(255,255,255,.62)
+    font-size: .82rem
+
+  .lobby-action-button
+    width: 100%
+
+// -----------------------------------------------------------------------------
+// Embedded IFPlayer viewer
+// -----------------------------------------------------------------------------
+// The Hugo partial owns IFPlayer's direct-DOM mount. LobbyIFPlayerViewer.js
+// toggles the data-lobby-embedded-viewer attribute while IFPlayer owns the canvas.
+// Remove the normal game-surface padding in that state so IFPlayer receives the
+// full viewer rectangle just like CinterForge's other embedded viewer elements.
+.lobby-game-surface[data-lobby-embedded-viewer="ifplayer"]
+  padding: 0
+  gap: 0
+  overflow: hidden
+
+.ifplayer-viewer
+  position: relative
+  flex: 1 1 auto
+  width: 100%
+  height: 100%
+  min-width: 0
+  min-height: 0
+  overflow: hidden
+  background: #111
+
+  &[hidden]
+    display: none !important
+
+.ifplayer-viewer__toolbar
+  position: absolute
+  top: 0
+  left: 0
+  right: 0
+  z-index: 100000
+  height: 2.65rem
+  display: flex
+  align-items: center
+  gap: .75rem
+  padding: .35rem .55rem
+  box-sizing: border-box
+  background: rgba(18,18,18,.94)
+  border-bottom: 1px solid rgba(255,255,255,.18)
+  color: rgba(255,255,255,.88)
+  pointer-events: auto
+
+.ifplayer-viewer__toolbar-title
+  font-size: .84rem
+  font-weight: 600
+  white-space: nowrap
+
+.ifplayer-viewer__toolbar-spacer
+  flex: 1 1 auto
+
+.ifplayer-viewer__toolbar-hint
+  color: rgba(255,255,255,.58)
+  font-size: .76rem
+  white-space: nowrap
+
+.ifplayer-viewer__exit
+  height: 1.95rem
+  padding: 0 .75rem
+  border: 1px solid rgba(255,255,255,.30)
+  border-radius: .25rem
+  background: rgba(42,42,42,.96)
+  color: rgba(255,255,255,.92)
+  font: inherit
+  font-size: .78rem
+  line-height: 1
+  cursor: pointer
+  white-space: nowrap
+
+  &:hover,
+  &:focus-visible
+    background: rgba(64,64,64,.98)
+    border-color: rgba(255,255,255,.48)
+
+.ifplayer-viewer__mount
+  position: absolute
+  top: 2.65rem
+  left: 0
+  right: 0
+  bottom: 0
+  display: block
+  // IFPlayer uses fixed-position application chrome. A transform establishes
+  // this mount as its containing block so those controls do not escape upward
+  // underneath the parent CinterForge toolbar.
+  transform: translate(0, 0)
+  isolation: isolate
+  width: 100%
+  height: auto
+  min-width: 0
+  min-height: 0
+  border: 0
+  background: #111
+
+// -----------------------------------------------------------------------------
+// Full-surface game takeover
+// -----------------------------------------------------------------------------
+// Lobby is the launch/lifecycle owner, but a full application such as IFPlayer
+// must replace the visible Lobby while it is running.  The controller marks the
+// existing Lobby root with data-lobby-game-takeover="ifplayer" after the viewer
+// has mounted.  We keep the Lobby DOM alive (rather than navigating away) so it
+// owns the direct IFPlayer DOM until Quit reloads the host document.  Visually, however, only the game remains.
+//
+// The selectors are deliberately scoped to the direct workspace regions.  This
+// prevents IFPlayer's own toolbars and panels from inheriting Lobby-region rules.
+.ws-lobby[data-lobby-game-takeover="ifplayer"]
+  gap: 0
+  grid-template-columns: minmax(0, 1fr)
+  grid-template-rows: minmax(0, 1fr)
+  grid-template-areas: "canvas"
+
+  > .ws-lobby__toolbar,
+  > .ws-lobby__left,
+  > .ws-lobby__right,
+  > .ws__bottom
+    display: none !important
+
+  > .ws-lobby__canvas
+    grid-area: canvas
+    width: 100%
+    height: 100%
+    min-width: 0
+    min-height: 0
+    padding: 0
+    gap: 0
+    border: 0
+    border-radius: 0
+    outline: 0
+    overflow: hidden
+    grid-template-columns: minmax(0, 1fr)
+    grid-template-rows: minmax(0, 1fr)
+    grid-template-areas: "canvas-view"
+
+    > .canvas-toolbar,
+    > [data-lobby-toolbar]
+      display: none !important
+
+    > .canvas-view,
+    > [data-lobby-view]
+      grid-area: canvas-view
+      width: 100%
+      height: 100%
+      max-height: none
+      min-width: 0
+      min-height: 0
+      padding: 0
+      margin: 0
+      gap: 0
+      overflow: hidden
+      align-items: stretch
+      justify-content: stretch
+
+  .lobby-game-surface[data-lobby-embedded-viewer="ifplayer"]
+    width: 100%
+    height: 100%
+    min-width: 0
+    min-height: 0
+    padding: 0
+    margin: 0
+    border: 0
+    border-radius: 0

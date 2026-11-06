@@ -1,0 +1,84 @@
+<dialog id="ForgeSourceCardPicker" data-component="source-card-picker" class="source-card-picker-dialog" aria-label="Source Card Picker">
+  <div class="source-card-picker-shell" data-source-card-picker-shell>
+    <header class="source-card-picker-shell__top">
+      <div class="source-card-picker-shell__title">Source Card Picker</div>
+      <div class="source-card-picker-shell__actions">
+        <span class="source-card-picker-shell__count" data-source-card-picker-count>0 selected</span>
+        <button type="button" class="source-card-picker-shell__clear" data-source-card-picker-clear disabled>Clear All</button>
+        <button type="button" class="source-card-picker-shell__apply" data-source-card-picker-apply disabled>Add Selected</button>
+      </div>
+      <button type="button" class="source-card-picker-shell__close" data-source-card-picker-close aria-label="Close Source Card Picker">Close</button>
+    </header>
+
+    <div class="source-card-picker-shell__body">
+      <section class="source-card-picker-shell__pane source-card-picker-shell__pane--browser" aria-labelledby="source-card-picker-panel-cardfile-title">
+        <div id="source-card-picker-panel-cardfile" class="source-card-picker-static-panel source-card-picker-static-panel--browser" data-workspace="forge">
+          <header class="source-card-picker-static-panel__header">
+            <div id="source-card-picker-panel-cardfile-title" class="source-card-picker-static-panel__title">Card Browser</div>
+          </header>
+          <div class="source-card-picker-cardfile-shell template-cardfile-shell">
+            <div class="source-card-picker-toolbar" data-source-card-picker-toolbar>
+              <div class="source-card-picker-scope-tabs" role="group" aria-label="Source card type">
+                <button type="button" data-source-card-picker-scope="control" aria-pressed="true" aria-label="Control Cards">Control Cards</button>
+                <button type="button" data-source-card-picker-scope="source" aria-pressed="false" aria-label="Source Cards">Source Cards</button>
+              </div>
+              <div class="source-card-picker-global-tools" aria-label="Search and sort source cards">
+                <div class="source-card-picker-search" data-source-card-picker-search>
+                  {{ partial "sprite.html" (dict "name" "magnifyingglass" "title" "Search") }}
+                  <input id="source-card-picker-search-input" type="search" placeholder="Search" aria-label="Search" data-source-card-picker-search-input autocomplete="off" />
+                  <button type="button" class="source-card-picker-search__clear" data-source-card-picker-search-clear aria-label="Clear search" title="Clear search">X</button>
+                </div>
+                <div class="source-card-picker-sort">
+                  {{ partial "sprite.html" (dict "name" "line3HorizontalDecrease" "title" "Sort") }}
+                  <select id="source-card-picker-sort-select" data-source-card-picker-sort aria-label="Sort">
+                    <option value="created" selected>Date</option>
+                    <option value="name">Name</option>
+                    <option value="type">Type</option>
+                    <option value="size">Size</option>
+                  </select>
+                  <button type="button" class="sprite-button source-card-picker-sort-direction" data-source-card-picker-sort-direction data-sort-direction="desc" aria-label="Sort descending" title="Sort descending">
+                    {{ partial "sprite.html" (dict "name" "arrowshapeUpFill" "class" "source-card-picker-sort-direction__icon source-card-picker-sort-direction__icon--asc") }}
+                    {{ partial "sprite.html" (dict "name" "arrowshapeDownFill" "class" "source-card-picker-sort-direction__icon source-card-picker-sort-direction__icon--desc") }}
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="source-card-picker-filter-bar" data-source-card-picker-filter-bar data-filter-mode="control">
+              <div class="source-card-picker-filter-group" data-source-card-picker-filter-group="control">
+                <select id="source-card-picker-folder-filter" data-source-card-picker-folder-filter aria-label="Filter">
+                  <option value="all" selected>All</option>
+                </select>
+              </div>
+              <div class="source-card-picker-filter-group" data-source-card-picker-filter-group="source" hidden>
+                <button type="button" data-source-card-picker-source-filter="source" aria-pressed="true" aria-label="All source cards">All</button>
+                <button type="button" data-source-card-picker-source-filter="source-image" aria-pressed="false" aria-label="Source image cards">Image</button>
+                <button type="button" data-source-card-picker-source-filter="source-video" aria-pressed="false" aria-label="Source video cards">Video</button>
+                <button type="button" data-source-card-picker-source-filter="source-audio" aria-pressed="false" aria-label="Source audio cards">Audio</button>
+                <button type="button" data-source-card-picker-source-filter="source-text" aria-pressed="false" aria-label="Source text cards">Text</button>
+                <button type="button" data-source-card-picker-source-filter="source-file" aria-pressed="false" aria-label="Source file cards">File</button>
+                <button type="button" data-source-card-picker-source-filter="source-3d" aria-pressed="false" aria-label="Source 3D cards">3D</button>
+              </div>
+            </div>
+            {{ partial "components/cardfilefinder.html" (dict
+              "id" "source-card-picker-cardfile"
+              "scope" "control"
+              "searchPlaceholder" ""
+              "ariaLabelledby" "source-card-picker-panel-cardfile-title"
+            ) }}
+          </div>
+        </div>
+      </section>
+
+      <section class="source-card-picker-shell__pane source-card-picker-shell__pane--selected" aria-labelledby="source-card-picker-panel-selected-title">
+        <div id="source-card-picker-panel-selected" class="source-card-picker-static-panel source-card-picker-static-panel--selected" data-workspace="forge">
+          <header class="source-card-picker-static-panel__header">
+            <div id="source-card-picker-panel-selected-title" class="source-card-picker-static-panel__title">Selected</div>
+          </header>
+          <div class="source-card-picker-selected-list" data-source-card-picker-selected-list>
+            <div class="source-card-picker-empty">No source cards selected.</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</dialog>

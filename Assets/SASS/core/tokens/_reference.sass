@@ -1,0 +1,42 @@
+@use '../variables' as vars
+@use 'sass:map'
+
+// Documentation-facing custom properties for the development Design System.
+// Sass remains authoritative; these values expose the current hierarchy for
+// inspection and examples without introducing a second token source.
+@layer tokens
+  [data-ds]
+    --ds-brand-action: #{vars.$cinterforge-electric-blue}
+    --ds-brand-accent: #{vars.$cinterforge-plasma-copper}
+    --ds-primitive-space-md: #{map.get(vars.$space, 'md')}
+    --ds-primitive-radius-lg: #{map.get(vars.$radius, 'lg')}
+    --ds-semantic-surface-panel: #{map.get(vars.$colors, 'forge-bg')}
+    --ds-semantic-focus-ring: #{map.get(vars.$colors, 'accent-alt')}
+    --ds-system-bg: #{map.get(vars.$colors, 'bg')}
+    --ds-system-panel: #{map.get(vars.$colors, 'panel')}
+    --ds-system-text: #{map.get(vars.$colors, 'text')}
+    --ds-system-muted: #{map.get(vars.$colors, 'muted')}
+    --ds-system-accent: #{map.get(vars.$colors, 'accent')}
+    --ds-system-border: #{map.get(vars.$colors, 'border')}
+    --ds-system-danger: #{map.get(vars.$colors, 'danger')}
+    --ds-system-success: #{map.get(vars.$colors, 'success')}
+    --ds-system-warning: #{map.get(vars.$colors, 'warning')}
+    --ds-component-popover-background: #{map.get(map.get(vars.$component-surfaces, 'drop-uploader'), 'bg')}
+    --ds-component-dropdown-item-padding: .625rem .75rem
+    --ds-component-dropdown-trigger-gap: .5rem
+    --ds-component-dropdown-text: #{map.get(vars.$colors, 'text')}
+    --ds-component-dropdown-muted: #{map.get(vars.$colors, 'muted')}
+    --ds-component-dropdown-hover: rgba(255, 255, 255, .045)
+    --ds-component-dropdown-separator: #{map.get(vars.$colors, 'border')}
+    --ds-component-popover-shadow: #{map.get(vars.$shadow, 'forge-elevated')}
+    --ds-component-dropdown-active: rgba(255, 255, 255, .08)
+    --ds-component-dropdown-trigger-min-height: 2.75rem
+    --ds-component-dropdown-trigger-pad-y: .625rem
+    --ds-component-dropdown-trigger-pad-x: .875rem
+    --ds-component-dropdown-trigger-radius: #{map.get(vars.$radius, 'lg')}
+    --ds-component-dropdown-item-min-height: 2.875rem
+    --ds-component-dropdown-item-padding: .625rem .75rem
+    --ds-component-dropdown-item-gap: .75rem
+    --ds-component-dropdown-shortcut-padding: .125rem .5rem
+    --ds-component-dropdown-shortcut-radius: #{map.get(vars.$radius, 'md')}
+    --ds-workspace-drawer-width: #{map.get(vars.$workspace-layout, 'panel-width')}

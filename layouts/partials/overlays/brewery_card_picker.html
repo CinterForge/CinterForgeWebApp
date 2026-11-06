@@ -1,0 +1,65 @@
+<dialog id="BreweryCardPicker" data-component="brewery-card-picker" data-brewery-card-picker class="source-card-picker-dialog" aria-label="Add Cards to Brewery" data-animation="dollyIn" data-anim-duration="240" data-anim-when="immediate" data-anim-ease="ease-in">
+  <div class="source-card-picker-shell" data-source-card-picker-shell>
+    <header class="source-card-picker-shell__top">
+      <div class="source-card-picker-shell__title">Add Cards to Brewery</div>
+      <div class="source-card-picker-shell__actions">
+        <span class="source-card-picker-shell__count" data-brewery-card-picker-count>0 selected</span>
+        <button type="button" class="source-card-picker-shell__clear" data-brewery-card-picker-clear disabled>Clear All</button>
+        <button type="button" class="source-card-picker-shell__apply" data-brewery-card-picker-apply disabled>Add Selected</button>
+      </div>
+      <button type="button" class="source-card-picker-shell__close" data-brewery-card-picker-close aria-label="Close Brewery Card Picker">Close</button>
+    </header>
+
+    <div class="source-card-picker-shell__body">
+      <section class="source-card-picker-shell__pane source-card-picker-shell__pane--browser" aria-labelledby="brewery-card-picker-panel-title">
+        <div class="source-card-picker-static-panel source-card-picker-static-panel--browser" data-workspace="brewery">
+          <header class="source-card-picker-static-panel__header">
+            <div id="brewery-card-picker-panel-title" class="source-card-picker-static-panel__title">Card Browser</div>
+          </header>
+          <div class="source-card-picker-cardfile-shell template-cardfile-shell">
+            <div class="source-card-picker-toolbar" data-source-card-picker-toolbar>
+              <div class="source-card-picker-scope-tabs" role="group" aria-label="Card game">
+                <button type="button" data-source-card-picker-scope="magic" aria-pressed="true">Magic</button>
+                <button type="button" data-source-card-picker-scope="pokemon" aria-pressed="false">Pokémon</button>
+                <button type="button" data-source-card-picker-scope="yugioh" aria-pressed="false">Yu-Gi-Oh!</button>
+              </div>
+              <div class="source-card-picker-global-tools" aria-label="Search and sort cards">
+                <div class="source-card-picker-search" data-source-card-picker-search>
+                  {{ partial "sprite.html" (dict "name" "magnifyingglass" "title" "Search") }}
+                  <input type="search" data-brewery-card-picker-search placeholder="Search cards" aria-label="Search cards" autocomplete="off" />
+                  <button type="button" class="source-card-picker-search__clear" data-source-card-picker-search-clear aria-label="Clear search" title="Clear search">X</button>
+                </div>
+                <div class="source-card-picker-sort">
+                  {{ partial "sprite.html" (dict "name" "line3HorizontalDecrease" "title" "Sort") }}
+                  <select data-brewery-card-picker-sort aria-label="Sort cards">
+                    <option value="created" selected>Date</option>
+                    <option value="name">Name</option>
+                    <option value="type">Type</option>
+                    <option value="size">Size</option>
+                  </select>
+                  <button type="button" class="sprite-button source-card-picker-sort-direction" data-source-card-picker-sort-direction data-sort-direction="desc" aria-label="Sort descending" title="Sort descending">
+                    {{ partial "sprite.html" (dict "name" "arrowshapeUpFill" "class" "source-card-picker-sort-direction__icon source-card-picker-sort-direction__icon--asc") }}
+                    {{ partial "sprite.html" (dict "name" "arrowshapeDownFill" "class" "source-card-picker-sort-direction__icon source-card-picker-sort-direction__icon--desc") }}
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="source-card-picker-filter-bar" data-brewery-card-picker-filter-bar data-filter-mode="control">
+              <div class="source-card-picker-filter-group" data-brewery-card-picker-filter-group="control">
+                <select data-brewery-card-picker-folder-filter aria-label="Filter card folder"><option value="all" selected>All</option></select>
+              </div>
+            </div>
+            {{ partial "components/cardfilefinder.html" (dict "id" "brewery-card-picker-cardfile" "scope" "magic" "searchPlaceholder" "" "ariaLabelledby" "brewery-card-picker-panel-title") }}
+          </div>
+        </div>
+      </section>
+
+      <section class="source-card-picker-shell__pane source-card-picker-shell__pane--selected" aria-labelledby="brewery-card-picker-selected-title">
+        <div class="source-card-picker-static-panel source-card-picker-static-panel--selected" data-workspace="brewery">
+          <header class="source-card-picker-static-panel__header"><div id="brewery-card-picker-selected-title" class="source-card-picker-static-panel__title">Selected</div></header>
+          <div class="source-card-picker-selected-list" data-brewery-card-picker-selected-list><div class="source-card-picker-empty">No cards selected.</div></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</dialog>

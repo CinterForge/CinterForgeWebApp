@@ -1,0 +1,13 @@
+{{- $helperID := .helperID | default "" -}}
+<template data-helper-template {{ if $helperID }}id="{{ $helperID }}"{{ end }}>
+	<div data-helper data-helper-type="tooltip" {{ if $helperID }}data-helper-id="{{ $helperID }}" {{ end }}style="display: none; opacity: 0;" data-animation="fade" data-anim-duration="200">
+		<h3 data-helper-title="Title">Long Control Element Name <span class="closer" data-helper-close>X</span>
+		</h3>
+		<p data-helper-info="Information.">Information on the &quot;<strong>thing</strong>&quot; that the help tooltip is
+			referencing. This could be a longer sentence or a paragraph. There's also an option for including an image.</p>
+		<ul data-helper-pager class="pager">
+			<li data-helper-link class="previous"><a data-helper-link-previous href="#">Back</a></li>
+			<li data-helper-link class="next"><a data-helper-link-next href="#">Next</a></li>
+		</ul>
+	</div>
+</template>

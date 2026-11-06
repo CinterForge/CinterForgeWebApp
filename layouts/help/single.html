@@ -1,0 +1,9 @@
+<article data-help-doc data-workspace="{{ with .Params.workspace }}{{ lower . }}{{ else }}all{{ end }}">
+  <header data-help-doc-header>
+    <h1>{{ .Title }}</h1>
+    {{ with .Description }}<p>{{ . }}</p>{{ end }}
+  </header>
+  <div data-help-doc-body>
+    {{ .Content }}
+  </div>
+</article>

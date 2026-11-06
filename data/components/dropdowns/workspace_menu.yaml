@@ -1,0 +1,55 @@
+id: workspace-actions
+type: dropdown
+variant: menu
+label: Workspace actions
+density: default
+popover: auto
+popoverSide: bottom
+popoverAlign: start
+
+trigger:
+  variant: inline
+  ariaLabel: Open workspace actions
+  label:
+    primary: Workspace actions
+    meta: ViewAR controls
+  trailing:
+    type: icon
+    name: chevronDown
+
+header:
+  title: ViewAR actions
+  info: Commands and navigation
+
+groups:
+  - label: Workspace
+    name: workspace
+    items:
+      - title: Dashboard
+        layout: menu
+        href: "#dashboard"
+        leading:
+          type: icon
+          name: groupSquare
+      - title: Settings
+        layout: menu
+        href: "#settings"
+        leading:
+          type: icon
+          name: sparks
+      - title: Export
+        layout: menu
+        href: "#export"
+        leading:
+          type: icon
+          name: upload
+  - separator: true
+  - label: Session
+    name: session
+    items:
+      - title: Sign out
+        layout: menu
+        href: "#sign-out"
+        leading:
+          type: icon
+          name: chevronLeft

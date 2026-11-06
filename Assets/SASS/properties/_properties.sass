@@ -1,0 +1,37 @@
+@use '../core/mixins' as mixins
+
+#properties
+	// Fixed overlay containing palette control panels
+	display: block
+	position: fixed
+	top: 0
+	left: 0
+	width: 100dvw
+	height: 100dvh
+	pointer-events: none
+	z-index: 400
+	// background-color: rgba(0,0,0,0.1)
+
+
+
+[id="Palette Controls"],
+[id="3D Controls"],
+[id="2D Controls"]
+	display: flex
+	flex-flow: row wrap
+
+	.btn
+		padding: mixins.s('sm') mixins.s('lg')
+		background-color: #353535
+		color: #f0f0f0
+		border: none
+		border-radius: mixins.r('sm')
+		cursor: pointer
+		transition: background .2s ease
+		width: -webkit-max-content
+		display: flex
+
+	.input-group-addon
+		display: flex
+		flex-flow: row nowrap
+		flex: 1 1 100px

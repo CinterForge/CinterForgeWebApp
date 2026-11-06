@@ -1,0 +1,31 @@
+{{- $nodes := .Nodes -}}
+{{- $level := default 1 .Level -}}
+{{- $sectionName := default "" .SectionName -}}
+{{- $sectionSlug := lower (replace $sectionName "_" " ") -}}
+
+<ul class="card__list{{ if gt $level 1 }} card__list--nested{{ end }}">
+  {{- range $node := $nodes }}
+  {{- $folderName := printf "%v" $node.name -}}
+  <li class="card__row{{ if $node.active }} is-selected{{ end }}"
+    {{ if $sectionSlug }}data-collection-card-section="{{ $sectionSlug }}"{{ end }}
+    data-collection-card-folder="{{ $folderName }}">
+    <span class="card__label">
+      {{ with $node.icon }}<span class="sidebar__glyph" aria-hidden="true">{{ . }}</span>{{ end }}
+      {{ $node.name }}
+      {{ if $node.muted }}<small class="list__time" aria-label="muted">— muted</small>{{ end }}
+      {{ if $node.starred }}<span class="list__star" aria-label="starred">★</span>{{ end }}
+      {{ if $node.menu }}<span class="list__time">⋯</span>{{ end }}
+    </span>
+    {{ with $node.badge }}<span class="badge">{{ . }}</span>{{ end }}
+  </li>
+  {{ with $node.children }}
+  <li class="card__row-group">
+    {{ partial "workspace/collection/sidebar/legacy-tree.html" (dict
+      "Nodes" .
+      "Level" (add $level 1)
+      "SectionName" $sectionName
+    ) }}
+  </li>
+  {{ end }}
+  {{- end }}
+</ul>

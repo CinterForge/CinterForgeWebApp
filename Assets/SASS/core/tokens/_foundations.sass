@@ -1,0 +1,197 @@
+@use 'sass:map'
+
+/// Core design tokens shared across the UI.
+
+// -----------------------------------------------------------------------------
+// Brand Palette
+// -----------------------------------------------------------------------------
+// Raw CinterForge brand colors. These are low-level values; prefer semantic
+// map keys like $colors['forge-bg'] in components so palettes can change later.
+$cinterforge-forge-black: #0a0a0b
+$cinterforge-iron-gray: #2c2c2e
+$cinterforge-plasma-copper: #ff6e1a
+$cinterforge-electric-blue: #19c6ff
+$cinterforge-ember-gold: #ffb347
+$cinterforge-text: #f1f1f3
+$cinterforge-text-muted: #b7b9c2
+
+// Experimental OKLCH equivalents for the brand palette. Kept commented until
+// the app is ready to move more color decisions into perceptual color space.
+// $cinterforge-forge-black-ok: oklch(27% 0.02 270)
+// $cinterforge-iron-gray-ok: oklch(50% 0.01 270)
+// $cinterforge-plasma-copper-ok: oklch(75% 0.18 60)
+// $cinterforge-electric-blue-ok: oklch(75% 0.18 250)
+// $cinterforge-ember-gold-ok: oklch(82% 0.17 75)
+//
+// // semantic roles
+// $cf-color-bg: $cinterforge-forge-black-ok
+// $cf-color-surface: $cinterforge-iron-gray-ok
+// $cf-color-primary: $cinterforge-plasma-copper-ok
+// $cf-color-secondary: $cinterforge-electric-blue-ok
+// $cf-color-highlight: $cinterforge-ember-gold-ok
+// $cf-color-text: oklch(95% 0.01 270)
+// $cf-color-text-dim: oklch(75% 0.02 270)
+
+// -----------------------------------------------------------------------------
+// Legacy Scalar Defaults
+// -----------------------------------------------------------------------------
+// Early global defaults still used by older components. New work should prefer
+// the semantic maps below unless a scalar is already the local convention.
+$spacing: 1rem
+$border-radius: 0.25rem
+$color-bg: #1e1e1e
+$color-fg: #f0f0f0
+$color-accent: #ff9700
+
+// -----------------------------------------------------------------------------
+// App Frame Metrics
+// -----------------------------------------------------------------------------
+// Steam/native-shell offsets used by app chrome and viewport sizing logic.
+$steam-frame-offset: 32px
+$steam-client-bottom-trim: 28px
+$steam-status-height: 24px
+
+$steam-bottom-offset: 35px
+
+// Semantic version of the frame metrics above for consumers that prefer map
+// lookups over individual variables.
+$app-layout: ('frame-offset': 32px, 'client-bottom-trim': 28px, 'status-height': 24px)
+
+
+
+// -----------------------------------------------------------------------------
+// Semantic Colors
+// -----------------------------------------------------------------------------
+// Primary color registry for app surfaces, text, states, tooltips, and
+// CinterForge brand slots. Components should use these keys where practical.
+$colors: ('bg': #0f1115, 'panel': #161922, 'text': #e8eaf0, 'muted': #9aa3b2, 'text-alt': #0f1115, 'muted-alt': #232838, 'accent': #ff9700, 'accent-alt': #1540a4, 'forge-bg': $cinterforge-forge-black, 'forge-surface': $cinterforge-iron-gray, 'forge-primary': $cinterforge-plasma-copper, 'forge-secondary': $cinterforge-electric-blue, 'forge-highlight': $cinterforge-ember-gold, 'forge-text': $cinterforge-text, 'forge-muted': $cinterforge-text-muted, 'border': #232838, 'border-alt': #9aa3b2, 'danger': #ff4d4f, 'success': #4caf50, 'warning': #ffc107, 'tooltip-bg': rgba(255, 255, 255, 0.62), 'tooltip-border': rgba(255, 255, 255, 1), 'tooltip-shadow': rgba(15, 18, 28, 0.32), 'tooltip-shadow-soft': rgba(15, 18, 28, 0.25), 'tooltip-title': rgba(255, 255, 255, 1), 'tooltip-closer': rgba(15, 18, 28, 0.55), 'tooltip-pointer': rgba(255, 255, 255, 0.24))
+
+// NOTE:
+// These forge-* keys map the new CinterForge palette into the legacy token system.
+// When adding new components, prefer map-get($colors, 'forge-bg') etc. so we can swap
+// palettes per brand/workspace without changing every component.
+
+// -----------------------------------------------------------------------------
+// Brewery semantic state tokens (workspace-scoped)
+// Six validation states + inventory states from the Brewery trust model.
+// Aliased to canonical tokens via map.merge so they never drift — if success/
+// warning/danger/muted change, these follow automatically. Single source of truth.
+//   brewery-state-locked  = success   (card locked / fact confirmed)
+//   brewery-state-needs   = warning   (card requires user input / follow-up)
+//   brewery-state-invalid = danger    (card failed a validator / illegal)
+//   brewery-state-unknown = muted     (validator ran, no verdict yet)
+//   brewery-inv-missing   = danger    (card not in collection)
+//   brewery-inv-craft     = warning   (card not owned, can be crafted)
+// Used by Assets/SASS/workspaces/_brewery.sass and the Brewery managers.
+// -----------------------------------------------------------------------------
+$colors: map.merge($colors,('brewery-state-locked': map.get($colors, 'success'), 'brewery-state-needs': map.get($colors, 'warning'), 'brewery-state-invalid': map.get($colors, 'danger'), 'brewery-state-unknown': map.get($colors, 'muted'), 'brewery-inv-missing': map.get($colors, 'danger'), 'brewery-inv-craft': map.get($colors, 'warning'),))
+
+// Rights policy categories. These describe reuse posture, not legal advice;
+// consumers should still display the source license and its obligations.
+$rights-status: ('open': hsl(145 70% 68%), 'permissive': hsl(165 62% 70%), 'conditional': hsl(46 88% 72%), 'review': rgba(255,255,255,.58))
+
+$gradient-forge: linear-gradient(90deg, oklch(75% 0.18 60) 0%, oklch(82% 0.17 75) 100%)
+$gradient-intelligence: linear-gradient(90deg, oklch(75% 0.18 250) 0%, oklch(75% 0.18 60) 100%)
+
+// -----------------------------------------------------------------------------
+// Shape, Spacing, and Shadow
+// -----------------------------------------------------------------------------
+// Shared radius and spacing scales. These are intentionally small and stable so
+// workspace/component files can compose layouts without hard-coded one-offs.
+$radius: ('xs': 0.125rem, 'sm': 0.25rem, 'md': 0.5rem, 'lg': 0.75rem, 'xl': 1rem, 'pill': 9999rem, '9999': 9999rem)
+
+$space: ('xs': 0.25rem, 'sm': 0.5rem, 'md': 0.75rem, 'lg': 1rem, 'xl': 1.25rem, '2xl': 1.5rem, '3xl': 1.75rem, '4xl': 2rem, '5xl': 2.5rem)
+
+// Motion contract shared by AnimationManager and component styles. Runtime
+// consumers may override these values per animation, but should use these
+// semantic names instead of introducing new timing values.
+$motion-duration: ('instant': 100ms, 'micro': 120ms, 'fast': 220ms, 'normal': 240ms, 'standard': 320ms, 'slow': 400ms, 'long': 600ms, 'dramatic': 1000ms, 'short': 380ms, 'extended': 1620ms)
+$motion-easing: ('standard': cubic-bezier(.22, .61, .36, 1), 'enter': cubic-bezier(.16, 1, .3, 1), 'exit': cubic-bezier(.7, 0, .84, 0), 'emphasis': cubic-bezier(.34, 1.56, .64, 1), 'linear': linear)
+
+// Elevation and glow presets. Some entries are plain shadows; list-valued
+// entries are multi-layer shadows intended to be assigned directly.
+$shadow: ('card': 0 6px 20px rgba(0,0,0,.25), 'focus': 0 0 0 3px rgba(110, 168, 254, .45), 'glass': (0 8px 32px rgba(31, 38, 135, 0.162), inset 0 4px 20px rgba(255, 255, 255, 0.38)), 'forge-glow': 0 0 16px oklch(75% 0.18 60 / 0.6), 'forge-elevated': 0 12px 28px oklch(8% 0.02 270 / 0.55), 'forge-focus': 0 0 0 3px oklch(75% 0.18 250 / 0.35), 'prompt-shelf': (inset 0.25px -0.62px 1.62px rgba(255,255,256,0.162), 0.25px 1.62px 3.8px rgba(0,0,1,0.162)))
+
+// -----------------------------------------------------------------------------
+// Background Stacks
+// -----------------------------------------------------------------------------
+// Named background recipes consumed by mixins.background-stack(). Each stack
+// contains one or more background layers, usually a base color plus gradients.
+$background-stacks: ('cosmic-sky': (#1a2336, radial-gradient(circle at center top, rgba(26, 35, 54, 1) 0%, rgba(15, 17, 20, 1) 100%), oklab(0.325 0.011 -0.102), radial-gradient(circle at center top, oklab(0.125 0.011 -0.102) 0%, oklab(0.044 0.0142 -0.0611) 100%)), 'forge-ember': (oklch(12% 0.02 270), radial-gradient(circle at top, oklch(70% 0.18 60 / 0.25) 0%, oklch(12% 0.02 270 / 0) 55%), linear-gradient(180deg, oklch(12% 0.02 270) 0%, oklch(5% 0.01 270) 100%)), 'forge-neon': (oklch(9% 0.03 250), radial-gradient(circle at 20% 20%, oklch(80% 0.18 250 / 0.22) 0%, oklch(9% 0.03 250 / 0) 45%), radial-gradient(circle at 90% 80%, oklch(75% 0.18 60 / 0.28) 0%, oklch(9% 0.03 250 / 0) 40%)), 'forge-steel': (oklch(14% 0.01 270), linear-gradient(145deg, oklch(14% 0.01 270) 0%, oklch(20% 0.02 270) 40%, oklch(8% 0.01 270) 100%), radial-gradient(circle at center, oklch(80% 0.18 60 / 0.08) 0%, oklch(14% 0.01 270 / 0) 70%)), 'forge-core': (oklch(6% 0.03 270), radial-gradient(circle at center, oklch(85% 0.18 250 / 0.35) 0%, oklch(6% 0.03 270 / 0) 55%), linear-gradient(180deg, oklch(6% 0.03 270 / 0) 0%, oklch(6% 0.03 270) 100%)), 'forge-ribbon': (oklch(10% 0.02 270), $gradient-intelligence, linear-gradient(180deg, oklch(10% 0.02 270 / 0) 0%, oklch(6% 0.02 270) 100%)))
+
+// -----------------------------------------------------------------------------
+// Glass Surface Presets
+// -----------------------------------------------------------------------------
+// Preset arguments consumed by mixins.glass(). Use these for reusable frosted
+// panels instead of redefining blur/saturation/border values per component.
+$glass-surfaces: ('default': ('bg': rgba(255, 255, 255, 0.38), 'blur': 8px, 'saturate': 200%, 'radius': 1rem, 'border': rgba(255, 255, 255, 0.62)), 'panel': ('bg': rgba(255, 255, 255, 0.162), 'blur': 8px, 'saturate': 200%, 'radius': 0.5rem, 'border': rgba(255, 255, 255, 0.62)), 'panel-strong': ('bg': rgba(255, 255, 255, 0.62), 'blur': 8px, 'saturate': 200%, 'radius': 0.5rem, 'border': rgba(255, 255, 255, 0.38)), 'transparent-default': ('bg': rgba(255, 255, 255, 0.16), 'blur': 8px, 'saturate': 200%, 'radius': 1rem, 'border': rgba(255, 255, 255, 0.46)), 'transparent-panel': ('bg': rgba(255, 255, 255, 0.07), 'blur': 8px, 'saturate': 200%, 'radius': 0.5rem, 'border': rgba(255, 255, 255, 0.42)), 'transparent-panel-strong': ('bg': rgba(255, 255, 255, 0.3), 'blur': 8px, 'saturate': 200%, 'radius': 0.5rem, 'border': rgba(255, 255, 255, 0.34)), 'light-panel': ('bg': rgba(255, 255, 255, 0.24), 'blur': 10px, 'saturate': 180%, 'radius': 0.65rem, 'border': rgba(255, 255, 255, 0.48)), 'light-panel-strong': ('bg': rgba(255, 255, 255, 0.48), 'blur': 12px, 'saturate': 180%, 'radius': 0.7rem, 'border': rgba(255, 255, 255, 0.58)), 'dark-overlay': ('bg': rgba(12, 15, 22, 0.82), 'blur': 18px, 'saturate': 160%, 'radius': 0.85rem, 'border': rgba(255, 255, 255, 0.12)), 'deep-waters': ('bg': oklch(32% 0.16 160deg / 0.11), 'blur': 18px, 'saturate': 160%, 'radius': 0.85rem, 'border': rgba(255, 255, 255, 0.12)), 'clear-waters': ('bg': oklch(32% .16 240deg/0.38), 'blur': 18px, 'saturate': 160%, 'radius': 0.85rem, 'border': rgba(255, 255, 255, 0.12)), 'dark-waters': ('bg': oklch(4% .08 240deg/0.62), 'blur': 18px, 'saturate': 160%, 'radius': 0.85rem, 'border': rgba(255, 255, 255, 0.38)), 'liquid-stack': ('bg': rgba(255, 255, 255, 0.18), 'blur': 14px, 'saturate': 190%, 'radius': 0.8rem, 'border': rgba(255, 255, 255, 0.42), 'shadow': (inset 0 1px 0 rgba(255,255,255,.55), inset 1px 2px 0 rgba(255,255,255,.18), inset -2px -4px 6px rgba(0,0,0,.12), 0 10px 28px rgba(0,0,0,.18))), 'liquid-reflex': ('bg': rgba(255, 255, 255, 0.2), 'blur': 12px, 'saturate': 165%, 'radius': 0.75rem, 'border': rgba(255, 255, 255, 0.5), 'shadow': (inset 0 0 0 1px rgba(255,255,255,.22), inset 2px 3px 0 -2px rgba(255,255,255,.4), inset -2px -3px 0 -2px rgba(255,255,255,.24), inset 0 -5px 5px -4px rgba(0,0,0,.16), 0 6px 16px rgba(0,0,0,.12))), 'liquid-bubble': ('bg': rgba(230, 255, 244, 0.28), 'blur': 16px, 'saturate': 210%, 'radius': 999px, 'border': rgba(255, 255, 255, 0.68), 'shadow': (inset 0 1px 0 rgba(255,255,255,.7), inset 0 -5px 8px rgba(0,80,40,.12), 0 8px 22px rgba(0,40,20,.16))), 'forge-panel': ('bg': oklch(16% 0.02 270 / 0.65), 'blur': 14px, 'saturate': 180%, 'radius': 0.75rem, 'border': oklch(82% 0.17 75 / 0.35)))
+
+// -----------------------------------------------------------------------------
+// Component Surface Tokens
+// -----------------------------------------------------------------------------
+// Component-specific surface values for shared components that need more than
+// the global semantic colors. Keep these scoped by component name.
+$component-surfaces: ('drop-uploader': ('bg': #efefef, 'border': #cccccc, 'result-shadow': rgba(0, 0, 0, 0.4) 0 2px 5px, 'result-bg': rgba(0, 0, 0, 0.62), 'text-primary': rgba(0, 0, 0, 0.62), 'text-secondary': rgba(0, 0, 0, 0.38), 'text-strong': rgba(0, 0, 0, 0.75)))
+
+// Prompt-specific component surfaces. Kept separate from $component-surfaces
+// because prompt controls are reused across multiple workspaces.
+$component-prompt-surfaces: ('prompt-input-textarea': ('box-shadow': (inset 0.25px -0.62px 1.62px rgba(255,255,256,0.162), 0.25px 1.62px 3.8px rgba(0,0,1,0.162)), 'background-color': rgba(255,255,255,.062)))
+
+
+// -----------------------------------------------------------------------------
+// Workspace Switcher
+// -----------------------------------------------------------------------------
+// Visual tokens for the workspace switcher component: container glass, button
+// states, active styling, and label treatment.
+$workspace-switcher: ('icon': ('text': #333333, 'bg': rgba(0, 0, 0, 0)), 'container': ('bg': rgba(10, 12, 24, 0.62), 'border': rgba(255, 255, 255, 0.12), 'shadow': 0 18px 32px rgba(8, 7, 23, 0.32), 'blur': 12px, 'text': #f1f5f9), 'button': ('bg': rgba(15, 17, 36, 0.48), 'border': rgba(255, 255, 255, 0.18), 'hover': ('bg': rgba(34, 38, 68, 0.72), 'border': rgba(255, 255, 255, 0.28), 'shadow': 0 14px 24px rgba(7, 9, 26, 0.28)), 'focus-outline': rgba(73, 208, 255, 0.85)), 'active': ('bg': linear-gradient(135deg, rgba(74, 222, 255, 0.85), rgba(99, 102, 241, 0.92)), 'border': transparent, 'shadow': 0 16px 28px rgba(72, 187, 255, 0.35), 'text': #ffffff, 'hover-bg': linear-gradient(135deg, rgba(96, 225, 255, 0.95), rgba(129, 140, 248, 0.95)), 'hover-shadow': 0 18px 32px rgba(72, 187, 255, 0.45), 'hover-text': #050505), 'label': ('text-shadow': 0px 0.5px 1.5px hsla(270, 50%, 40%, 0.62)))
+
+// -----------------------------------------------------------------------------
+// Status Bar
+// -----------------------------------------------------------------------------
+// Status variants used by the global/app status surface. Each state owns its
+// background, border, text, shadow, and optional animation.
+$status-bar: ('idle': ('bg': linear-gradient(120deg, rgba(21, 25, 38, 0.85) 0%, rgba(15, 17, 28, 0.95) 100%), 'border': rgba(255, 255, 255, 0.08), 'text': map.get($colors, 'forge-text'), 'shadow': 0 12px 24px rgba(0, 0, 0, 0.35)), 'info': ('bg': linear-gradient(120deg, rgba(11, 27, 38, 0.95) 0%, rgba(18, 82, 112, 0.95) 100%), 'border': rgba(73, 208, 255, 0.45), 'text': rgba(220, 245, 255, 0.96), 'shadow': 0 0 18px rgba(73, 208, 255, 0.28)), 'warning': ('bg': linear-gradient(120deg, rgba(46, 34, 10, 0.95) 0%, rgba(148, 103, 18, 0.95) 100%), 'border': rgba(255, 193, 7, 0.65), 'text': rgba(255, 244, 214, 0.98), 'shadow': 0 0 20px rgba(255, 193, 7, 0.35)), 'loading': ('bg': linear-gradient(120deg, rgba(22, 28, 46, 0.9) 0%, rgba(17, 62, 96, 0.9) 50%, rgba(22, 28, 46, 0.9) 100%), 'border': rgba(73, 208, 255, 0.45), 'text': rgba(255, 255, 255, 0.92), 'shadow': 0 0 18px rgba(25, 198, 255, 0.38), 'animation': status-loading-gradient 2.5s linear infinite), 'success': ('bg': linear-gradient(120deg, rgba(12, 32, 28, 0.95) 0%, rgba(35, 124, 102, 0.95) 100%), 'border': rgba(78, 255, 190, 0.6), 'text': rgba(214, 255, 238, 0.98), 'shadow': 0 0 20px rgba(78, 255, 190, 0.45)), 'complete': ('bg': linear-gradient(120deg, rgba(8, 36, 31, 0.95) 0%, rgba(22, 128, 94, 0.95) 100%), 'border': rgba(94, 255, 190, 0.72), 'text': rgba(220, 255, 240, 0.98), 'shadow': 0 0 24px rgba(94, 255, 190, 0.52)), 'error': ('bg': linear-gradient(120deg, rgba(38, 12, 12, 0.95) 0%, rgba(140, 32, 35, 0.95) 100%), 'border': rgba(255, 77, 79, 0.65), 'text': rgba(255, 227, 227, 0.95), 'shadow': 0 0 20px rgba(255, 77, 79, 0.45)), 'thinking': ('bg': linear-gradient(135deg, rgba(12, 14, 26, 0.95) 0%, rgba(18, 27, 44, 0.95) 45%, rgba(32, 14, 36, 0.95) 100%), 'border': rgba(0, 255, 179, 0.35), 'text': rgba(224, 255, 249, 0.95), 'shadow': map.get($shadow, 'forge-glow'), 'animation': status-thinking-pulse 4s ease-in-out infinite))
+
+
+// -----------------------------------------------------------------------------
+// Workspace Layout Defaults
+// -----------------------------------------------------------------------------
+// Shared sizing defaults consumed by workspace layouts via workspaces/_tokens.
+$workspace-layout: ('panel-width': 336px, 'gap': 8px, 'toolbar-height': 46px, 'bottom-height': 48px)
+
+// -----------------------------------------------------------------------------
+// Responsive Breakpoints
+// -----------------------------------------------------------------------------
+// Named viewport widths for mixins.respond() and component-specific media rules.
+$breakpoints: ('mobile': 0, 'iphone': 390px, 'squishtop': 431px, 'small': 480px, 'phablet': 600px, 'tablet': 768px, 'laptop': 1024px, 'desktop': 1280px, 'xl': 1536px, 'xxl': 1920px, 'xxxl': 2560px)
+
+// -----------------------------------------------------------------------------
+// Layering
+// -----------------------------------------------------------------------------
+// Shared z-index registry. Prefer these keys over raw z-index values so overlay
+// order remains predictable across workspaces.
+$z-index-map: ('base': 0, 'canvas': 10, 'overlay': 400, 'panel': 500, 'workspace-switcher': 1000, 'modal': 3000, 'dialog-1': 3001, 'dialog-2': 3002, 'blocker': 3003, 'status': 4005, 'HelpButton': 4010, 'floating-ui': 5000, 'splash': 6001)
+
+// -----------------------------------------------------------------------------
+// Typography Scale
+// -----------------------------------------------------------------------------
+// Experimental CinterForge font stacks and type scale. Mixins live in core
+// mixins; these are just token values.
+$cf-font-sans-primary: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif
+// Substituted from Orbitron/Michroma after those local font-face definitions were archived.
+// Keep display typography on Inter until a display face is reintroduced in core/_fonts.sass.
+$cf-font-sans-display: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif
+// Substituted from Space Mono after its local font-face definition was archived.
+// Keep mono-like labels on Inter unless a code face is reintroduced in core/_fonts.sass.
+$cf-font-mono: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif
+
+$cf-fs-2xs: 0.65rem
+$cf-fs-xs: 0.75rem
+$cf-fs-sm: 0.875rem
+$cf-fs-md: 1rem
+$cf-fs-lg: 1.125rem
+$cf-fs-xl: 1.375rem
+$cf-fs-2xl: 1.75rem
+$cf-fs-3xl: 2.4rem
+
+// Moved typography mixins to mixins

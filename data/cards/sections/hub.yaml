@@ -1,0 +1,10 @@
+group: Hub
+nodes:
+  - name: New Cards
+    icon: "􀈟"
+  - name: New Collections
+    icon: "􀈟"
+  - name: Games
+    icon: "🎮"
+  - name: Social (?)
+    icon: "􀌿"

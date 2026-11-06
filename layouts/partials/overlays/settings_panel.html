@@ -1,0 +1,340 @@
+<div id="SettingsPanel" data-settings-panel hidden aria-hidden="true">
+  <div data-settings-panel-backdrop data-action="close-settings-panel"></div>
+
+  <section
+    data-settings-panel-surface
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settings-panel-title"
+    aria-describedby="settings-panel-description"
+  >
+    <header data-settings-panel-header>
+      <div>
+        <h2 id="settings-panel-title">Settings</h2>
+        <p id="settings-panel-description">Workspace and application settings.</p>
+      </div>
+      <button type="button" data-action="close-settings-panel" aria-label="Close settings">
+        {{ partial "sprite.html" (dict "name" "xmark" "title" "Close settings") }}
+      </button>
+    </header>
+
+    <div data-settings-panel-grid>
+      <aside data-settings-panel-aside aria-label="Settings sections">
+        <nav>
+          <button type="button" data-settings-nav-item data-section="general" aria-current="page">General</button>
+          <button type="button" data-settings-nav-item data-section="general-system-profile" data-level="child">System Profile</button>
+          <button type="button" data-settings-nav-item data-section="general-shortcuts" data-level="child">Keyboard Shortcuts</button>
+          <button type="button" data-settings-nav-item data-section="general-device" data-level="child">Device Settings</button>
+          <button type="button" data-settings-nav-item data-section="workspaces">Workspaces</button>
+          <button type="button" data-settings-nav-item data-section="workspace-collection" data-level="child">Collection</button>
+          <button type="button" data-settings-nav-item data-section="workspace-cinter" data-level="child">Cinter</button>
+          <button type="button" data-settings-nav-item data-section="workspace-forge" data-level="child">Forge</button>
+          <button type="button" data-settings-nav-item data-section="workspace-identifire" data-level="child">Identifire</button>
+          <!-- <button type="button" data-settings-nav-item data-section="workspace-lobby" data-level="child">Tabletop</button> -->
+          <button type="button" data-settings-nav-item data-section="account">Account</button>
+        </nav>
+      </aside>
+
+      <section data-settings-panel-content aria-live="polite">
+        <article data-settings-pane data-section="general">
+          <h3>General</h3>
+          <p>General application preferences and global defaults.</p>
+          <div data-settings-group>
+            <div data-settings-group-heading>Preferences</div>
+            <div data-settings-actions>
+              <div data-settings-action-row data-settings-action-static>
+                <span data-slot="leading" aria-hidden="true">
+                  {{ partial "sprite.html" (dict "name" "questionmarkDiamond" "title" "Show Tooltips") }}
+                </span>
+                <span data-slot="center">
+                  <span data-slot="title">Show Tooltips</span>
+                  <span data-slot="info">Enable or disable hover and focus tooltips across workspaces.</span>
+                </span>
+                <span data-slot="trailing">
+                  <button
+                    type="button"
+                    data-action="toggle-tooltips"
+                    data-settings-toggle
+                    data-settings-tooltip-toggle
+                    aria-pressed="true"
+                  >On</button>
+                </span>
+              </div>
+              <div data-settings-action-row data-settings-action-static>
+                <span data-slot="leading" aria-hidden="true">
+                  {{ partial "sprite.html" (dict "name" "questionmarkDiamond" "title" "Delayed Tooltips") }}
+                </span>
+                <span data-slot="center">
+                  <span data-slot="title">Delayed Tooltips</span>
+                  <span data-slot="info">When enabled, hover and focus tooltips appear after a short delay.</span>
+                </span>
+                <span data-slot="trailing">
+                  <button
+                    type="button"
+                    data-action="toggle-delayed-tooltips"
+                    data-settings-toggle
+                    data-settings-delayed-tooltip-toggle
+                    aria-pressed="true"
+                  >On</button>
+                </span>
+              </div>
+              <div data-settings-action-row data-settings-action-static>
+                <span data-slot="leading" aria-hidden="true">
+                  {{ partial "sprite.html" (dict "name" "infoBubble" "title" "Hover Status Updates") }}
+                </span>
+                <span data-slot="center">
+                  <span data-slot="title">Hover Status Updates</span>
+                  <span data-slot="info">Show short status-bar hints when hovering supported controls.</span>
+                </span>
+                <span data-slot="trailing">
+                  <button
+                    type="button"
+                    data-action="toggle-hover-status"
+                    data-settings-toggle
+                    data-settings-hover-status-toggle
+                    aria-pressed="true"
+                  >On</button>
+                </span>
+              </div>
+            </div>
+          </div>
+          <div data-settings-group>
+            <div data-settings-group-heading>Workflow</div>
+            <div data-settings-actions>
+              <button type="button" data-settings-action-row data-action="reset-onboarding-all">
+                <span data-slot="leading" aria-hidden="true">
+                  {{ partial "sprite.html" (dict "name" "infoBubble" "title" "Reset All Onboarding") }}
+                </span>
+                <span data-slot="center">
+                  <span data-slot="title">Reset All Onboarding</span>
+                  <span data-slot="info">Clear all saved onboarding progress for every workspace.</span>
+                </span>
+                <span data-slot="trailing">Reset</span>
+              </button>
+            </div>
+          </div>
+          <div data-settings-group data-settings-group-features>
+            <div data-settings-group-heading>Features</div>
+            <div data-settings-actions>
+              <div data-settings-action-row data-settings-action-static>
+                <span data-slot="leading" aria-hidden="true">
+                  {{ partial "sprite.html" (dict "name" "questionmarkDiamond" "title" "Enable Feature Manager") }}
+                </span>
+                <span data-slot="center">
+                  <span data-slot="title">Enable Feature Manager</span>
+                  <span data-slot="info">Master toggle for runtime feature flag evaluation and overrides.</span>
+                </span>
+                <span data-slot="trailing">
+                  <button
+                    type="button"
+                    data-action="toggle-feature-manager"
+                    data-settings-toggle
+                    data-settings-feature-manager-toggle
+                    aria-pressed="true"
+                  >On</button>
+                </span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article data-settings-pane data-section="general-system-profile" hidden>
+          <h3>System Profile</h3>
+          <p>System profile settings will appear here.</p>
+        </article>
+
+        <article data-settings-pane data-section="general-shortcuts" hidden>
+          <h3>Keyboard Shortcuts</h3>
+          <p>Keyboard shortcuts are read-only while the keybinding manager is introduced.</p>
+          <div data-settings-keybindings-list>
+            <div data-settings-group>
+              <div data-settings-group-heading>Global</div>
+              <div data-settings-actions>
+                <div data-settings-action-row data-settings-action-static>
+                  <span data-slot="center">
+                    <span data-slot="title">No shortcuts loaded</span>
+                    <span data-slot="info">Shortcut definitions will appear when the keybinding manager is available.</span>
+                  </span>
+                  <span data-slot="trailing">Read-only</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article data-settings-pane data-section="general-device" hidden>
+          <h3>Device Settings</h3>
+          <div data-settings-device-tabs role="tablist" aria-label="Device types">
+            <button type="button" data-settings-device-tab data-device-tab="controller" role="tab" aria-selected="true">Controller</button>
+          </div>
+          <section data-settings-device-pane data-device-pane="controller" role="tabpanel">
+            <h4>Controller</h4>
+            <p data-settings-controller-support>Checking controller support…</p>
+            <div data-settings-group data-settings-controller-group>
+              <div data-settings-group-heading>Connected Controllers</div>
+              <div data-settings-actions data-settings-controller-list></div>
+            </div>
+          </section>
+        </article>
+
+        <article data-settings-pane data-section="workspaces" hidden>
+          <h3>Workspaces</h3>
+          <p>Select a workspace from the left to view its settings panel.</p>
+        </article>
+
+        <article data-settings-pane data-section="workspace-collection" hidden>
+          <h3>Collection</h3>
+          <p>Collection workspace settings will appear here.</p>
+          <div data-settings-group>
+            <div data-settings-group-heading>Workflow</div>
+            <div data-settings-actions>
+              <button
+                type="button"
+                data-settings-action-row
+                data-action="reset-onboarding-workspace"
+                data-workspace-name="Collection"
+              >
+                <span data-slot="leading" aria-hidden="true">
+                  {{ partial "sprite.html" (dict "name" "infoBubble" "title" "Reset Collection Onboarding") }}
+                </span>
+                <span data-slot="center">
+                  <span data-slot="title">Reset Collection Onboarding</span>
+                  <span data-slot="info">Clear saved onboarding progress for Collection only.</span>
+                </span>
+                <span data-slot="trailing">Reset</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <article data-settings-pane data-section="workspace-cinter" hidden>
+          <h3>Cinter</h3>
+          <p>Cinter workspace settings will appear here.</p>
+          <div data-settings-group>
+            <div data-settings-group-heading>Workflow</div>
+            <div data-settings-actions>
+              <button
+                type="button"
+                data-settings-action-row
+                data-action="reset-onboarding-workspace"
+                data-workspace-name="Cinter"
+              >
+                <span data-slot="leading" aria-hidden="true">
+                  {{ partial "sprite.html" (dict "name" "infoBubble" "title" "Reset Cinter Onboarding") }}
+                </span>
+                <span data-slot="center">
+                  <span data-slot="title">Reset Cinter Onboarding</span>
+                  <span data-slot="info">Clear saved onboarding progress for Cinter only.</span>
+                </span>
+                <span data-slot="trailing">Reset</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <article data-settings-pane data-section="workspace-forge" hidden>
+          <h3>Forge</h3>
+          <p>Forge workspace settings will appear here.</p>
+          <div data-settings-group>
+            <div data-settings-group-heading>Workflow</div>
+            <div data-settings-actions>
+              <button
+                type="button"
+                data-settings-action-row
+                data-action="reset-onboarding-workspace"
+                data-workspace-name="Forge"
+              >
+                <span data-slot="leading" aria-hidden="true">
+                  {{ partial "sprite.html" (dict "name" "infoBubble" "title" "Reset Forge Onboarding") }}
+                </span>
+                <span data-slot="center">
+                  <span data-slot="title">Reset Forge Onboarding</span>
+                  <span data-slot="info">Clear saved onboarding progress for Forge only.</span>
+                </span>
+                <span data-slot="trailing">Reset</span>
+              </button>
+            </div>
+          </div>
+          <div data-settings-group data-settings-group-features>
+            <div data-settings-group-heading>Features</div>
+            <div data-settings-actions>
+              <div data-settings-action-row data-settings-action-static>
+                <span data-slot="leading" aria-hidden="true">
+                  {{ partial "sprite.html" (dict "name" "questionmarkDiamond" "title" "Enable Import Clear Flag") }}
+                </span>
+                <span data-slot="center">
+                  <span data-slot="title">Enable Import Clear (Preview)</span>
+                  <span data-slot="info">Feature flag for the Forge imported JPEG clear/remove flow.</span>
+                </span>
+                <span data-slot="trailing">
+                  <button
+                    type="button"
+                    data-action="toggle-forge-import-clear"
+                    data-settings-toggle
+                    data-settings-forge-import-clear-toggle
+                    aria-pressed="false"
+                  >Off</button>
+                </span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article data-settings-pane data-section="workspace-identifire" hidden>
+          <h3>Identifire</h3>
+          <p>Identifire workspace settings will appear here.</p>
+          <div data-settings-group>
+            <div data-settings-group-heading>Workflow</div>
+            <div data-settings-actions>
+              <button
+                type="button"
+                data-settings-action-row
+                data-action="reset-onboarding-workspace"
+                data-workspace-name="Identifire"
+              >
+                <span data-slot="leading" aria-hidden="true">
+                  {{ partial "sprite.html" (dict "name" "infoBubble" "title" "Reset Identifire Onboarding") }}
+                </span>
+                <span data-slot="center">
+                  <span data-slot="title">Reset Identifire Onboarding</span>
+                  <span data-slot="info">Clear saved onboarding progress for Identifire only.</span>
+                </span>
+                <span data-slot="trailing">Reset</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <article data-settings-pane data-section="workspace-lobby" hidden>
+          <h3>Tabletop</h3>
+          <p>Tabletop workspace settings will appear here.</p>
+          <div data-settings-group>
+            <div data-settings-group-heading>Workflow</div>
+            <div data-settings-actions>
+              <button
+                type="button"
+                data-settings-action-row
+                data-action="reset-onboarding-workspace"
+                data-workspace-name="Lobby"
+              >
+                <span data-slot="leading" aria-hidden="true">
+                  {{ partial "sprite.html" (dict "name" "infoBubble" "title" "Reset Tabletop Onboarding") }}
+                </span>
+                <span data-slot="center">
+                  <span data-slot="title">Reset Tabletop Onboarding</span>
+                  <span data-slot="info">Clear saved onboarding progress for Tabletop only.</span>
+                </span>
+                <span data-slot="trailing">Reset</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <article data-settings-pane data-section="account" hidden>
+          <h3>Account</h3>
+          <p>Account and session settings will appear here.</p>
+        </article>
+      </section>
+    </div>
+  </section>
+</div>

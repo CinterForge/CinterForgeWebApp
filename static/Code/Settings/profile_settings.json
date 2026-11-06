@@ -1,0 +1,18 @@
+{
+  "title": "Settings",
+  "description": "Workspace and application settings.",
+  "sections": [
+    {
+      "id": "general",
+      "label": "General"
+    },
+    {
+      "id": "workspace",
+      "label": "Workspace"
+    },
+    {
+      "id": "account",
+      "label": "Account"
+    }
+  ]
+}

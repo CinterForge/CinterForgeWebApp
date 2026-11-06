@@ -1,0 +1,134 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
+
+<html xmlns="http://www.w3.org/1999/xhtml" onmouseup="MouseClickedHTML();">
+
+	<head>
+		<title>Cinter File Tree</title>
+		<meta http-equiv="Content-Type" content="text/html;charset=utf-8" />
+		
+		<style type="text/css">
+			body {
+				top: 0px;
+				left: 0px;
+				width: 400px;
+				height: 400px;
+				overflow: hidden;
+				position: absolute;
+				padding: 0px;
+				margin: 0px;
+			}
+			table {
+				background-color: rgba(255, 255, 255, 1);
+				/* font-family: tahoma;
+				font-size: 10pt; */
+			}
+			
+			.example {
+				padding: 0px;
+				margin: 0px;
+			}
+			
+			.demo {
+				width: 400px;
+				height: 400px;
+				border-top: solid 1px #BBB;
+				border-left: solid 1px #BBB;
+				border-bottom: solid 1px #FFF;
+				border-right: solid 1px #FFF;
+				background: #FFF;
+				overflow: scroll;
+				padding: 5px;
+			}
+			
+		</style>
+		
+		<script src="conversionfunctions.js" type="text/javascript"></script>
+		<script src="jquery.js" type="text/javascript"></script>
+		<script src="jquery.easing.js" type="text/javascript"></script>
+		<script src="jqueryFileTree.js" type="text/javascript"></script>
+		<link href="jqueryFileTree.css" rel="stylesheet" type="text/css" media="screen" />
+		<link href="blockThumbs.css" rel="stylesheet" type="text/css" media="screen" />
+		<link href="assets.css" rel="stylesheet" type="text/css" media="screen" />
+		
+    <!-- <link rel="stylesheet" type="text/css" href="../../../Assets/CSS/FileTree.css"/> -->
+    
+		<script type="text/javascript">
+			var gCallback;
+			var gInputParams;
+			var gSkipNextMouse = false;
+			
+			function MouseClickedHTML()
+			{
+				
+				if(!gSkipNextMouse)
+				{
+					parent.window.focus();
+					gCallback("Escape");
+				}
+				gSkipNextMouse = false;
+				return false;
+			}
+		
+			function SkipNextMouse(e)
+			{
+				gInputParams.mouseEvent = e;
+				gSkipNextMouse=true;
+			}
+		
+			function Initialize(params,dialogCallback)
+			{
+				if(params.parentElement == "FileTree")
+				{
+					parent.window.document.getElementById("FileTree").style.left =  params.left;
+					parent.window.document.getElementById("FileTree").style.top =  params.top;
+					parent.window.document.getElementById("FileTree").style.width =  params.width;
+					parent.window.document.getElementById("FileTree").style.height =  params.height;
+					
+					document.getElementById("MyBody").style.left =  "0px";
+					document.getElementById("MyBody").style.top =  "0px";
+				}
+				else
+				{
+					document.getElementById("MyBody").style.left =  params.left;
+					document.getElementById("MyBody").style.top =  params.top;
+				}
+				document.getElementById("MyBody").style.width =  params.width;
+				document.getElementById("MyBody").style.height =  params.height;
+				
+				this.document.getElementById("fileTreeDemo_1").className += " ft_" + params.extension;
+					
+				gInputParams = params;
+				gCallback = dialogCallback;
+				url = 'https://ucreg.io/reg/' + params.path
+				$('#fileTreeDemo_1').fileTree({ extension: params.extension, root: "", expandSpeed: 1, collapseSpeed: 1, script: url}, function(button, file) {
+					// console.log(file)
+					gCallback(button,gInputParams);
+				});
+					
+					
+				window.focus();
+				document.addEventListener('keydown', function (e){
+						var callback = gCallback;
+						if(e.keyCode == 27) { //Esc
+							parent.window.focus();
+							callback("Escape");
+						}
+					}
+				
+				);
+				
+				
+			}
+			function BodyLoaded()
+			{
+				document.getElementById("MyBody").onmousedown = SkipNextMouse;
+				// gCinter.DialogLoaded(parent.window, "FileTree");
+			}
+		</script>
+	</head>
+	
+	<body id="MyBody" onload="BodyLoaded()" >
+			<div id="fileTreeDemo_1" class="demo shadowCSS"></div>
+	</body>
+	
+</html>

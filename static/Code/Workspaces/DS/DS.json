@@ -1,0 +1,15 @@
+{
+    "name": "DS",
+    "description": "Development Design System catalog and component laboratory.",
+    "workspace": "DS",
+    "tooltips": [
+        {
+            "id": "ds_helper_tooltip_demo",
+            "title": "Helper tooltip",
+            "body": "This is the existing metadata-driven HelperOverlay. It appears on hover or focus and is intended for short, non-interactive guidance.",
+            "targetSelector": "[data-ds-helper-tooltip]",
+            "placement": "bottom",
+            "templateStyle": "tooltip"
+        }
+    ]
+}

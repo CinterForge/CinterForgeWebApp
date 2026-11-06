@@ -1,0 +1,62 @@
+{
+	"sites": [
+		{
+			"name": "Collecible Intelligence",
+			"home": "/index.html",
+			"history": [],
+			"historyIndex": 0
+		},
+		{
+			"name": "Universal Card Registry",
+			"home": "/index.html",
+			"history": [],
+			"historyIndex": 1
+		},
+		{
+			"name": "CinterForge",
+			"home": "/index.html",
+			"history": [],
+			"historyIndex": 2
+		}
+	],
+	"current": 0,
+	"onboarding": {
+		"version": "2025.03",
+		"steps": [
+			{
+				"id": "help_intro",
+				"title": "Welcome to Cinter Help",
+				"body": "Browse guides, walkthroughs, and AI answers. This workspace keeps your support resources centralized.",
+				"targetSelector": "#HelpNav",
+				"placement": "left",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "help_search",
+				"title": "Search Knowledge Base",
+				"body": "Use the global search bar to find curated tutorials or AI-generated guidance.",
+				"targetSelector": "#HelpSearch",
+				"placement": "bottom",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "help_article_panel",
+				"title": "Article Viewer",
+				"body": "Selected articles render here with inline media and quick actions.",
+				"targetSelector": "#HelpArticle",
+				"placement": "right",
+				"templateStyle": "onboarding"
+			}
+		]
+	},
+	"tooltips": [
+		{
+			"id": "help_ai_prompt",
+			"title": "Ask Cinter AI",
+			"body": "Type a question to receive contextual help, tips, and related documentation.",
+			"targetSelector": "[data-tooltip=\"help-ai\"]",
+			"placement": "top",
+			"templateStyle": "tooltip"
+		}
+	]
+}

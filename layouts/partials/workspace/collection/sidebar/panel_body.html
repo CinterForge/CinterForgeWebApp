@@ -1,0 +1,25 @@
+{{/*
+  panel_body.html — Panel body content renderer.
+
+  Renders either the Control Cards tree (promptcard-tree) or a regular
+  sidebar tree using the canonical sidebar_tree.html partial.
+
+  Parameters:
+    normalizedGroup — lowercase group name for legacy control-cards detection
+    finderCardfileID — cardfile tree owner ID
+    nodes            — slice of node data for the tree
+    group            — display group name passed to sidebar_tree
+    variant          — optional tree variant: "hybrid" | "legacy" (default "hybrid")
+*/}}
+{{ $normalizedGroup := or .normalizedGroup "" }}
+{{ $finderCardfileID := .finderCardfileID }}
+{{ $nodes := .nodes }}
+{{ $group := .group }}
+{{ $variant := or .variant "hybrid" }}
+{{ if eq $normalizedGroup "control cards" }}
+<section class="promptcard-tree" aria-label="Media folders">
+	<ul class="promptcard-tree__list" role="tree" data-cardfile-tree data-cardfile-owner="{{ $finderCardfileID }}"></ul>
+</section>
+{{ else }}
+{{ partial "workspace/collection/sidebar/sidebar_tree.html" (dict "Nodes" $nodes "Level" 1 "SectionName" $group "Variant" $variant) }}
+{{ end }}

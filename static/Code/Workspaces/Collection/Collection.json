@@ -1,0 +1,137 @@
+{
+	"types": [
+		{
+			"name": "Magic: The Gathering",
+			"publisher_code": "WIZCST",
+			"type_code": "WIZCST"
+		},
+		{
+			"name": "YuGiOh!",
+			"publisher_code": "KONAMI",
+			"type_code": "KONAMI"
+		},
+		{
+			"name": "Pokemon",
+			"publisher_code": "POKEMN",
+			"type_code": "POKEMN"
+		}
+	],
+	"current": 1,
+	"onboarding": {
+		"version": "2025.03",
+		"steps": [
+			{
+				"id": "collection_intro",
+				"title": "Welcome to Collection",
+				"body": "Browse, curate, and organize artifacts. This guided tour highlights the primary controls you will use every day.",
+				"targetSelector": "[data-workspace-switcher]",
+				"placement": "bottom",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "collection_canvas",
+				"title": "Canvas Viewer",
+				"body": "The main canvas shows the currently selected artifact with Zoomify controls. Use drag, scroll, and hover to explore details.",
+				"targetSelector": "#ZoomifyContainerMaster",
+				"placement": "right",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "collection_properties",
+				"title": "Collection Properties",
+				"body": "Panels on the right surface key metadata, panels, and actions for the active artifact. Expand sections to reveal more detail.",
+				"targetSelector": "#properties",
+				"placement": "left",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "collection_thumbnailer",
+				"title": "Thumbnail Rail",
+				"body": "Block Thumbnailer tracks recent items and lets you jump quickly between records during cataloguing.",
+				"targetSelector": "#BlockThumbnailer",
+				"placement": "top",
+				"templateStyle": "onboarding"
+			}
+		]
+	},
+	"tooltips": [
+		{
+			"id": "collection_workspace_toggle",
+			"title": "Switch Workspaces",
+			"body": "Use the workspace switcher to move between Cinter, Forge, Identifire, Lobby, and more.",
+			"targetSelector": "[data-workspace-switcher]",
+			"placement": "bottom",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "collection_properties_handle",
+			"title": "Toggle Properties",
+			"body": "Drag or click to collapse and expand the properties panel.",
+			"targetSelector": "#propertiesHandle",
+			"placement": "left",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "collection_status",
+			"title": "Status Updates",
+			"body": "Live status messages appear here as tasks progress.",
+			"targetSelector": "#status",
+			"placement": "top",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "collection_select_action_delete",
+			"title": "Delete Selected Cards",
+			"body": "Remove the currently selected cards.",
+			"targetSelector": "[data-cardfile-select-delete]",
+			"placement": "bottom",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "collection_select_action_share",
+			"title": "Share Selected Cards",
+			"body": "Share the currently selected cards.",
+			"targetSelector": "[data-cardfile-select-share]",
+			"placement": "bottom",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "collection_select_action_collect_folder",
+			"title": "Add To...",
+			"body": "Choose a deck, folder, or future container for the selected cards.",
+			"targetSelector": "[data-cardfile-select-collect-folder]",
+			"placement": "bottom",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "collection_select_action_steam_workshop",
+			"title": "Create Steam Workshop",
+			"body": "Create a Steam Workshop card flow from selected cards.",
+			"targetSelector": "[data-cardfile-select-steam-workshop]",
+			"placement": "bottom",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "collection_select_action_select_all",
+			"title": {
+				"key": "collection.select.action.select_all.title",
+				"fallback": "Select All Visible Cards"
+			},
+			"body": {
+				"key": "collection.select.action.select_all.body",
+				"fallback": "Select every visible card in the current gallery."
+			},
+			"targetSelector": "[data-cardfile-select-all]",
+			"placement": "bottom",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "collection_select_action_cancel",
+			"title": "Cancel Select Mode",
+			"body": "Exit select mode and clear selected cards.",
+			"targetSelector": "[data-cardfile-select-cancel]",
+			"placement": "bottom",
+			"templateStyle": "tooltip"
+		}
+	]
+}

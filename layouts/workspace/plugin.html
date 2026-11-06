@@ -1,0 +1,345 @@
+<div id="WorkspaceUI" data-ui="ps">
+  <div id="plugin-workspace" class="ws-plugin">
+
+    <main id="plugin-canvas" class="ws-plugin__canvas" role="main" data-plugin-ps>
+      <sp-theme scale="small" color="dark">
+        <article class="plugin-panel" data-plugin-view="prompt">
+          <header class="plugin-panel__header visually-hidden" aria-label="CinterForge AI Image Generator">
+            <div class="plugin-panel__identity">
+              <span class="plugin-panel__glyph" aria-hidden="true"></span>
+              <span class="plugin-panel__title">CinterForge AI Image Generator</span>
+            </div>
+            <div class="plugin-panel__window-controls" aria-hidden="true">
+              <button class="plugin-icon-button" type="button" aria-label="Collapse panel">
+                <span class="plugin-icon plugin-icon--collapse"></span>
+              </button>
+              <button class="plugin-icon-button" type="button" aria-label="Panel options">
+                <span class="plugin-icon plugin-icon--menu"></span>
+              </button>
+            </div>
+          </header>
+
+          <nav class="plugin-panel__tabs" aria-label="Plugin views">
+            <div class="plugin-tab-group">
+              <button class="plugin-tab is-active" type="button" id="plugin-tab-prompt" data-view-target="prompt">
+                <span class="plugin-tab__icon plugin-icon plugin-icon--card" aria-hidden="true"></span>
+                <span class="plugin-tab__label visually-hidden">AI Control Card</span>
+              </button>
+              <button class="plugin-tab" type="button" id="plugin-tab-browser" data-view-target="browser">
+                <span class="plugin-tab__icon plugin-icon plugin-icon--folder" aria-hidden="true"></span>
+                <span class="plugin-tab__label visually-hidden">Card File</span>
+              </button>
+            </div>
+            <div class="plugin-tab-label">
+              <h3>AI Control Card</h3>
+            </div>
+          </nav>
+
+          <div class="plugin-panel__body">
+            <section class="plugin-view plugin-view--browser" aria-labelledby="plugin-tab-browser">
+              <form class="plugin-search" role="search">
+                <label class="u-visually-hidden" for="plugin-search-input">Search cards</label>
+                <span class="plugin-search__icon plugin-icon plugin-icon--search" aria-hidden="true"></span>
+                <input id="plugin-search-input" class="plugin-search__field" type="search" name="query"
+                  placeholder="Search cards" autocomplete="off" spellcheck="false" />
+              </form>
+
+              <section class="plugin-gallery" aria-label="Recent cards">
+                <header class="plugin-gallery__header">
+                  <span class="plugin-gallery__title">2025-09-27</span>
+                  <span class="plugin-gallery__meta">3 cards</span>
+                </header>
+                <div class="plugin-gallery__grid" role="list">
+                  <article class="plugin-card" role="listitem">
+                    <div class="plugin-card__thumbnail"></div>
+                    <h3 class="plugin-card__title">Card 01</h3>
+                  </article>
+                  <article class="plugin-card" role="listitem">
+                    <div class="plugin-card__thumbnail"></div>
+                    <h3 class="plugin-card__title">Card 02</h3>
+                  </article>
+                  <article class="plugin-card" role="listitem">
+                    <div class="plugin-card__thumbnail"></div>
+                    <h3 class="plugin-card__title">Card 03</h3>
+                  </article>
+                </div>
+              </section>
+
+              <section class="plugin-tree" aria-label="Card folders">
+                <h2 class="plugin-tree__heading">Folders</h2>
+                <ul class="plugin-tree__list" role="tree">
+                  <li class="plugin-tree__item is-open" role="treeitem" aria-expanded="true">
+                    <button class="plugin-tree__toggle" type="button">2025-09-27</button>
+                    <ul class="plugin-tree__children" role="group">
+                      <li class="plugin-tree__leaf is-selected" role="treeitem" aria-selected="true">
+                        <span class="plugin-tree__label">Primary Set</span>
+                      </li>
+                      <li class="plugin-tree__leaf" role="treeitem">
+                        <span class="plugin-tree__label">Variant A</span>
+                      </li>
+                      <li class="plugin-tree__leaf" role="treeitem">
+                        <span class="plugin-tree__label">Variant B</span>
+                      </li>
+                    </ul>
+                  </li>
+                  <li class="plugin-tree__item" role="treeitem" aria-expanded="false">
+                    <button class="plugin-tree__toggle" type="button">2025-09-26</button>
+                  </li>
+                  <li class="plugin-tree__item" role="treeitem" aria-expanded="false">
+                    <button class="plugin-tree__toggle" type="button">2025-09-25</button>
+                  </li>
+                  <li class="plugin-tree__item" role="treeitem" aria-expanded="false">
+                    <button class="plugin-tree__toggle" type="button">2025-09-24</button>
+                  </li>
+                </ul>
+              </section>
+            </section>
+
+            <section class="plugin-view plugin-view--prompt is-active" aria-labelledby="plugin-tab-prompt">
+              <div class="plugin-prompt__preview" role="img" aria-label="Prompt card preview">
+                {{/* Note: Card template will appear here, and generated image preview will update after generating.
+                */}}
+                {{/* Note: When the image is loaded the "visually-hidden" class should be removed. */}}
+                <img id="ai-image" class="visually-hidden" alt="" data-gen-output-image />
+                <img id="card-template" class="plugin-overlay-image" src="/assets/images/ai-card-frame-00.png" alt=""
+                  aria-hidden="true" data-gen-output-overlay />
+              </div>
+
+              <div class="plugin-prompt__settings">
+                <div class="plugin-prompt__actions">
+                  <form id="prompt-form" method="post" name="generate-image" action="/cinterimage"
+                    onsubmit="return Cinter.HandleCommand(this);">
+
+                    <button class="plugin-button plugin-button--primary" type="submit">Generate</button>
+
+                    <!-- Source Image state -->
+                    <input type="hidden" id="source-image-id" name="source_image_id" value="">
+                    <input type="hidden" id="source-image-uri" name="source_image_uri" value="">
+                    <input type="hidden" id="source-image-strength" name="source_image_strength" value="">
+
+                    <!-- Model state -->
+                    <input type="hidden" id="model-id" name="model_id" value="">
+                    <input type="hidden" id="model-name" name="model_name" value="">
+                    <input type="hidden" id="model-desc" name="model_desc" value="">
+                    <input type="hidden" id="model-size" name="model_size" value="">
+                    <input type="hidden" id="model-tested" name="model_tested" value="">
+                    <input type="hidden" id="model-available" name="model_available" value="">
+                    <input type="hidden" id="model-updatable" name="model_updatable" value="">
+                    <input type="hidden" id="model-single_file" name="model_single_file" value="">
+                    <input type="hidden" id="model-card_uri" name="model_card_uri" value="">
+                    <input type="hidden" id="model-model_uri" name="model_model_uri" value="">
+                    <input type="hidden" id="model-file_name" name="model_file_name" value="">
+                    <input type="hidden" id="model-repo_id" name="model_repo_id" value="">
+                    <input type="hidden" id="model-bucket" name="model_bucket" value="">
+
+                    <!-- Styles state -->
+                    <input type="hidden" id="style-name" name="style_name" value="">
+                    <input type="hidden" id="style-description" name="style_description" value="">
+
+                    <!-- Avoidable state -->
+                    <input type="hidden" id="avoid-text" name="avoid_text" value="">
+
+                    <!-- Settings state -->
+                    <input type="hidden" id="seed-value" name="seed_value" value="">
+                    <input type="hidden" id="seed-randomize-hidden" name="seed_randomize" value="1">
+                    <input type="hidden" id="steps-amount" name="steps_amount" value="">
+                    <input type="hidden" id="match-amount" name="match_amount" value="">
+
+                    <!-- Properties state (not used yet) -->
+                    <input type="hidden" id="properties-text" name="properties_text" value="">
+                    <input type="hidden" id="properties-range" name="properties_range" value="">
+                    <input type="hidden" id="properties-number" name="properties_number" value="">
+
+                    <!-- Prompt state (not used yet) -->
+                    <input type="hidden" id="prompt-text" name="prompt_text" value="">
+
+                    <!-- ControlNet Image state -->
+                    <input type="hidden" id="controlnet-image-id" name="cn_image_id" value="">
+                    <input type="hidden" id="controlnet-image-uri" name="controlnet_image_uri" value="">
+                    <input type="hidden" id="controlnet-image-strength" name="controlnet_image_strength" value="">
+
+                    <!-- ControlNet state -->
+                    <input type="hidden" id="controlnet-id" name="controlnet_id" value="">
+                    <input type="hidden" id="controlnet-name" name="controlnet_name" value="">
+                    <input type="hidden" id="controlnet-desc" name="controlnet_desc" value="">
+                    <input type="hidden" id="controlnet-size" name="controlnet_size" value="">
+                    <input type="hidden" id="controlnet-tested" name="controlnet_tested" value="">
+                    <input type="hidden" id="controlnet-available" name="controlnet_available" value="">
+                    <input type="hidden" id="controlnet-updatable" name="controlnet_updatable" value="">
+                    <input type="hidden" id="controlnet-bucket" name="controlnet_bucket" value="">
+
+                    <!-- Canny state -->
+                    <input type="hidden" id="canny-number" name="canny_value" value="">
+                    <input type="hidden" id="canny-amount" name="canny_amount" value="">
+
+                    <!-- CN-Depth state -->
+                    <input type="hidden" id="depth-amount" name="depth_amount" value="">
+
+                    <!-- Options state -->
+                    <input type="hidden" id="options-a-text" name="options_a_text" value="">
+                    <input type="hidden" id="options-b-range" name="options_b_amount" value="">
+                    <input type="hidden" id="options-c-number" name="options_c_value" value="">
+
+                  </form>
+
+                  <button class="plugin-icon-button" type="button" aria-label="Shuffle settings">
+                    <span class="plugin-icon plugin-icon--shuffle"></span>
+                  </button>
+                </div>
+
+                <details class="plugin-accordion" open>
+                  <summary class="plugin-accordion__summary">Details</summary>
+                  <form class="plugin-form" autocomplete="off">
+                    <!-- Models -->
+                    {{ $models := hugo.Data.generative_models }}
+                    <label class="plugin-form__field" data-plugin-ps-model>
+                      <span class="plugin-form__label">Model</span>
+                      <select id="model-select" name="model" class="plugin-form__control"
+                        onchange="Cinter.UpdateModelInfo();">
+                        {{ range $bucket := $models.buckets }}
+                        <optgroup label="{{ $bucket.name }}">
+                          {{ range $m := $bucket.models }}
+                          <option value="{{ $m.id }}" title="{{ $m.description }}" {{ if not $m.available }}disabled{{
+                            end }} data-name="{{ $m.name }}" data-desc="{{ $m.description }}" data-size="{{ $m.size }}"
+                            data-tested="{{ $m.tested }}" data-available="{{ $m.available }}"
+                            data-updatable="{{ $m.updatable }}" data-card_uri="{{ $m.card_uri }}"
+                            data-model_uri="{{ $m.model_uri }}" data-file_name="{{ $m.file_name }}"
+                            data-repo_id="{{ $m.repo_id }}" data-file_name="{{ $m.file_name }}"
+                            data-repo_id="{{ $m.repo_id }}" data-single_file="{{ $m.single_file }}"
+                            data-bucket="{{ $bucket.key }}"
+                            data-state="{{ if not $m.available }}not-downloaded{{ else }}downloaded{{ end }}">
+                            {{/* State icon order: updatable (🔧) > downloaded (✅) > not-downloaded (⬇️). Selected (⭐️)
+                            will be handled via JS at runtime. */}}
+                            {{ if $m.updatable }}🔧{{ else if $m.available }}✅{{ else }}⬇️{{ end }} {{ $m.name }}{{ with
+                            $m.size }} • {{ . }}{{ end }}{{ if not $m.available }} (Unavailable){{ end }}
+                          </option>
+                          {{ end }}
+                        </optgroup>
+                        {{ end }}
+                        {{/* Note: Actions should not be in a select menu, but this is a quick way to add functionality
+                        for now. */}}
+                        <optgroup label="Actions">
+                          <option value="__open_model_folder" data-action="open-model-folder">Open model folder…
+                          </option>
+                        </optgroup>
+                      </select>
+                    </label>
+                    <label class="plugin-form__field" data-plugin-ps-name>
+                      <span class="plugin-form__label">Name</span>
+                      <input id="name-input" name="name" class="plugin-form__control" type="text"
+                        value="A Visitor From The Other Realm" />
+                    </label>
+                    <label class="plugin-form__field" data-plugin-ps-prompt>
+                      <span class="plugin-form__label top-aligned">Prompt</span>
+                      <textarea id="prompt-textarea-input" name="prompt"
+                        class="plugin-form__control plugin-form__control--multiline"
+                        rows="4">Generating sample prompt…</textarea>
+                    </label>
+                    <label id="avoid-text-input" name="avoid-text-input" class="plugin-form__field"
+                      data-plugin-ps-avoid>
+                      <span class="plugin-form__label top-aligned">Avoid</span>
+                      <textarea class="plugin-form__control plugin-form__control--multiline-compact"
+                        rows="2">blurry, low quality, distorted, bad anatomy, extra limbs, deformed hands, watermark, text</textarea>
+                    </label>
+                    <!-- Style  -->
+                    {{ $data := hugo.Data.style_presets }}
+                    <label class="plugin-form__field" data-plugin-ps-style>
+                      <span class="plugin-form__label">Style</span>
+                      <select id="style-select" name="style" class="plugin-form__control"
+                        onchange="return Cinter.HandleCommand(this)">
+                        {{ range $data.head }}
+                        {{ if eq .label "Default" }}
+                        <option value="{{ .value }}" data-desc="{{ .descriptor }}">{{ .label }}</option>
+                        {{ end }}
+                        {{ end }}
+                        {{ range $g := $data.groups }}
+                        <optgroup label="{{ $g.name }}">
+                          {{ range $g.items }}
+                          <option value="{{ .value }}" data-desc="{{ .descriptor }}">{{ .label }}</option>
+                          {{ end }}
+                        </optgroup>
+                        {{ end }}
+                      </select>
+                    </label>
+                    <label class="plugin-form__field" data-plugin-ps-tokens>
+                      <span class="plugin-form__label">Tokens</span>
+                      <span class="plugin-tokens__label"><span class="promptTokens">P 25/50</span> <span
+                          class="avoidTokens">A 12/15</span> <span class="styleTokens">S 03/10</span> <span
+                          class="totalTokens">T 40/75</span></span>
+                    </label>
+                    <label class="plugin-form__field" data-plugin-ps-card-template>
+                      <span class="plugin-form__label">Card</span>
+                      <select id="card-select" name="card-select" class="plugin-form__control">
+                        <option>Gold Metal</option>
+                        <option>Silver Metal</option>
+                        <option>Bronze Metal</option>
+                      </select>
+                    </label>
+
+                    <div class="plugin-form__group visually-hidden">
+                      <label class="plugin-form__field" data-plugin-ps-border>
+                        <span class="plugin-form__label">Border</span>
+                        <input type="color" id="border-color-input" name="border-color-input"
+                          class="plugin-form__control" value="#000000">
+                      </label>
+                      <label class="plugin-form__field" data-plugin-ps-background>
+                        <span class="plugin-form__label">Edge</span>
+                        <input type="color" id="background-color-input" name="background-color-input"
+                          class="plugin-form__control" value="#831100">
+                      </label>
+                    </div>
+
+                    <div class="plugin-form__group-wide">
+                      <label class="plugin-form__field-wide" data-plugin-ps-seed>
+                        <span class="plugin-form__label">Seed</span>
+                        <input class="plugin-form__control" type="number" id="seed-input" name="seed-input" min="0"
+                          max="9999999999" step="1" value="1234567890" />
+                        <input class="plugin-checkbox__input" type="checkbox" id="seed-randomize" name="seed-randomize"
+                          checked onchange="Cinter.HandleCommand(this)">
+                      </label>
+                    </div>
+
+                    <div class="plugin-form__group">
+                      <label class="plugin-form__field">
+                        <span class="plugin-form__label">Steps</span>
+                        <input class="plugin-form__control" type="number" id="steps-range" name="steps-range" min="1"
+                          max="96" step="1" value="50" />
+                      </label>
+                      <label class="plugin-form__field">
+                        <span class="plugin-form__label">Match</span>
+                        <input class="plugin-form__control" type="number" id="match-range" name="match-range" min="1"
+                          max="100" step="1" value="40" />
+                      </label>
+                    </div>
+
+                  </form>
+                </details>
+              </div>
+            </section>
+          </div>
+
+          <footer class="plugin-panel__footer">
+            <div class="plugin-footer__cluster">
+              <button data-toolbar-button class="plugin-icon-button" type="button" aria-label="Random Prompt"
+                onclick="">
+                {{ partial "sprite.html" (dict "name" "shuffle" "title" "Random Toggle") }}
+              </button>
+              <button data-toolbar-button class="plugin-icon-button" type="button" aria-label="Export" onclick="">
+                {{ partial "sprite.html" (dict "name" "upload" "title" "Export") }}
+              </button>
+              <button data-toolbar-button class="plugin-icon-button" type="button" aria-label="Import" onclick="">
+                {{ partial "sprite.html" (dict "name" "download" "title" "Import") }}
+              </button>
+              <button class="plugin-icon-button" type="button" aria-label="Delete card">
+                <span class="plugin-icon plugin-icon--delete"></span>
+              </button>
+            </div>
+            {{/* <div class="plugin-footer__resize" role="presentation">
+              <span class="plugin-footer__handle"></span>
+            </div> */}}
+          </footer>
+        </article>
+      </sp-theme>
+    </main>
+  </div>
+</div>

@@ -1,0 +1,78 @@
+<dialog id="CollectionBrowser" data-component="collection-browser" class="collection-browser-dialog" aria-label="Collection Browser component">
+  <div id="CollectionBrowserContainer" data-component="collection-browser-shell" class="collection-browser-shell">
+    <header class="collection-browser-shell__top">
+      <div class="collection-browser-shell__title">Collection Browser component</div>
+      <div class="collection-browser-shell__actions">
+        <button type="button" class="collection-browser-shell__apply" data-collection-browser-apply disabled>Load</button>
+      </div>
+      <button type="button" class="collection-browser-shell__close" data-collection-browser-close
+        aria-label="Close Collection Browser component">Close</button>
+    </header>
+    <div class="collection-browser-shell__body">
+      <section class="collection-browser-shell__pane collection-browser-shell__pane--left">
+        <details id="collection-browser-panel-cardfile" data-component="panel" data-workspace="global" data-panel
+          name="collection-browser-panel-cardfile" open>
+          <summary data-panel-summary title="Card File: browse and select control cards">Card Browser</summary>
+          <div data-panel-content data-panel-module class="collection-browser-cardfile-shell template-cardfile-shell">
+            <div class="collection-browser-cardfile-toolbar template-cardfile-toolbar">
+              <div data-collection-browser-folder-picker>
+                {{ partial "components/popover_dropdown/popover_dropdown.html" (dict
+                  "id" "collection-browser-folder-picker"
+                  "name" "collection-browser-folder-picker"
+                  "label" "Folders"
+                  "variant" "select"
+                  "density" "compact"
+                  "trigger" (dict
+                    "label" (dict "primary" "Folders" "meta" "Loading folders...")
+                    "chevron" true
+                  )
+                  "groups" (slice
+                    (dict
+                      "name" "Folders"
+                      "label" "Folders"
+                      "items" (slice
+                        (dict
+                          "title" "Loading folders..."
+                          "value" "__loading"
+                          "selected" true
+                          "disabled" true
+                        )
+                      )
+                    )
+                  )
+                ) }}
+              </div>
+            </div>
+            {{ partial "components/cardfilefinder.html" (dict "id" "collection-browser-cardfile" "scope" "cards") }}
+          </div>
+        </details>
+      </section>
+      <section class="collection-browser-shell__pane collection-browser-shell__pane--center">
+        <details id="collection-browser-panel-assets" data-component="panel" data-workspace="global" data-panel
+          name="collection-browser-panel-assets" open>
+          <summary data-panel-summary title="Card assets: payload blocks and exposed blobs">Exposed Assets</summary>
+          <div data-panel-content data-panel-controls>
+            <div class="collection-browser-card-artwork-preview template-card-artwork-preview">
+              <img alt="Card artwork preview" data-collection-browser-artwork-preview />
+            </div>
+            <ul class="collection-browser-asset-list template-asset-list" data-collection-browser-assets-list>
+              <li class="collection-browser-asset-list__empty template-asset-list__empty">No card selected.</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+      <section class="collection-browser-shell__pane collection-browser-shell__pane--right">
+        <details id="collection-browser-panel-properties" data-component="panel" data-workspace="global" data-panel
+          name="collection-browser-panel-properties" open>
+          <summary data-panel-summary title="Card properties: dynamic controls from template schema">Card Properties</summary>
+          <div data-panel-content data-panel-controls>
+            <div data-collection-browser-under-viewer data-template-browser-under-viewer>
+              <div data-collection-browser-template-menu data-template-browser-template-menu></div>
+              <div data-collection-browser-controls data-template-browser-controls></div>
+            </div>
+          </div>
+        </details>
+      </section>
+    </div>
+  </div>
+</dialog>

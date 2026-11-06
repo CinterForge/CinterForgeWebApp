@@ -1,0 +1,148 @@
+@use 'sass:map'
+@use '../core/mixins'
+@use '../core/variables' as vars
+
+[data-help-panel]
+  --help-panel-min-height: calc(var(--app-workspace-height, 100dvh) * 0.62)
+  --help-panel-max-height: calc(var(--app-workspace-height, 100dvh) * 0.92)
+  position: fixed
+  inset: 0
+  z-index: map.get(vars.$z-index-map, 'dialog-1')
+  display: grid
+  place-items: center
+  padding: 2rem
+
+  &[hidden]
+    display: none !important
+
+  [data-help-panel-backdrop]
+    position: absolute
+    inset: 0
+    background: rgba(2, 6, 16, .62)
+    backdrop-filter: blur(4px)
+
+  [data-help-panel-surface]
+    @include mixins.glass('dark-overlay')
+    position: relative
+    width: min(1120px, 100%)
+    min-height: var(--help-panel-min-height)
+    max-height: var(--help-panel-max-height)
+    display: grid
+    grid-template-rows: auto minmax(0, 1fr)
+    border: 1px solid hsla(0, 0%, 100%, .12)
+    border-radius: .9rem
+    overflow: clip
+    color: map.get(vars.$colors, 'text')
+
+  [data-help-panel-header]
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: 1rem
+    padding: .9rem 1rem
+    border-bottom: 1px solid hsla(0, 0%, 100%, .08)
+    background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.01))
+
+    h2
+      margin: 0
+      font-size: 1rem
+      line-height: 1.1
+
+    p
+      margin: .3rem 0 0
+      font-size: .78rem
+      color: map.get(vars.$colors, 'muted')
+
+    button
+      @include mixins.control-reset
+      width: 2rem
+      height: 2rem
+      display: inline-grid
+      place-items: center
+      border-radius: .5rem
+      color: inherit
+      cursor: pointer
+      border: 1px solid hsla(0, 0%, 100%, .1)
+      background: hsla(220, 8%, 16%, .32)
+
+      &:hover
+        background: hsla(220, 8%, 20%, .52)
+
+  [data-help-panel-grid]
+    min-height: 0
+    display: grid
+    grid-template-columns: minmax(220px, 260px) minmax(0, 1fr)
+    overflow: clip
+
+  [data-help-panel-aside]
+    min-height: 0
+    border-right: 1px solid hsla(0, 0%, 100%, .08)
+    padding: .9rem
+    overflow-y: auto
+    overflow-x: hidden
+    @include mixins.hide-scrollbars
+
+    nav
+      display: grid
+      gap: .4rem
+
+    button
+      @include mixins.control-reset
+      width: 100%
+      text-align: left
+      padding: .55rem .65rem
+      border-radius: .5rem
+      color: inherit
+      border: 1px solid transparent
+      background: transparent
+      cursor: pointer
+
+      &:hover
+        border-color: hsla(0, 0%, 100%, .1)
+        background: hsla(220, 8%, 16%, .28)
+
+      &[aria-current='page']
+        border-color: hsla(0, 0%, 100%, .18)
+        background: hsla(220, 8%, 16%, .38)
+
+  [data-help-panel-content]
+    min-height: 0
+    display: grid
+    grid-template-rows: auto minmax(0, 1fr)
+    overflow: clip
+
+  [data-help-panel-state]
+    margin: 0
+    padding: 1rem
+    font-size: .9rem
+    color: map.get(vars.$colors, 'muted')
+
+    &[hidden]
+      display: none !important
+
+  [data-help-panel-article]
+    min-height: 0
+    overflow-y: auto
+    overflow-x: hidden
+    padding: 1rem
+    @include mixins.hide-scrollbars
+
+    h1, h2, h3
+      margin-top: 0
+
+    p
+      line-height: 1.5
+
+    &[hidden]
+      display: none !important
+
+@media (max-width: 900px)
+  [data-help-panel]
+    padding: .9rem
+
+    [data-help-panel-grid]
+      grid-template-columns: 1fr
+
+    [data-help-panel-aside]
+      border-right: 0
+      border-bottom: 1px solid hsla(0, 0%, 100%, .08)

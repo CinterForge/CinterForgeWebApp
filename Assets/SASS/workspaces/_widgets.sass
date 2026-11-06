@@ -1,0 +1,89 @@
+@use 'sass:color'
+@use '../core/variables' as vars
+@use '../core/mixins' as mixins
+
+// Utility widgets borrow spacing/radius tokens from core to stay on-brand
+// $spacing: 1rem
+// $border-radius: 0.25rem
+// $color-bg: #1e1e1e
+// $color-fg: #f0f0f0
+// $color-accent: #f39c12
+
+// Main panel layout
+// .control-panel
+//   display: grid
+//   gap: $spacing
+//   padding: $spacing
+//   background-color: $color-bg
+//   color: $color-fg
+//   pointer-events: initial
+
+.layout--column
+  grid-auto-flow: row
+
+.layout--row
+  grid-auto-flow: column
+  grid-auto-columns: 1fr
+  overflow-x: auto
+
+.group
+  display: flex
+  flex-direction: column
+  gap: mixins.s('lg')
+  padding: mixins.s('lg')
+  border: 1px solid color.mix(white, vars.$color-bg, 10%)
+  border-radius: vars.$border-radius
+  background-color: color.mix(black, vars.$color-bg, 3%)
+
+.subgroup
+  display: flex
+  flex-wrap: wrap
+  gap: mixins.s('lg')
+  align-items: center
+
+// Buttons
+.btn
+  padding: mixins.s('sm') mixins.s('lg')
+  background-color: color.mix(white, vars.$color-bg, 10%)
+  color: vars.$color-fg
+  border: none
+  border-radius: vars.$border-radius
+  cursor: pointer
+  transition: background 0.2s ease
+  &:hover
+    background-color: color.mix(white, vars.$color-bg, 20%)
+
+.btn--warning
+  background-color: vars.$color-accent
+  color: white
+  &:hover
+    background-color: color.mix(black, vars.$color-accent, 10%)
+
+// Inputs
+input[type="number"],
+input[type="text"]
+  width: 64px
+  padding: mixins.s('xs')
+  background: transparent
+  border: 1px solid color.mix(white, vars.$color-bg, 20%)
+  color: vars.$color-fg
+  border-radius: vars.$border-radius
+
+input[disabled]
+  opacity: 0.6
+
+input[type="checkbox"]
+  width: auto
+
+// Images
+img
+  height: 32px
+  width: 32px
+  object-fit: contain
+
+// Icons (placeholder for font icons)
+.icon-adjust::before
+  content: "🎨"
+
+.icon-repeat::before
+  content: "🔁"

@@ -1,0 +1,40 @@
+group: Collections Focus
+nodes:
+  # Sports Cards is intentionally hidden for now. Keep the branch here so it can
+  # be restored when that collection work resumes.
+  # - name: Sports Cards
+  #   children:
+  #     - name: Auto Racing
+  #       icon: "🏎"
+  #     - name: Baseball
+  #       icon: "􀙊"
+  #       badge: 8
+  #     - name: Basketball
+  #       icon: "􀙎"
+  #     - name: Football
+  #       icon: "􀙓"
+  #     - name: Hockey
+  #       icon: "􀟆"
+  #     - name: Soccer
+  #       icon: "􀙘"
+  #       badge: 8
+  #     - name: Tennis
+  #       icon: "􀞜"
+  #     - name: Wrestling
+  #       icon: "🤼"
+  - name: Card Games
+    children:
+      - name: Magic
+        icon: "🜲"
+      - name: Pokémon
+        icon: "􀊯"
+      - name: Yu-Gi-Oh!
+        icon: "Y"
+  - name: Albums
+    children:
+      - name: Quarterbacks
+        icon: "􀪍"
+      - name: Broncos' Best
+        icon: "􀪍"
+      - name: Albums
+        icon: "􀪍"

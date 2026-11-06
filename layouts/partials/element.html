@@ -1,0 +1,22 @@
+{{- /* layouts/partials/element.html */ -}}
+{{/*
+Shortcode: element
+Usage examples:
+  {{< element >}}                      → <div></div>
+  {{< element id="MyID" >}}            → <div id="MyID"></div>
+  {{< element class="foo bar" >}}      → <div class="foo bar"></div>
+  {{< element partial="path/to/partial" >}}…{{< /element >}}
+  {{< element id="X" class="Y" partial="path" >}}…{{< /element >}}
+*/}}
+
+{{- $id      := .id      | default "" -}}
+{{- $class   := .class   | default "" -}}
+{{- $partial := .partial | default "" -}}
+
+<div {{ if $id }} id="{{ $id }}"{{ end }}{{ if $class }} class="{{ $class }}"{{ end }}>
+  {{- if $partial }}
+    {{ partial $partial .Page }}
+  {{- else }}
+    {{ .content | safeHTML }}
+  {{- end }}
+</div>

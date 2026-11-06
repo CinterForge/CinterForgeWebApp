@@ -1,0 +1,16 @@
+{{- $items := slice -}}
+{{- range .RegularPagesRecursive.ByWeight -}}
+  {{- $workspace := lower (default "all" .Params.workspace) -}}
+  {{- $items = $items | append (dict
+    "title" .Title
+    "url" .RelPermalink
+    "workspace" $workspace
+    "weight" (default 1000 .Weight)
+    "description" (or .Description .Summary)
+  ) -}}
+{{- end -}}
+{{- dict
+  "section" "help"
+  "title" .Title
+  "items" $items
+| jsonify -}}

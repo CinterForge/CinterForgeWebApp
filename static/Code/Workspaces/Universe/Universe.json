@@ -1,0 +1,63 @@
+{
+	"types": [{
+		"name": "Magic: The Gathering",
+		"publisher_code" : "WIZCST",
+		"type_code" : "WIZCST"
+	}, {
+		"name": "YuGiOh!",
+		"publisher_code" : "KONAMI",
+		"type_code" : "KONAMI"
+	}, {
+		"name": "Pokemon",
+		"publisher_code" : "POKEMN",
+		"type_code" : "POKEMN"
+	}],
+	"current": 1,
+	"onboarding": {
+		"version": "2025.03",
+		"steps": [
+			{
+				"id": "universe_intro",
+				"title": "Universe Explorer",
+				"body": "Navigate the 3D Universe to understand relationships, provenance, and AI insights.",
+				"targetSelector": "#ThreeDContainerMaster",
+				"placement": "right",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "universe_layers",
+				"title": "Layer Controls",
+				"body": "Toggle constellations, provenance paths, and annotation layers with the side controls.",
+				"targetSelector": "[data-panel=\"universe-layers\"]",
+				"placement": "left",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "universe_focus",
+				"title": "Focus & Inspect",
+				"body": "Select a node to zoom in, view metadata overlays, and jump to related workspaces.",
+				"targetSelector": "[data-panel=\"universe-focus\"]",
+				"placement": "bottom",
+				"templateStyle": "onboarding"
+			}
+		]
+	},
+	"tooltips": [
+		{
+			"id": "universe_navigation",
+			"title": "Navigate Universe",
+			"body": "Use WASD or arrow keys to orbit, and scroll to zoom through the 3D scene.",
+			"targetSelector": "[data-tooltip=\"universe-navigation\"]",
+			"placement": "top",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "universe_annotations",
+			"title": "Annotations",
+			"body": "Annotations reveal expert notes, AI findings, and links to documentation.",
+			"targetSelector": "[data-tooltip=\"universe-annotations\"]",
+			"placement": "right",
+			"templateStyle": "tooltip"
+		}
+	]
+}

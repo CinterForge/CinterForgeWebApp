@@ -1,0 +1,71 @@
+@use 'sass:map'
+@use './foundations' as f
+
+/// Shared Sass access API for the Design System token maps.
+///
+/// Token values remain defined in foundations.sass. This module provides one
+/// stable access point for components, systems, and workspaces without
+/// duplicating map lookups in each layer.
+
+// Public map aliases are intentionally read-only by convention. New styles
+// should prefer the semantic lookup functions below where practical.
+$colors: f.$colors
+$radius: f.$radius
+$space: f.$space
+$shadow: f.$shadow
+$background-stacks: f.$background-stacks
+$glass-surfaces: f.$glass-surfaces
+$component-surfaces: f.$component-surfaces
+$component-prompt-surfaces: f.$component-prompt-surfaces
+$workspace-switcher: f.$workspace-switcher
+$status-bar: f.$status-bar
+$motion-duration: f.$motion-duration
+$motion-easing: f.$motion-easing
+$workspace-layout: f.$workspace-layout
+$breakpoints: f.$breakpoints
+$z-index-map: f.$z-index-map
+
+@function color($role)
+  @return map.get(f.$colors, $role)
+
+@function space($step)
+  @return map.get(f.$space, $step)
+
+@function radius($step)
+  @return map.get(f.$radius, $step)
+
+@function shadow($role)
+  @return map.get(f.$shadow, $role)
+
+@function background($name)
+  @return map.get(f.$background-stacks, $name)
+
+@function glass($name)
+  @return map.get(f.$glass-surfaces, $name)
+
+@function component-surface($component)
+  @return map.get(f.$component-surfaces, $component)
+
+@function prompt-surface($component)
+  @return map.get(f.$component-prompt-surfaces, $component)
+
+@function workspace-switcher($part)
+  @return map.get(f.$workspace-switcher, $part)
+
+@function status($state)
+  @return map.get(f.$status-bar, $state)
+
+@function motion-duration($name)
+  @return map.get(f.$motion-duration, $name)
+
+@function motion-easing($name)
+  @return map.get(f.$motion-easing, $name)
+
+@function layout($token)
+  @return map.get(f.$workspace-layout, $token)
+
+@function breakpoint($name)
+  @return map.get(f.$breakpoints, $name)
+
+@function z-index($role)
+  @return map.get(f.$z-index-map, $role)

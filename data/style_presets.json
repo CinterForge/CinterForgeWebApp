@@ -1,0 +1,125 @@
+{
+  "head": [
+    {
+      "label": "(Custom)",
+      "value": "custom",
+      "descriptor": ""
+    },
+    {
+      "label": "Default",
+      "value": "default",
+      "descriptor": "[photorealistic-0.6|sdxl_photorealistic_slider_v1-0.safetensors, cinematic lighting-0.6|cinematic lighting.safetensors]",
+      "title": "Balanced cinematic realism with strong lighting and detail."
+    }
+  ],
+  "groups": [
+    {
+      "name": "Photography & Film",
+      "title": "Realistic and cinematic looks built from photography-focused LoRAs.",
+      "items": [
+        {
+          "label": "Cinematic Realism",
+          "value": "photo-cinematic-realism",
+          "descriptor": "[photorealistic-0.7|sdxl_photorealistic_slider_v1-0.safetensors, cinematic lighting-0.6|cinematic lighting.safetensors]",
+          "title": "Film-quality realism with dramatic cinematic lighting."
+        },
+        {
+          "label": "Prestige Portrait",
+          "value": "photo-prestige-portrait",
+          "descriptor": "[photorealistic-0.65|sdxl_photorealistic_slider_v1-0.safetensors, cinematic lighting-0.55|cinematic lighting.safetensors]",
+          "title": "High-end studio portraits with refined cinematic lighting."
+        },
+        {
+          "label": "Collector Macro",
+          "value": "photo-collector-macro",
+          "descriptor": "[photorealistic-0.6|sdxl_photorealistic_slider_v1-0.safetensors, c01n+0.7|c01n-000010.safetensors]",
+          "title": "Hyper-detailed macro imagery of collectible objects."
+        }
+      ]
+    },
+    {
+      "name": "Painting & Illustration",
+      "title": "Illustrative styles combining graphic, hand-drawn, and painterly LoRAs.",
+      "items": [
+        {
+          "label": "Graphic Storytelling",
+          "value": "illustration-graphic-storytelling",
+          "descriptor": "[graphic novel illustration-0.7|Graphic_Novel_Illustration-000007.safetensors, cinematic lighting-0.5|cinematic lighting.safetensors]",
+          "title": "Bold graphic novel art with cinematic depth."
+        },
+        {
+          "label": "Creative Coloring",
+          "value": "illustration-creative-coloring",
+          "descriptor": "[ColoringBookAF+0.4|ColoringBookRedmond-ColoringBook-ColoringBookAF.safetensors, crayon_style-0.5|crayons_v1_sdxl.safetensors]",
+          "title": "Playful coloring-book visuals with crayon texture."
+        },
+        {
+          "label": "Coloring Book",
+          "value": "illustration-coloring-book",
+          "descriptor": "[ColoringBookAF+1.0|ColoringBookRedmond-ColoringBook-ColoringBookAF.safetensors]",
+          "title": "Make your own coloring book."
+        }
+      ]
+    },
+    {
+      "name": "Craft & Material",
+      "title": "Tactile, handcrafted styles emphasizing physical materials and texture.",
+      "items": [
+        {
+          "label": "Handcrafted Textile",
+          "value": "craft-handcrafted-textile",
+          "descriptor": "[embroidery-0.7|embroidered_style_v1_sdxl.safetensors, crayon_style-0.4|crayons_v1_sdxl.safetensors]",
+          "title": "Stitched, handmade textile art with soft color accents."
+        },
+        {
+          "label": "Artisan Illustration",
+          "value": "craft-artisan-illustration",
+          "descriptor": "[embroidery-0.6|embroidered_style_v1_sdxl.safetensors, crayon_style-0.4|crayons_v1_sdxl.safetensors]",
+          "title": "Artisan-crafted illustrations with organic, tactile charm."
+        }
+      ]
+    },
+    {
+      "name": "Toys & Play",
+      "title": "Playful, collectible, and game-inspired styles.",
+      "items": [
+        {
+          "label": "Designer Toy",
+          "value": "fun-designer-toy",
+          "descriptor": "[FnkRedmAF+0.7|ToyRedmond-FnkRedmAF.safetensors, 3d style-0.6|3d_render_style_xl.safetensors]",
+          "title": "High-end designer toys and collectible figures."
+        },
+        {
+          "label": "Brick World",
+          "value": "fun-brick-world",
+          "descriptor": "[lego minifig+0.6|legominifig-v1.0-000003.safetensors, lego brickheadz+0.6|legobrickheadz-v1.0-000004.safetensors]",
+          "title": "Playful LEGO-style characters and brick-built worlds."
+        }
+      ]
+    },
+    {
+      "name": "Sci-Fi & Spectral",
+      "title": "Futuristic cybernetics and ethereal supernatural styles.",
+      "items": [
+        {
+          "label": "Cyber Relic",
+          "value": "scifi-cyber-relic",
+          "descriptor": "[cyborg style-0.7|cyborg_style_xl-off.safetensors, photorealistic-0.6|sdxl_photorealistic_slider_v1-0.safetensors, cinematic lighting-0.5|cinematic lighting.safetensors]",
+          "title": "Photoreal cybernetic beings with cinematic sci-fi intensity."
+        },
+        {
+          "label": "Ethereal Apparition",
+          "value": "scifi-ethereal-apparition",
+          "descriptor": "[AetherGhost+0.7|Aether_Ghost_v1.1_LoRA.safetensors, cinematic lighting-0.5|cinematic lighting.safetensors]",
+          "title": "Ghostly, otherworldly figures glowing in cinematic darkness."
+        },
+        {
+          "label": "Mythic Specter",
+          "value": "scifi-mythic-specter",
+          "descriptor": "[AetherGhost+0.6|Aether_Ghost_v1.1_LoRA.safetensors, graphic novel illustration-0.6|Graphic_Novel_Illustration-000007.safetensors]",
+          "title": "Stylized spectral beings rendered in bold graphic fantasy form."
+        }
+      ]
+    }
+  ]
+}

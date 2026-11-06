@@ -1,0 +1,488 @@
+@use 'sass:map'
+@use '../core/mixins'
+@use '../core/tokens/foundations' as f
+
+$pb-icon-size: 64px
+$pb-icon-size-mobile: 32px
+$pb-scale-idle: 0.62
+$pb-scale-hover: 1
+$pb-opacity-idle: 0.38
+$pb-opacity-hover: 1
+$pb-offset: -($pb-icon-size * $pb-scale-idle) // was * 0.62
+$pb-offset-mobile: -($pb-icon-size-mobile * $pb-scale-idle) // was * 0.62
+
+$workspace-switcher-names: ("Collection", "Identifire", "Brewery", "Universe", "Mosaic", "Template", "Lobby", "Forge", "Plugin", "Finder", "KitchenSink", "CraftMaster", "ViewAR")
+
+$-ws-tokens: f.$workspace-switcher
+$ws-icon-mode: map.get($-ws-tokens, 'icon')
+$ws-container: map.get($-ws-tokens, 'container')
+$ws-button: map.get($-ws-tokens, 'button')
+$ws-active: map.get($-ws-tokens, 'active')
+$ws-label: map.get($-ws-tokens, 'label')
+
+@mixin workspace-icon-rule($transform-mobile, $opacity, $transform-tablet: null, $filter: null)
+  transform: $transform-mobile
+  opacity: $opacity
+
+  @if $filter != null
+    filter: $filter
+
+  @if $transform-tablet != null
+    @include mixins.respond("tablet")
+      transform: $transform-tablet
+
+@mixin workspace-icon-states($parent-selector, $active-mobile, $active-tablet, $inactive-mobile, $inactive-tablet, $hover-mobile, $hover-tablet)
+  @each $workspace in $workspace-switcher-names
+    #{$parent-selector}[class*="#{$workspace}"] img.workspaceBtn[name="#{$workspace}"]
+      @include workspace-icon-rule($active-mobile, $pb-opacity-hover, $active-tablet, grayscale(0))
+
+    #{$parent-selector}[class*="#{$workspace}"] img.workspaceBtn:not([name="#{$workspace}"])
+      @include workspace-icon-rule($inactive-mobile, $pb-opacity-idle, $inactive-tablet, grayscale(1))
+
+    #{$parent-selector}[class*="#{$workspace}"]:hover img.workspaceBtn:not([name="#{$workspace}"])
+      @include workspace-icon-rule($hover-mobile, $pb-opacity-hover, $hover-tablet)
+
+/* Workspace Buttons */
+/* STYLE: resizing-icons */
+[data-workspace-switcher][data-workspace-switcher-style="resizing-icons"]
+  // @include mixins.glass()
+  text-align: center
+  align-content: center
+  position: fixed
+  height: auto
+  left: 0
+  right: auto
+  top: 0
+  margin: auto
+  border: none
+  color: map.get($ws-icon-mode, 'text')
+  background-color: map.get($ws-icon-mode, 'bg')
+  z-index: 1000
+  border-radius: 9999px
+  padding: 0.62rem 0.38rem
+  // overflow: visible
+
+  .workspaceBtn
+    width: $pb-icon-size-mobile
+    height: $pb-icon-size-mobile
+    // margin-bottom: 10px
+    filter: grayscale(1)
+    transform: translateX($pb-offset-mobile) scale($pb-scale-idle)
+    opacity: $pb-opacity-idle
+    transition: transform map.get(f.$motion-duration, 'fast') map.get(f.$motion-easing, 'standard'), opacity map.get(f.$motion-duration, 'micro') map.get(f.$motion-easing, 'standard')
+
+    &:hover
+      filter: grayscale(0)
+      transform: translateX(0) scale($pb-scale-hover)
+
+    &:active,
+    &:focus,
+    &.active
+      filter: grayscale(1)
+
+    @include mixins.respond("tablet")
+      width: $pb-icon-size
+      height: $pb-icon-size
+
+  // &:hover
+  //   @include mixins.glass()
+
+  &:hover .workspaceBtn,
+  &:focus-within .workspaceBtn
+    transform: translateX(0) scale($pb-scale-idle)
+    opacity: $pb-opacity-hover
+
+  @include mixins.respond("tablet")
+    border-radius: 0
+    // left: 1rem
+
+    .workspaceBtn
+      transform: translateX($pb-offset) scale($pb-scale-idle)
+
+    // img.workspaceBtn
+    //   width: $pb-icon-size
+    //   height: $pb-icon-size
+
+  @include workspace-icon-states('&', translateX(0), translateX(0) scale($pb-scale-hover), translateX($pb-offset-mobile) scale($pb-scale-idle), translateX($pb-offset) scale($pb-scale-idle), translateX(0), translateX(0) scale($pb-scale-hover))
+
+@media (prefers-reduced-motion: reduce)
+  [data-workspace-switcher][data-workspace-switcher-style="resizing-icons"] .workspaceBtn
+    transition: none
+    transform: none
+    opacity: 1
+
+/*
+ * Optional position override — top center
+ * Usage: add either class `is-top-center` or data attribute `data-position="top-center"`
+ * Example: <div data-workspace-switcher data-workspace-switcher-style="resizing-icons" class="... is-top-center"> ... </div>
+ */
+[data-workspace-switcher][data-workspace-switcher-style="resizing-icons"].is-top-center,
+[data-workspace-switcher][data-workspace-switcher-style="resizing-icons"][data-position="top-center"]
+  /* position at top center */
+  left: 50%
+  right: auto
+  top: 0
+  transform: translateX(-50%)
+  /* lay out buttons horizontally */
+  display: flex
+  flex-direction: row
+  align-items: flex-start
+  justify-content: center
+  gap: mixins.s('sm')
+
+  /* default (idle) placement: slide upward (out of view) instead of left */
+  .workspaceBtn
+    transform: translateY($pb-offset-mobile) scale($pb-scale-idle)
+    &:hover
+      transform: translateY(0) scale($pb-scale-hover)
+    @include mixins.respond("tablet")
+      transform: translateY($pb-offset) scale($pb-scale-idle)
+
+  /* when container is hovered/focused, reveal buttons by sliding down */
+  &:hover .workspaceBtn,
+  &:focus-within .workspaceBtn
+    transform: translateY(0) scale($pb-scale-idle)
+
+  @include workspace-icon-states('&.is-top-center, &[data-position="top-center"]', translateY(0), translateY(0) scale($pb-scale-hover), translateY($pb-offset-mobile), translateY($pb-offset) scale($pb-scale-idle), translateY(0), translateY(0) scale($pb-scale-hover))
+
+  /* Style variant */
+/* STYLE: button-group */
+[data-workspace-switcher][data-workspace-switcher-style="button-group"]
+  position: fixed
+  top: 0
+  left: 50%
+  right: auto
+  transform: translateX(-50%)
+  margin: 0 auto
+  display: flex
+  align-items: center
+  justify-content: center
+  gap: 0.6rem
+  padding: mixins.s('sm') 0.9rem
+  transition: gap map.get(f.$motion-duration, 'normal') map.get(f.$motion-easing, 'standard'), padding map.get(f.$motion-duration, 'normal') map.get(f.$motion-easing, 'standard')
+  border-radius: 9999px
+  background: map.get($ws-container, 'bg')
+  border: 1px solid map.get($ws-container, 'border')
+  box-shadow: map.get($ws-container, 'shadow')
+  backdrop-filter: blur(map.get($ws-container, 'blur'))
+  color: map.get($ws-container, 'text')
+  min-height: 64px
+  overflow: visible
+  z-index: 1000
+
+  &[data-position="top-center"],
+  &.is-top-center
+    left: 50%
+    right: auto
+    transform: translateX(-50%)
+
+  .workspaceSwitcherButton
+    display: inline-flex
+    align-items: center
+    gap: 0
+    padding: 0.45rem 0.95rem
+    border-radius: 9999px
+    border: 1px solid map.get($ws-button, 'border')
+    background: map.get($ws-button, 'bg')
+    color: inherit
+    font-size: 0.78rem
+    letter-spacing: 0.03em
+    font-weight: 600
+    text-transform: none
+    cursor: pointer
+    transition: transform map.get(f.$motion-duration, 'micro') map.get(f.$motion-easing, 'standard'), background map.get(f.$motion-duration, 'micro') map.get(f.$motion-easing, 'standard'), border-color map.get(f.$motion-duration, 'micro') map.get(f.$motion-easing, 'standard'), box-shadow map.get(f.$motion-duration, 'micro') map.get(f.$motion-easing, 'standard'), color map.get(f.$motion-duration, 'micro') map.get(f.$motion-easing, 'standard'), gap map.get(f.$motion-duration, 'micro') map.get(f.$motion-easing, 'standard'), padding map.get(f.$motion-duration, 'micro') map.get(f.$motion-easing, 'standard')
+    line-height: 1.15
+    text-decoration: none
+
+    &:hover
+      background: map.get($ws-button, 'hover', 'bg')
+      border-color: map.get($ws-button, 'hover', 'border')
+      box-shadow: map.get($ws-button, 'hover', 'shadow')
+
+    &:focus-visible
+      outline: 2px solid map.get($ws-button, 'focus-outline')
+      outline-offset: 2px
+
+    &:active
+      transform: translateY(1px)
+
+  .workspaceSwitcherButton__icon
+    display: inline-flex
+    width: 0
+    height: 0
+    margin-right: 0
+    opacity: 0
+    transform: scale(0.85)
+    object-fit: contain
+    filter: none
+    overflow: clip
+    pointer-events: none
+    transition: width map.get(f.$motion-duration, 'normal') map.get(f.$motion-easing, 'standard'), height map.get(f.$motion-duration, 'normal') map.get(f.$motion-easing, 'standard'), margin-right map.get(f.$motion-duration, 'normal') map.get(f.$motion-easing, 'standard'), opacity map.get(f.$motion-duration, 'micro') map.get(f.$motion-easing, 'standard'), transform map.get(f.$motion-duration, 'micro') map.get(f.$motion-easing, 'standard')
+
+    @include mixins.respond("xl")
+      width: 32px
+      height: 32px
+      margin-right: 0.55rem
+      opacity: 1
+      transform: scale(1)
+
+    @media (prefers-reduced-motion: reduce)
+      transition: none
+
+  .workspaceSwitcherButton__label
+    white-space: nowrap
+    line-height: 1.2
+    font-size: 0.78rem
+    text-shadow: map.get($ws-label, 'text-shadow')
+
+  &:hover .workspaceSwitcherButton__label,
+  &:focus-within .workspaceSwitcherButton__label
+    opacity: 1
+
+  @include mixins.respond("tablet")
+    gap: 0.75rem
+    padding: 0.55rem 1.1rem
+
+    .workspaceSwitcherButton
+      padding: 0.55rem 1.15rem
+      font-size: 0.82rem
+
+      &:hover
+        transform: translateY(-1px)
+
+  @include mixins.respond("xl")
+    gap: 0.9rem
+
+    .workspaceSwitcherButton
+      gap: 0.55rem
+
+  .workspaceSwitcherButton.is-active
+    background: map.get($ws-active, 'bg')
+    color: map.get($ws-active, 'text')
+    border-color: map.get($ws-active, 'border')
+    box-shadow: map.get($ws-active, 'shadow')
+
+    &:hover
+      background: map.get($ws-active, 'hover-bg')
+      box-shadow: map.get($ws-active, 'hover-shadow')
+
+  .workspaceSwitcherButton.is-active:hover,
+  .workspaceSwitcherButton.is-active:focus-visible
+    color: map.get($ws-active, 'hover-text')
+
+  .workspaceSwitcherButton:hover,
+  .workspaceSwitcherButton:focus-visible
+    text-decoration: none
+
+@media (prefers-reduced-motion: reduce)
+  [data-workspace-switcher][data-workspace-switcher-style="button-group"] .workspaceSwitcherButton
+    transition: none
+
+  .workspaceSwitcherButton__icon
+    transition: none
+
+/* Style variant */
+/* STYLE: label-group */
+[data-workspace-switcher][data-workspace-switcher-style="label-group"]
+  position: fixed
+  top: 4px
+  left: 50%
+  right: auto
+  transform: translateX(-50%)
+  margin: 0 auto
+  display: flex
+  align-items: center
+  justify-content: center
+  gap: mixins.s('sm')
+  padding: mixins.s('sm') 0.6125rem
+  transition: gap map.get(f.$motion-duration, 'normal') map.get(f.$motion-easing, 'standard'), padding map.get(f.$motion-duration, 'normal') map.get(f.$motion-easing, 'standard')
+  border-radius: 9999px
+  color: map.get($ws-container, 'text')
+  background: map.get($ws-container, 'bg')
+  border: 1px solid map.get($ws-container, 'border')
+  box-shadow: map.get($ws-container, 'shadow')
+  backdrop-filter: blur(map.get($ws-container, 'blur'))
+  min-height: 48px
+  overflow: visible
+  z-index: 1000
+
+  &[data-position="top-center"],
+  &.is-top-center
+    left: 50%
+    right: auto
+    transform: translateX(-50%)
+
+  .workspaceSwitcherButton
+    display: inline-flex
+    align-items: center
+    gap: 0
+    padding: mixins.s('xs') mixins.s('md')
+    margin: 0 0.125rem
+    border-radius: 9999px
+    border: 1px solid map.get($ws-button, 'border')
+    background: map.get($ws-button, 'bg')
+    color: inherit
+    font-size: 1rem
+    letter-spacing: 0.03em
+    font-weight: 600
+    text-transform: none
+    cursor: pointer
+    transition: transform map.get(f.$motion-duration, 'micro') map.get(f.$motion-easing, 'standard'), background map.get(f.$motion-duration, 'micro') map.get(f.$motion-easing, 'standard'), border-color map.get(f.$motion-duration, 'micro') map.get(f.$motion-easing, 'standard'), box-shadow map.get(f.$motion-duration, 'micro') map.get(f.$motion-easing, 'standard'), color map.get(f.$motion-duration, 'micro') map.get(f.$motion-easing, 'standard'), gap map.get(f.$motion-duration, 'micro') map.get(f.$motion-easing, 'standard'), padding map.get(f.$motion-duration, 'micro') map.get(f.$motion-easing, 'standard')
+    line-height: 1.15
+    text-decoration: none
+
+    &:hover
+      background: map.get($ws-button, 'hover', 'bg')
+      border-color: map.get($ws-button, 'hover', 'border')
+      box-shadow: map.get($ws-button, 'hover', 'shadow')
+
+    &:focus-visible
+      outline: 2px solid map.get($ws-button, 'focus-outline')
+      outline-offset: 2px
+
+    &:active
+      transform: translateY(1px)
+
+  .workspaceSwitcherButton__label
+    white-space: nowrap
+    line-height: 1.4
+    font-size: 1rem
+    width: auto
+    height: 1.5rem
+    margin: 0 0.35rem
+    text-shadow: map.get($ws-label, 'text-shadow')
+    transition: opacity map.get(f.$motion-duration, 'micro') map.get(f.$motion-easing, 'standard')
+
+  &:hover .workspaceSwitcherButton__label,
+  &:focus-within .workspaceSwitcherButton__label
+    opacity: 1
+
+  @include mixins.respond("tablet")
+    gap: mixins.s('md')
+    padding: mixins.s('sm') 0
+
+    .workspaceSwitcherButton
+      padding: mixins.s('sm') mixins.s('md')
+      font-size: 0.82rem
+
+      &:hover
+        transform: translateY(-1px)
+
+  @include mixins.respond("xl")
+    gap: mixins.s('lg')
+
+    .workspaceSwitcherButton
+      gap: mixins.s('sm')
+
+  .workspaceSwitcherButton.is-active
+    background: map.get($ws-active, 'bg')
+    color: map.get($ws-active, 'text')
+    border-color: map.get($ws-active, 'border')
+    box-shadow: map.get($ws-active, 'shadow')
+
+    &:hover
+      background: map.get($ws-active, 'hover-bg')
+      box-shadow: map.get($ws-active, 'hover-shadow')
+
+  .workspaceSwitcherButton.is-active:hover,
+  .workspaceSwitcherButton.is-active:focus-visible
+    color: map.get($ws-active, 'hover-text')
+
+  .workspaceSwitcherButton:hover,
+  .workspaceSwitcherButton:focus-visible
+    text-decoration: none
+
+@media (prefers-reduced-motion: reduce)
+  [data-workspace-switcher][data-workspace-switcher-style="label-group"] .workspaceSwitcherButton
+    transition: none
+
+  .workspaceSwitcherButton__icon
+    transition: none
+
+/* Shared collapsed/expanded behavior.
+ * Cinter owns navigation; this component owns the switcher's presentation state.
+ */
+[data-workspace-switcher].is-collapsed
+  overflow: hidden
+
+[data-workspace-switcher].is-expanded
+  transition: width map.get(f.$motion-duration, 'slow') var(--workspace-switcher-easing, map.get(f.$motion-easing, 'exit')), gap map.get(f.$motion-duration, 'slow') var(--workspace-switcher-easing, map.get(f.$motion-easing, 'exit')), padding map.get(f.$motion-duration, 'slow') var(--workspace-switcher-easing, map.get(f.$motion-easing, 'exit')), border-radius map.get(f.$motion-duration, 'slow') var(--workspace-switcher-easing, map.get(f.$motion-easing, 'exit'))
+
+[data-workspace-switcher].is-collapsed
+  gap: 0
+  overflow: visible
+  width: fit-content
+  padding-left: 0.3rem
+  padding-right: 0.3rem
+
+  &:not(.is-closing) .workspaceSwitcherButton:not(.is-active),
+  &:not(.is-closing) .workspaceBtn:not(.is-active)
+    display: none
+
+
+[data-workspace-switcher].is-touch-open
+  max-width: min(50vw, 72rem)
+  overflow: visible
+
+[data-workspace-switcher].is-expanded,
+[data-workspace-switcher].is-touch-open
+  --workspace-switcher-easing: #{map.get(f.$motion-easing, 'enter')}
+  // Deliberately narrow during overflow testing; restore after validation.
+  max-width: min(50vw, 72rem)
+  overflow: visible
+
+  .workspaceSwitcher__viewport
+    // Reserve paint space for active-button glow inside the scrollport.
+    padding: 0.75rem
+    margin: -0.75rem
+    width: calc(100% + 1.5rem)
+    max-width: none
+
+/* The shell animates its width; the viewport owns scrolling so the shell never
+ * clips or reflows the controls while it changes state. */
+[data-workspace-switcher] .workspaceSwitcher__viewport
+  flex: 0 1 100%
+  width: auto
+  max-width: 100%
+  min-width: 0
+  border-radius: inherit
+  overflow-x: auto
+  overflow-y: hidden
+  scrollbar-width: none
+  touch-action: pan-x
+
+[data-workspace-switcher].is-collapsed .workspaceSwitcher__viewport
+  flex: 0 0 auto
+  width: max-content
+  max-width: none
+  overflow: visible
+
+  &::-webkit-scrollbar
+    display: none
+    width: 0
+    height: 0
+
+[data-workspace-switcher].is-collapsed.is-closing .workspaceSwitcher__viewport
+  flex: 0 1 100%
+  width: 100%
+  max-width: 100%
+  overflow: hidden
+
+[data-workspace-switcher] .workspaceSwitcher__track
+  display: flex
+  flex: 0 0 auto
+  align-items: center
+  justify-content: center
+  gap: inherit
+  min-width: max-content
+  white-space: nowrap
+
+[data-workspace-switcher].is-expanded .workspaceSwitcher__track,
+[data-workspace-switcher].is-touch-open .workspaceSwitcher__track
+  justify-content: flex-start
+
+@media (prefers-reduced-motion: reduce)
+  [data-workspace-switcher].is-collapsed,
+  [data-workspace-switcher].is-expanded,
+  [data-workspace-switcher] .workspaceSwitcherButton
+    transition: none

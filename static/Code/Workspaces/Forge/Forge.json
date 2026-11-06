@@ -1,0 +1,235 @@
+{
+	"properties": [],
+	"current": 0,
+	"onboarding": {
+		"version": "2025.05",
+		"steps": [
+			{
+				"id": "forge_intro",
+				"title": "Welcome to Forge",
+				"body": "This workspace guides you from model selection to a finished AI Control card. Follow the steps to craft, preview, and save your creations.",
+				"targetSelector": "[data-workspace-switcher]",
+				"placement": "bottom",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "forge_model",
+				"title": "Pick a Model",
+				"body": "Choose the checkpoint that will render your image. Availability icons show whether a model is ready, downloadable, or updatable.",
+				"targetSelector": "#model-select",
+				"placement": "right",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "forge_prompt_write",
+				"title": "Describe Your Idea",
+				"body": "Enter the prompt that captures your subject, mood, and composition. This text drives the generation.",
+				"targetSelector": "#prompt-textarea-input",
+				"placement": "top",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "forge_prompt_auto",
+				"title": "Need Inspiration?",
+				"body": "Use Generate Prompt to have Cinter suggest a polished description. You can edit the result before generating.",
+				"targetSelector": "[data-action=\"generate-prompt\"]",
+				"placement": "right",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "forge_style",
+				"title": "Adjust Style",
+				"body": "Pick a preset and refine the keywords to nudge lighting, materials, and artistic treatment.",
+				"targetSelector": "#style-select",
+				"placement": "right",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "forge_prompt_settings",
+				"title": "Tweak Prompt Settings",
+				"body": "Control randomness with the seed, balance fidelity with Steps and Match, then lock in the values you prefer.",
+				"targetSelector": "#settings-form",
+				"placement": "right",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "forge_actions",
+				"title": "Generate the Image",
+				"body": "When the prompt and settings feel right, press Generate to render a new control card.",
+				"targetSelector": ".prompt-submit",
+				"placement": "right",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "forge_status",
+				"title": "Realtime Updates",
+				"body": "When the image is generating, you'll see progress and live updates here.",
+				"targetSelector": "[data-status]",
+				"placement": "top",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "forge_canvasview",
+				"title": "Canvas View",
+				"body": "Each generation refreshes this preview so you can see the generated artwork and adjust the prompt or settings if needed.",
+				"targetSelector": "#ForgeCardViewer",
+				"placement": "right",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "forge_title",
+				"title": "Give It a Title",
+				"body": "Name your creation or let Cinter suggest one for you. Titles travel with the card into your Collection.",
+				"targetSelector": "[data-action=\"generate-title\"]",
+				"placement": "right",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "forge_cardviewer",
+				"title": "Card Viewer",
+				"body": "Each generation refreshes this preview so you can inspect the control card before saving.",
+				"targetSelector": "#ForgeCardViewer",
+				"placement": "left",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "forge_gallery",
+				"title": "Card File",
+				"body": "Finished cards land here. Reopen, pin favorites, or jump to Collection to organize full sets.",
+				"targetSelector": "[data-cardfile]",
+				"placement": "left",
+				"templateStyle": "onboarding"
+			}
+		]
+	},
+	"tooltips": [
+		{
+			"id": "forge_workspace_toggle",
+			"title": "Switch Workspaces",
+			"body": "Use the workspace switcher to move between Collection, Cinter, Identifire, Lobby, and more.",
+			"targetSelector": "[data-workspace-switcher]",
+			"placement": "bottom",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "forge_source_strength_tooltip",
+			"title": "Source Strength",
+			"body": "Controls how strongly the source image influences the render. Lower values allow more variation; higher values preserve the source look.",
+			"targetSelector": "#source-strength-input",
+			"placement": "right",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "forge_model_tooltip",
+			"title": "Model Status",
+			"body": "Icons show whether a model is downloaded (✅), ready for updates (🔧) or needs to be fetched (⬇️).",
+			"targetSelector": "#model-select",
+			"placement": "right",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "forge_title_tooltip",
+			"title": "Card Title",
+			"body": "Set a clear title for this card. Titles help with search, organization, and reuse in Collection.",
+			"targetSelector": "#title-descriptor",
+			"placement": "right",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "forge_style_preset_tooltip",
+			"title": "Style Preset",
+			"body": "Choose a preset as a starting point, then refine results with Keywords.",
+			"targetSelector": "#style-select",
+			"placement": "right",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "forge_style_tooltip",
+			"title": "Style Keywords",
+			"body": "Use rich descriptors (lighting, medium, era) to nudge the render while keeping the core prompt intact.",
+			"targetSelector": "#style-descriptor",
+			"placement": "bottom",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "forge_seed_tooltip",
+			"title": "Seed Value",
+			"body": "Use a fixed seed to reproduce a look, or change it to explore new variations.",
+			"targetSelector": "#seed-input",
+			"placement": "right",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "forge_seed_lock",
+			"title": "Seed Lock",
+			"body": "Lock the seed to reproduce a result or unlock it for fresh randomness each run.",
+			"targetSelector": "#seed-randomize",
+			"placement": "top",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "forge_steps_tooltip",
+			"title": "Steps",
+			"body": "More steps can improve detail but take longer to generate.",
+			"targetSelector": "#steps-range",
+			"placement": "right",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "forge_match_tooltip",
+			"title": "Match",
+			"body": "Adjusts how tightly generation follows your prompt and settings.",
+			"targetSelector": "#match-range",
+			"placement": "right",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "forge_avoid_tooltip",
+			"title": "Things to Avoid",
+			"body": "Add negative terms to reduce unwanted artifacts or styles in output.",
+			"targetSelector": "#avoid-text-input",
+			"placement": "right",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "forge_prompt_text_tooltip",
+			"title": "Prompt Input",
+			"body": "Describe subject, composition, and mood here. This is the primary driver of generation.",
+			"targetSelector": "#prompt-textarea-input",
+			"placement": "top",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "forge_prompt_hint",
+			"title": "Prompt Hints",
+			"body": "Hover over the prompt label for syntax tips and supported modifiers.",
+			"targetSelector": "label[for=\"prompt-textarea-input\"]",
+			"placement": "top",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "forge_variation",
+			"title": "Variations",
+			"body": "Ask Cinter to generate alternative takes while keeping your key concepts.",
+			"targetSelector": "[data-tooltip=\"forge-variation\"]",
+			"placement": "left",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "forge_prompt_submit",
+			"title": "Generate Image",
+			"body": "Send the current prompt, style, and settings to Cinter to produce a new card.",
+			"targetSelector": ".prompt-submit",
+			"placement": "right",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "forge_template_tooltip",
+			"title": "Card Template",
+			"body": "Select the output card template used by the right-panel card preview and exports.",
+			"targetSelector": "#template-select",
+			"placement": "left",
+			"templateStyle": "tooltip"
+		}
+	]
+}

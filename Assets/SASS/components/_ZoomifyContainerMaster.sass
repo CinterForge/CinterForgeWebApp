@@ -1,0 +1,68 @@
+// Zoomify Container Master Styles
+// Applies to the main container for Zoomify viewer (2D image viewer, Mosaic viewer, etc.)	
+// Note: At the bottom ther eare sevral commented out lines that show the structure of the ZoomifyContainerMaster div and its children for reference.
+#ZoomifyContainerMaster
+  position: fixed
+  width: 100dvw
+  height: 100dvh
+  top: 0
+  right: 0
+  left: 0
+  bottom: 0
+  margin: 0
+  color: #999999
+  border: 0
+  padding: 0
+  border-style: solid
+  border-color: #696969
+
+// Note: Used for displayiung hotspots over the image
+#hotspotDisplay
+  display: inline-block
+  position: absolute
+  overflow: visible
+  width: 100dvw // auto // 1140px
+  height: 100dvh // auto // 1584px
+  left: 0px
+  top: 0px
+  right: 0px
+  bottom: 0px
+  border-style: none
+  border-width: 0px
+  border-color: rgb(105, 105, 105)
+  background: none
+  margin: 0px
+  padding: 0px
+  white-space: normal
+
+// div#ZoomifyContainerMaster
+// 	style="display: initial;"
+// 	div#ViewerDisplay
+// 		display: inline-block; position: relative; overflow: hidden; width: 100%; height: 100%; left: 0px; top: 0px; border-style: none; border-width: 0px; border-color: rgb(105, 105, 105); background: none; margin: 0px; padding: 0px; white-space: normal; cursor: pointer; -webkit-user-select: none;
+// 		canvas#oversizeDisplay0
+// 			style="display: inline-block; position: absolute; overflow: visible; left: 0px; top: 0px; border-style: none; border-width: 0px; border-color: rgb(105, 105, 105); background: none; margin: 0px; padding: 0px; white-space: normal; width: 0px; height: 0px;"
+// 		div#viewportContainer0
+// 			style="display: inline-block; position: absolute; overflow: visible; width: 1140px; height: 1584px; left: -170px; top: -592px; border-style: none; border-width: 0px; border-color: rgb(105, 105, 105); background: none; margin: 0px; padding: 0px; white-space: normal;"
+// 			canvas#viewportBackfillDisplay0
+// 				<canvas id="viewportBackfillDisplay0" width="1px" height="1px" style="display: inline-block; position: absolute; overflow: visible; left: 2182.12136px; top: -9681.837892px; border-style: none; border-width: 0px; border-color: rgb(105, 105, 105); background: none; margin: 0px; padding: 0px; white-space: normal;"></canvas>
+// 			canvas#viewportDisplay0
+// 				<canvas id="viewportDisplay0" width="1140" height="1584" style="display: inline-block; position: absolute; overflow: visible; left: 0px; top: 0px; border-style: none; border-width: 0px; border-color: rgb(105, 105, 105); background: none; margin: 0px; padding: 0px; white-space: normal; width: 1140px; height: 1584px;"></canvas>
+// 			canvas#trasitionCanvas (hidden)
+// 				<canvas id="transitionCanvas" width="1px" height="1px" style="display: none; position: absolute; overflow: visible; left: 0px; top: 0px; border-style: none; border-width: 0px; border-color: rgb(105, 105, 105); background: none; margin: 0px; padding: 0px; white-space: normal;"></canvas>
+// 			canvas#drawingDisplay
+// 				<canvas id="drawingDisplay" width="1140" height="1584" style="display: inline-block; position: absolute; overflow: visible; left: 0px; top: 0px; border-style: none; border-width: 0px; border-color: rgb(105, 105, 105); background: none; margin: 0px; padding: 0px; white-space: normal; width: 1140px; height: 1584px;"></canvas>
+// 			canvas#editingDisplay
+// 				<canvas id="editingDisplay" width="1140" height="1584" style="display: inline-block; position: absolute; overflow: visible; left: 0px; top: 0px; border-style: none; border-width: 0px; border-color: rgb(105, 105, 105); background: none; margin: 0px; padding: 0px; white-space: normal; width: 1140px; height: 1584px;"></canvas>
+// 			div#hotspotDisplay
+// 				style="display: inline-block; position: absolute; overflow: visible; width: 1140px; height: 1584px; left: 0px; top: 0px; border-style: none; border-width: 0px; border-color: rgb(105, 105, 105); background: none; margin: 0px; padding: 0px; white-space: normal;"
+// 				div#hotspotImmortal
+// 					display: inline-block; position: absolute; overflow: visible; width: 1px; height: 1px; left: 0px; top: 0px; border-style: none; border-width: 0px; border-color: rgb(105, 105, 105); background: none; margin: 0px; padding: 0px; white-space: normal;
+// 		div#navigatorDisplay0
+// 			style="display: inline-block; position: absolute; overflow: hidden; width: 160px; height: 120px; left: 972px; top: 10px; border-style: solid; border-width: 1px; border-color: rgb(105, 105, 105); background: none; margin: 0px; padding: 0px; white-space: normal; z-index: 2004;"
+// 			div#navigatorBackground
+// 			div#navigatorImageContainer
+// 				display: inline-block; position: absolute; overflow: hidden; width: 86px; height: 120px; left: 37px; top: 0px; border-style: none; border-width: 0px; border-color: rgb(105, 105, 105); background: none; margin: 0px; padding: 0px; white-space: normal; transform: rotate(0deg);
+// 				img#navigatorImage
+
+// 			div#navigatorRectangle
+// 				display: inline-block; position: absolute; overflow: hidden; width: 7.54386px; height: 3.787879px; left: 35.189474px; top: 103.318182px; border-style: solid; border-width: 1px; border-color: rgb(0, 0, 255); background: none; margin: 0px; padding: 0px; white-space: normal;

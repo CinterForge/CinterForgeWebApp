@@ -1,0 +1,11 @@
+name: Worlds
+icon: "􀊾"
+badge: 3
+children:
+  - name: Otoshop World
+    icon: "􀙭"
+    active: true
+  - name: Sky Realm
+    icon: "􀵢"
+  - name: Creative Sandbox
+    icon: "􀁔"

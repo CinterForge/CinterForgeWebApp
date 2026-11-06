@@ -1,0 +1,75 @@
+.lobby-viewport-container
+  position: relative
+  width: 100%
+  height: 100%
+  overflow: hidden
+  display: flex
+  flex-direction: column
+
+.lobby-canvas
+  flex-grow: 1
+  position: relative
+  background-color: var(--color-bg-dark)
+  background-image: radial-gradient(circle, var(--color-bg-surface) 1px, transparent 1px)
+  background-size: 30px 30px
+  transition: all 0.3s ease
+  display: flex
+  flex-direction: column
+  padding: 20px
+
+.lobby-zone
+  position: relative
+  border: 1px dashed rgba(255, 255, 255, 0.1)
+  border-radius: 8px
+  margin-bottom: 10px
+  min-height: 100px
+  transition: background-color 0.2s
+
+.lobby-zone:hover
+  background-color: rgba(255, 255, 255, 0.05)
+
+.zone-deck
+  width: 120px
+  height: 160px
+  border-style: solid
+
+.zone-hand
+  width: 100%
+  height: 180px
+  display: flex
+  flex-direction: row
+  gap: -40px
+.zone-play
+  flex-grow: 1
+  border: none
+
+.lobby-hud
+  position: absolute
+  top: 10px
+  right: 10px
+  pointer-events: none
+  z-index: 100
+
+
+.lobby-viewport-container
+
+  a img
+    position: absolute
+    top: 0
+    right: 0
+    border: 0
+
+  img.preload
+    display: none
+
+  #card-table
+    background-color: transparent
+    height: 400px
+    width: 600px
+    border: transparent
+    border-radius: 8px
+    -webkit-border-radius: 8px
+    -moz-border-radius: 8px
+    -ms-border-radius: 8px
+    -o-border-radius: 8px
+    box-shadow: #111 1px 1px 2px

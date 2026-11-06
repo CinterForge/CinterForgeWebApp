@@ -1,0 +1,326 @@
+@use 'sass:map'
+@use './variables' as vars
+@use './tokens/foundations' as f
+
+:root
+  --app-frame-offset-fallback: #{map.get(f.$app-layout, 'frame-offset')}
+  --app-client-bottom-trim: #{map.get(f.$app-layout, 'client-bottom-trim')}
+  --app-top-offset: var(--app-frame-offset-fallback)
+  // bottom inset: prefer the UA safe-area inset, but fall back to a
+  // platform-aware Steam/native offset to avoid clipping inside CEF/Steam
+  --app-bottom-offset: max(env(safe-area-inset-bottom, 0px), #{f.$steam-bottom-offset})
+  --app-titlebar-height: var(--app-top-offset)
+  --app-status-height: #{map.get(f.$app-layout, 'status-height')}
+  --app-viewport-height: 100vh
+  // Use the "small viewport" unit when available to better account for UI chrome/overlays.
+  // Fallback to 100vh for older CEF/Steam builds without svh support.
+  --app-client-height: calc(var(--app-viewport-height) - var(--app-top-offset) - var(--app-bottom-offset) - var(--app-client-bottom-trim))
+  --app-workspace-height: calc(var(--app-client-height) - var(--app-status-height))
+  --app-workspace-bottom-clearance: calc(var(--app-status-height) + var(--app-bottom-offset))
+  
+  font-family: 'Inter', sans-serif
+
+@supports (font-variation-settings: normal)
+  :root
+    font-family: 'InterVariable', sans-serif
+    font-optical-sizing: auto
+
+@supports (height: 100svh)
+  :root
+    --app-viewport-height: 100svh
+
+*, *:before, *:after
+  box-sizing: border-box
+
+@media (display-mode: window-controls-overlay)
+  :root
+    --app-titlebar-height: env(titlebar-area-height, var(--app-frame-offset-fallback))
+    --app-top-offset: max(var(--app-frame-offset-fallback), env(safe-area-inset-top, 0px), env(titlebar-area-height, 0px))
+
+html
+  overflow: clip
+  height: 100%
+  min-height: 100%
+  width: 100%
+  margin: 0
+  padding: 0
+  position: relative
+  top: 0
+  left: 0
+  right: 0
+  bottom: 0
+  // background-color: azure
+  z-index: 0
+
+body
+  background-color: #24262e
+  color: #eee
+  // background-image: url("../Assets/Images/StartupSplash.png")
+  background-repeat: no-repeat
+  background-position: center center
+  background-attachment: fixed
+  background-size: cover
+  margin: 0
+  padding: 0
+  // Ensure body can grow to the computed client height while allowing
+  // the viewport itself to remain responsive in legacy CEF/Steam builds.
+  min-height: var(--app-client-height)
+  width: 100%
+  position: relative
+  top: 0
+  left: 0
+  right: 0
+  bottom: 0
+  overflow: clip
+  z-index: 1
+  text-align: left
+  // Legacy decorative fallbacks were removed; use the active Inter token stack.
+  font-family: vars.$cf-font-sans-primary
+  font-size: 16px
+  font-weight: bold
+  -webkit-font-smoothing: antialiased
+  -moz-osx-font-smoothing: grayscale
+
+#workspace[data-workspace-container]
+  position: absolute
+  top: 0
+  right: 0
+  // leave clearance for the status bar + safe-area inset
+  bottom: var(--app-workspace-bottom-clearance)
+  left: 0
+  width: 100%
+  min-height: 0
+  overflow: clip
+
+  &:focus,
+  &:focus-visible
+    outline: none
+
+  #WorkspaceUI
+    position: absolute
+    inset: 0
+    width: 100%
+    min-height: 0
+
+  .app-shell
+    bottom: 0
+
+  .app-shell-no-status
+    bottom: var(--app-bottom-offset)
+
+kbd 
+  background-color: #eee
+  border-radius: 3px
+  border: 1px solid #b4b4b4
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .2), 0 2px 0 0 rgba(255, 255, 255, .7) inset
+  color: #333
+  display: inline-block
+  font-size: .85em
+  font-weight: 700
+  line-height: 1
+  padding: 2px 4px
+  white-space: nowrap
+  vertical-align: middle  
+
+#renderCanvas
+  width: 100%
+  // ensure the render canvas stops above the status bar
+  position: absolute
+  top: 0
+  left: 0
+  bottom: var(--app-workspace-bottom-clearance)
+  right: 0
+  min-height: 0
+  overflow: clip
+  background-color: transparent
+  touch-action: none
+  z-index: 10
+
+
+// #FileTree
+//   display: none
+
+
+// 
+// Note: Move #status to /sass/components/_status.sass
+// #status
+//
+
+
+#MouseBlocker
+  display: none
+  overflow: clip
+
+
+// Note: Already defined in _ZoomifyContainerMaster.sass
+// Used for displayiung hotspots over the image 
+// #hotspotDisplay
+//   display: inline-block
+//   position: absolute
+//   overflow: visible
+//   width: 1140px
+//   height: 1584px
+//   left: 0px
+//   top: 0px
+//   border-style: none
+//   border-width: 0px
+//   border-color: rgb(105, 105, 105)
+//   background: none
+//   margin: 0px
+//   padding: 0px
+//   white-space: normal
+
+// $dropdown-arrow: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 6" fill="none" stroke="black" stroke-width="2"><g class="icon-arrow"><polyline points="1,1 5,5 9,1"/></g></svg>'
+
+
+// -------- Tooltip Config --------
+$tt-bg: #333
+$tt-fg: #fff
+$tt-radius: 4px
+$tt-pad-y: 4px
+$tt-pad-x: 8px
+$tt-fs: 0.875rem
+$tt-duration: 0.5s
+$tt-delay-in: 0.5s
+$tt-delay-out: 0s
+$tt-z: 9999
+$tt-offset: 8px
+
+// Usage (HTML):
+// <button data-tooltip="Save">Save</button>
+// <button data-tooltip="Delete" data-tooltip-pos="right">Delete</button>
+
+[data-tooltip]
+  position: relative
+  cursor: help
+  // keyboard users
+  &:focus-visible
+    outline: 2px solid rgba(0,0,0,.25)
+    outline-offset: 2px
+
+  // base hidden state
+  &::after,
+  &::before
+    position: absolute
+    opacity: 0
+    visibility: hidden
+    pointer-events: none
+    transition: opacity $tt-duration ease, visibility 0s linear $tt-duration
+    z-index: $tt-z
+
+  // bubble
+  &::after
+    content: attr(data-tooltip)
+    background: $tt-bg
+    color: $tt-fg
+    font-size: $tt-fs
+    padding: $tt-pad-y $tt-pad-x
+    border-radius: $tt-radius
+    white-space: nowrap
+    // default placement: bottom-center
+    top: calc(100% + $tt-offset)
+    left: 50%
+    transform: translateX(-50%)
+
+  // arrow
+  &::before
+    content: ""
+    width: 0
+    height: 0
+    border-left: 6px solid transparent
+    border-right: 6px solid transparent
+    border-top: 6px solid $tt-bg
+    top: calc(100% + 2px)
+    left: 50%
+    transform: translate(-50%, -100%)
+
+  // show on hover/focus-within
+  &:hover::after,
+  &:hover::before,
+  &:focus-visible::after,
+  &:focus-visible::before
+    opacity: 1
+    visibility: visible
+    transition-delay: 0s // don’t delay visibility switch
+
+  // control timing: delay on show, delay on hide
+  // hidden: set delay before showing
+  &::after,
+  &::before
+    transition-delay: $tt-delay-in
+
+  // shown: remove show-delay, optionally delay hide
+  &:hover::after,
+  &:hover::before,
+  &:focus-visible::after,
+  &:focus-visible::before
+    transition-delay: $tt-delay-out
+
+// -------- Directional Variants --------
+// top
+[data-tooltip][data-tooltip-pos="top"]
+  &::after
+    top: auto
+    bottom: calc(100% + $tt-offset)
+    left: 50%
+    transform: translateX(-50%)
+  &::before
+    top: auto
+    bottom: calc(100% + 2px)
+    left: 50%
+    transform: translate(-50%, 100%)
+    border-top: none
+    border-bottom: 6px solid $tt-bg
+
+// right
+[data-tooltip][data-tooltip-pos="right"]
+  &::after
+    top: 50%
+    left: calc(100% + $tt-offset)
+    transform: translateY(-50%)
+  &::before
+    top: 50%
+    left: calc(100% + 2px)
+    transform: translate(-100%, -50%)
+    border-top: 6px solid transparent
+    border-bottom: 6px solid transparent
+    border-left: 6px solid $tt-bg
+    border-right: none
+
+// left
+[data-tooltip][data-tooltip-pos="left"]
+  &::after
+    top: 50%
+    right: calc(100% + $tt-offset)
+    left: auto
+    transform: translateY(-50%)
+  &::before
+    top: 50%
+    right: calc(100% + 2px)
+    left: auto
+    transform: translate(100%, -50%)
+    border-top: 6px solid transparent
+    border-bottom: 6px solid transparent
+    border-right: 6px solid $tt-bg
+    border-left: none
+
+// -------- Accessibility / Env Tweaks --------
+// Respect reduced motion: no fades, no delays
+@media (prefers-reduced-motion: reduce)
+  [data-tooltip]::after,
+  [data-tooltip]::before,
+  [data-tooltip]:hover::after,
+  [data-tooltip]:hover::before,
+  [data-tooltip]:focus-visible::after,
+  [data-tooltip]:focus-visible::before
+    transition: none
+    transition-delay: 0s
+
+// Disable on coarse pointers (optional; avoids sticky hover on touch)
+@media (hover: none)
+  [data-tooltip]::after,
+  [data-tooltip]::before
+    display: none
+
+.pEvents
+  pointer-events: all

@@ -1,0 +1,68 @@
+{{- /* Detect if dot is a map (dict) */ -}}
+{{- $isMap := hasPrefix (printf "%T" .) "map[" -}}
+{{- $ctx := . -}}
+{{- $name := "dropUploader" -}}
+{{- $listView := false -}}
+{{- $single := false -}}
+{{- $collectionPicker := false -}}
+{{- if $isMap -}}
+{{- with index . "context" -}} {{ $ctx = . }} {{- end -}}
+{{- with index . "name" -}} {{ $name = . | default $name }} {{- end -}}
+{{- with index . "listView" -}} {{ $listView = . }} {{- end -}}
+{{- with index . "single" -}} {{ $single = . }} {{- end -}}
+{{- with index . "collectionPicker" -}} {{ $collectionPicker = . }} {{- end -}}
+{{- end -}}
+{{- $id := ($name | anchorize) -}}
+
+<div class="dropUploader" data-dropUploader data-dropUploader-name="{{ $name }}"
+  data-dropUploader-single="{{ if $single }}true{{ else }}false{{ end }}" id="{{ $id }}">
+  <div class="dragArea" data-dropUploader-dragArea>
+    <h3>Drag & Drop File Here</h3>
+    <h4>Or Select File:</h4>
+    <div class="input-wrapper">
+      <label class="file-upload-label">
+        {{ partial "sprite.html" (dict "name" "photo" "title" "Select image files") }}
+        <span>Select image(s)</span>
+        <input type="file" data-dropUploader-fileInput name="imageFile" accept="image/*" {{ if not $single }}multiple{{
+          end }} class="file-upload-input" />
+      </label>
+      {{ if $collectionPicker }}
+      <div class="collection-picker-label">
+        <button type="button" class="collection-picker-button" data-source-card-picker-open aria-controls="ForgeSourceCardPicker" aria-haspopup="dialog" aria-expanded="false">
+          {{ partial "sprite.html" (dict "name" "triptychFramed" "title" "Choose cards from Collection") }}
+          <span>Choose from Collection</span>
+        </button>
+      </div>
+      {{ end }}
+    </div>
+
+  </div>
+  <div class="results">
+    {{ if $listView }}
+    <div class="results-header">
+      <div class="results-header__processed">No. Images: <span class="results-header__processed-value"
+          data-dropUploader-count>0</span></div>
+      <div class="results-header__appraisal">Est.: <span class="results-header__appraisal-value"
+          data-dropUploader-total>$0.00</span></div>
+    </div>
+    <div class="results-item-wrapper list-view" data-dropUploader-resultList>
+      <div class="list-wrapper" data-dropUploader-resultTemplate>
+        <div class="resultImageWrapper" data-dropUploader-resultImages></div>
+        <div class="resultDetails">
+          <div class="resultsImageName" data-dropUploader-resultName></div>
+          <div class="resultsImageMeta">
+            <div class="resultsImageAppraisalValue" data-dropUploader-resultValue></div>
+            <button class="icon-btn" aria-label="Load Image in canvas" data-dropUploader-loadImageBtn>
+              {{ partial "sprite.html" (dict "name" "chevronRight" "title" "Load image in canvas") }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    {{ else }}
+    <div class="resultImageWrapper" data-dropUploader-resultImages>
+      <!-- Results will be displayed here -->
+    </div>
+    {{ end }}
+  </div>
+</div>

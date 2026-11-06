@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "buckets": [
+    {
+      "key": "core",
+      "name": "Core",
+      "plugins": [
+        {
+          "id": "Chat",
+          "name": "Example Chat",
+          "description": "Text chat (optional image input).",
+          "version": "0.1",
+          "json": "chat.json",
+          "python": "chat.py",
+          "default": true,
+          "available": true,
+          "updatable": false
+        },
+        {
+          "id": "ImageGen",
+          "name": "Image Generation",
+          "description": "Image Generation",
+          "version": "0.1",
+          "json": "imagegen.json",
+          "python": "imagegen.py",
+          "default": false,
+          "available": true,
+          "updatable": false
+        },
+        {
+          "id": "CinterTraining",
+          "name": "Cinter Training",
+          "description": "Cinter Training",
+          "version": "0.1",
+          "json": "cintertraining.json",
+          "python": "cintertraing.py",
+          "default": false,
+          "available": true,
+          "updatable": false
+        },
+        {
+          "id": "Discord",
+          "name": "Discord",
+          "description": "Discord",
+          "version": "0.1",
+          "json": "discord.json",
+          "python": "discord.py",
+          "default": false,
+          "available": true,
+          "updatable": false
+        },
+        {
+          "id": "WebServer",
+          "name": "Web Server",
+          "description": "Web Server",
+          "version": "0.1",
+          "json": "webserver.json",
+          "python": "webserver.py",
+          "default": false,
+          "available": true,
+          "updatable": false
+        }
+      ]
+    }
+  ]
+}

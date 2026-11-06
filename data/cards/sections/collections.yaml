@@ -1,0 +1,23 @@
+group: Collections
+nodes:
+  - name: Favorites
+    icon: "★"
+  # Sports Cards is intentionally hidden for now. Keep the stub here so it can
+  # be restored when that collection work resumes.
+  # - name: Sports Cards
+  #   icon: "􀤖"
+  - name: Card Games
+    icon: "􀥍"
+  - name: Albums
+    icon: "􀈷"
+    children:
+      - name: Quarterbacks
+        icon: "􀪍"
+      - name: Broncos' Best
+        icon: "􀪍"
+  - name: Decks
+    icon: "􀝖"
+  - name: Favorites
+    icon: "★"
+  - name: Wishlists
+    icon: "􀎞"

@@ -1,0 +1,202 @@
+{{- $page := .Page -}}
+{{- $collection := .Collection -}}
+{{- $finderCardfileID := .FinderCardfileID -}}
+{{- $presentation := or $page.Params.collectionSidebarPresentation "hybrid" -}}
+
+{{/*
+  sidebar.html — Sidebar shell (Phase 3: delegates to canonical panel list).
+
+  The presentation selector still exists for CSS variant hooks, but the actual
+  rendering is now handled by collection_panel_list.html which consolidates
+  hybrid/panel/classic into one renderer with variant parameter.
+*/}}
+
+	<!-- ---------------- -->
+	<!-- Sidebar          -->
+	<!-- ---------------- -->
+	<aside class="sidebar collection-sidebar-shell" aria-label="Categories" data-animation="slideInLeft"
+		data-anim-delay="500" data-sidebar-presentation="{{ $presentation }}">
+			<header class="sidebar__header">
+				<h1 class="app-title"></h1><h2 data-context-label></h2>
+					<div class="collection-sidebar__new-actions">
+						<button 
+							type="button" 
+							class="sprite-button pill pill--icon global-new-card-action-button"
+							aria-label="Steam Overlay"
+							title="Steam Overlay"
+							data-collection-steam-overlay-menu-trigger
+						>
+							{{ partial "sprite.html" (dict "name" "steam" "title" "Steam Overlay" "width" "32" "height" "32") }}
+						</button>
+
+						{{ partial "components/popover_dropdown/popover_dropdown.html" (dict
+							"id" "collection-footer-new-menu"
+							"name" "collection-footer-new-menu"
+							"variant" "menu"
+							"density" "compact"
+							"leadingMode" "collapse"
+							"popoverSide" "top"
+							"popoverAlign" "center"
+							"trigger" (dict
+								"variant" "text"
+								"class" "pill pill--primary collection-sidebar__footer-new-trigger"
+								"ariaLabel" "Create a new Card"
+								"title" "+Card"
+								"label" (dict "primary" "+ New Card")
+							)
+							"header" (dict
+								"title" "New Card"
+								"info" "Choose a card type to create"
+							)
+							"groups" (slice
+								(dict
+									"name" "core-cards"
+									"items" (slice
+										(dict
+											"title" "Experience Card"
+											"layout" "entity"
+											"leading" (dict "type" "icon" "name" "missingCards" "title" "Experience Card")
+											"info" "Create an Experience card (EXPC)"
+											"data-action" "new-tcg-card"
+											"data-filter" "EXPC"
+											
+										)
+										(dict
+											"title" "Control Card"
+											"layout" "entity"
+											"leading" (dict "type" "icon" "name" "sparks" "title" "Control Card")
+											"info" "Build an AI Control Card (CRTL)"
+											"data-action" "new-control-card"
+											"data-filter" "CRTL"
+											
+										)
+									)
+								)
+								(dict
+									"name" "craftmaster"
+									"items" (slice
+										(dict
+											"title" "CraftMaster Skin Card"
+											"layout" "entity"
+											"leading" (dict "type" "icon" "name" "figure" "title" "CraftMaster Skin Card")
+											"info" "Create a CraftMaster skin card (SKIN)"
+											"data-action" "new-craftmaster-skin-card"
+											"data-filter" "SKIN"
+											
+										)
+										(dict
+											"title" "CraftMaster World Card"
+											"layout" "entity"
+											"leading" (dict "type" "icon" "name" "globe" "title" "CraftMaster World Card")
+											"info" "Create a CraftMaster world/map card (CRFT)"
+											"data-action" "new-craftmaster-world-card"
+											"data-filter" "CRFT"
+											
+										)
+									)
+								)
+								(dict
+									"name" "source-cards"
+									"items" (slice
+										(dict
+											"title" "Source Image"
+											"layout" "entity"
+											"leading" (dict "type" "icon" "name" "photo" "title" "Source Image")
+											"info" "Create a Source Image card (SRCI)"
+											"data-action" "new-source-image-card"
+											"data-filter" "SRCI"
+											
+										)
+										(dict
+											"title" "Source 3D"
+											"layout" "entity"
+											"leading" (dict "type" "icon" "name" "graph3D" "title" "Source 3D")
+											"info" "Create a Source 3D card (SRC3)"
+											"data-action" "new-source-3d-card"
+											"data-filter" "SRC3"
+											
+										)
+										(dict
+											"title" "Source Audio"
+											"layout" "entity"
+											"leading" (dict "type" "icon" "name" "waveform" "title" "Source Audio")
+											"info" "Create a Source Audio card (SRCA)"
+											"data-action" "new-source-audio-card"
+											"data-filter" "SRCA"
+											
+										)
+										(dict
+											"title" "Source Text"
+											"layout" "entity"
+											"leading" (dict "type" "icon" "name" "textWordSpacing" "title" "Source Text")
+											"info" "Create a Source Text card (SRCT)"
+											"data-action" "new-source-text-card"
+											"data-filter" "SRCT"
+											
+										)
+										(dict
+											"title" "Source Video"
+											"layout" "entity"
+											"leading" (dict "type" "icon" "name" "videoFill" "title" "Source Video")
+											"info" "Create a Source Video card (SRCV)"
+											"data-action" "new-source-video-card"
+											"data-filter" "SRCV"
+											
+										)
+										(dict
+											"title" "Source File"
+											"layout" "entity"
+											"leading" (dict "type" "icon" "name" "documentFill" "title" "Source File")
+											"info" "Create a Source File card (SRCF)"
+											"data-action" "new-source-file-card"
+											"data-filter" "SRCF"
+											
+										)
+									)
+								)
+								(dict
+									"name" "registry-cards"
+									"items" (slice
+										(dict
+											"title" "Magic"
+											"layout" "entity"
+											"leading" (dict "type" "icon" "name" "magicWand01" "title" "Magic")
+											"info" "Registry card: Magic (SCRY)"
+											"data-action" "new-magic-card"
+											"data-filter" "SCRY"
+											
+										)
+										(dict
+											"title" "Pokemon"
+											"layout" "entity"
+											"leading" (dict "type" "icon" "name" "boltFill" "title" "Pokemon")
+											"info" "Registry card: Pokemon (PTCG)"
+											"data-action" "new-pokemon-card"
+											"data-filter" "PTCG"
+											
+										)
+										(dict
+											"title" "Yu-Gi-Oh"
+											"layout" "entity"
+											"leading" (dict "type" "icon" "name" "pyramidFill" "title" "Yu-Gi-Oh")
+											"info" "Registry card: Yu-Gi-Oh (YGDB)"
+											"data-action" "new-yugioh-card"
+											"data-filter" "YGDB"
+											
+										)
+									)
+								)
+							)
+						) }}
+				</div>
+			</header>
+				{{ partial "workspace/collection/sidebar/collection_panel_list.html" (dict
+					"collection" $collection
+					"finderCardfileID" $finderCardfileID
+					"variant" $presentation
+				) }}
+
+			<footer class="sidebar__footer">
+
+			</footer>
+	</aside>

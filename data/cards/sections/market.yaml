@@ -1,0 +1,8 @@
+group: Source Cards
+nodes:
+  - name: Images
+    icon: "􀉩"
+  - name: 3D
+    icon: "􀈟"
+  - name: Files
+    icon: "􀍪"

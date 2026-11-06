@@ -1,0 +1,124 @@
+<div id="WorkspaceUI" class="app-shell app-shell-compact">
+  <div class="template-workspace">
+      <div id="template-wrapper" class="ws-template ws--no-footer __ws--no-toolbar" data-ui="mac" data-template>
+
+      <header class="ws-template__toolbar" role="toolbar"></header>
+
+      <aside id="left-drawer" class="ws-template__left left-drawer" data-drawer="left" data-drawer-id="left-drawer" data-animation="slideInLeft" data-anim-when="once"
+        data-anim-duration="750" data-anim-delay="250">
+        <div class="panel-label">Card File</div>
+
+        <details id="template-panel-cardfile" data-component="panel" data-workspace="template" data-panel name="template-panel-cardfile" open>
+          <summary data-panel-summary title="Card File: browse and select control cards">Card Browser</summary>
+          <div data-panel-content data-panel-module class="template-cardfile-shell">
+            <div class="template-cardfile-toolbar">
+              <div data-template-folder-picker>
+                {{ partial "components/popover_dropdown/popover_dropdown.html" (dict
+                  "id" "template-folder-picker"
+                  "name" "template-folder-picker"
+                  "label" "Folders"
+                  "variant" "select"
+                  "density" "compact"
+                  "trigger" (dict
+                    "label" (dict "primary" "Folders" "meta" "Loading folders...")
+                    "chevron" true
+                  )
+                  "groups" (slice
+                    (dict
+                      "name" "Folders"
+                      "label" "Folders"
+                      "items" (slice
+                        (dict
+                          "title" "Loading folders..."
+                          "value" "__loading"
+                          "selected" true
+                          "disabled" true
+                        )
+                      )
+                    )
+                  )
+                ) }}
+              </div>
+            </div>
+            {{ partial "components/cardfilefinder.html" (dict "id" "template-cardfile" "scope" "cards") }}
+          </div>
+        </details>
+
+        <div class="panel-label">Notes</div>
+
+        <details id="template-panel-notes" data-component="panel" data-workspace="template" data-panel name="template-panel-notes" open>
+          <summary data-panel-summary title="Template notes: testbed usage and scope">What This Is</summary>
+          <div data-panel-content data-panel-controls>
+            <div class="template-card template-card--subtle">
+              <div class="template-card__title">Card Lifecycle Testbed</div>
+              <p>Template now includes Collection-style card selection/loading and a dynamic properties panel for lifecycle testing.</p>
+              <p>Select a card in the left drawer and inspect exposed assets + properties in the right drawer.</p>
+            </div>
+          </div>
+        </details>
+      </aside>
+
+      <main class="ws-template__canvas" data-layout-no-prompt data-animation="zoomIn" data-anim-when="once"
+        data-anim-duration="1000" data-anim-delay="0">
+        <div class="canvas-toolbar" data-template-toolbar>
+          <div class="toolbar-left">
+            <button data-toolbar-button class="sprite-button" data-toggle="left" aria-controls="left-drawer" data-controls-drawer="left-drawer"
+              aria-expanded="true" onclick="">
+              {{ partial "sprite.html" (dict "name" "sidebarSquaresLeft" "title" "Show/Hide left panel") }}
+            </button>
+          </div>
+          <div class="toolbar-center">
+            <button data-toolbar-button class="sprite-button" type="button" data-template-open-collection-browser data-collection-browser-open
+              aria-controls="CollectionBrowser" aria-haspopup="dialog" aria-expanded="false">
+              {{ partial "sprite.html" (dict "name" "triptychFramed" "title" "Open Collection Browser component") }}
+            </button>
+          </div>
+          <div class="toolbar-right">
+            <button data-toolbar-button class="sprite-button" data-toggle="right" aria-controls="right-drawer" data-controls-drawer="right-drawer"
+              aria-expanded="true" onclick="">
+              {{ partial "sprite.html" (dict "name" "sidebarSquaresRight" "title" "Show/Hide right panel") }}
+            </button>
+          </div>
+        </div>
+
+        <div class="canvas-view" data-template-view>
+          {{ partial "elements/TemplateCardViewer.html" . }}
+        </div>
+      </main>
+
+      <aside id="right-drawer" class="ws-template__right right-drawer" data-drawer="right" data-drawer-id="right-drawer" data-animation="slideInRight" data-anim-when="once"
+        data-anim-duration="750" data-anim-delay="250">
+        <div class="drawer-right__top">
+          <div class="panel-label">Card Assets</div>
+          <details id="template-panel-assets" data-component="panel" data-workspace="template" data-panel name="template-panel-assets" open>
+            <summary data-panel-summary title="Card assets: payload blocks and exposed blobs">Exposed Assets</summary>
+            <div data-panel-content data-panel-controls>
+              <div id="template-card-artwork-preview" class="template-card-artwork-preview">
+                <img alt="Card artwork preview" data-template-card-artwork-preview />
+              </div>
+              <ul class="template-asset-list" data-template-card-assets-list>
+                <li class="template-asset-list__empty">No card selected.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+        <div class="drawer-right__bottom">
+          <div class="panel-label">Properties</div>
+          <details id="template-panel-properties" data-component="panel" data-workspace="template" data-panel name="template-panel-properties" open>
+            <summary data-panel-summary title="Card properties: dynamic controls from template schema">Card Properties</summary>
+            <div data-panel-content data-panel-controls>
+              <div id="template-under-viewer">
+                <div data-collection-controls></div>
+              </div>
+            </div>
+          </details>
+        </div>
+      </aside>
+
+      <section id="bottom-drawer" class="ws__bottom bottom-drawer" data-drawer="bottom" data-drawer-id="bottom-drawer" aria-hidden="true"></section>
+
+    </div>
+  </div>
+</div>
+
+{{ partial "components/cardpopover.html" (dict "templateId" "template-cardpopover-template") }}

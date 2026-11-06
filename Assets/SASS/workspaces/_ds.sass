@@ -1,0 +1,885 @@
+@use '../core/mixins'
+@use './base' as ws-base
+@use './tokens' as ws
+
+$ws-ds-panel-width: ws.$layout-panel-width
+$ws-ds-tools-h: 64px
+$ws-ds-gap: ws.$layout-gap
+$ws-ds-panel-divider: 1px solid hsl(0 0% 100% / 0.08)
+
+@mixin ws-ds-panel($border: null, $padding: $ws-ds-gap, $overflow: auto)
+  @include mixins.glass('panel')
+  pointer-events: auto
+  padding: $padding
+  min-width: 0
+  min-height: 0
+  overflow: $overflow
+  background: hsla(220, 8%, 8%, .162)
+
+  @if $border == left
+    border-left: $ws-ds-panel-divider
+  @else if $border == right
+    border-right: $ws-ds-panel-divider
+
+.ds-workspace
+  height: 100%
+
+.ds-workspace #ds-wrapper
+  @include ws-base.ws-workspace-wrapper-shell('forge-ribbon')
+
+.ws-ds
+  @include ws-base.ws-shell-grid($ws-ds-gap, $ws-ds-panel-width, $ws-ds-panel-width, $ws-ds-tools-h, ws.$layout-bottom-height)
+
+@include ws-base.ws-hide-modifiers('.ws-ds', '.ws-ds__left', '.ws-ds__right', $ws-ds-panel-width, $ws-ds-panel-width)
+
+.ws-ds
+  &__toolbar
+    @include ws-base.ws-toolbar-shell($ws-ds-gap, ws.$space-md, $ws-ds-tools-h, 64px, $ws-ds-panel-divider, hsla(220, 10%, 12%, .162))
+    @include ws-base.ws-toolbar-button-shell(ws.$radius-md)
+
+  &__left
+    @include ws-ds-panel($border: right, $padding: 0, $overflow: clip)
+    @include ws-base.ws-region-slot(left, 160)
+    @include ws-base.ws-left-drawer-column-shell(ws.$space-sm, $ws-ds-panel-divider)
+
+  &__canvas
+    @include ws-ds-panel($padding: $ws-ds-gap, $overflow: visible)
+    @include ws-base.ws-region-slot(canvas)
+    min-width: 0
+    min-height: 0
+    display: grid
+    height: 100%
+    width: 100%
+    gap: $ws-ds-gap
+    grid-template-columns: 1fr
+    grid-template-rows: $ws-ds-tools-h 1fr
+    grid-template-areas: "canvas-toolbar" "canvas-view"
+    z-index: 140
+
+  .canvas-toolbar,
+  [data-ds-toolbar]
+    @include ws-base.ws-region-slot(canvas-toolbar, 190)
+    @include ws-base.ws-canvas-toolbar-shell($ws-ds-gap)
+    @include ws-base.ws-canvas-toolbar-track-shell($ws-ds-gap)
+    @include ws-base.ws-toolbar-toggle-states()
+
+  .canvas-view,
+  [data-ds-view]
+    @include ws-base.ws-region-slot(canvas-view)
+    height: 100%
+    width: 100%
+    overflow: auto
+
+  &__right
+    @include ws-ds-panel($border: left, $padding: 0)
+    @include ws-base.ws-region-slot(right, 160)
+    display: flex
+    flex-direction: column
+    min-height: 0
+
+    .drawer-right__header
+      flex: 0 0 auto
+      padding: ws.$space-sm ws.$space-sm 0
+
+    .drawer-right__body
+      flex: 1 1 auto
+      min-height: 0
+      overflow-y: auto
+      padding: ws.$space-sm
+      @include mixins.hide-scrollbars
+
+.ds-catalog
+  width: min(72rem, 100%)
+  margin: 0 auto
+  padding: ws.$space-lg
+
+  &__header
+    max-width: 52rem
+    margin-bottom: ws.$space-lg
+
+    h1
+      margin: 0 0 ws.$space-sm
+
+    p
+      margin: 0
+      color: rgba(255,255,255,.74)
+
+.ds-catalog-panel
+  &__header
+    max-width: 54rem
+    margin-bottom: ws.$space-lg
+
+    h2
+      margin: 0 0 ws.$space-sm
+
+    p:not(.ds-eyebrow)
+      margin: 0
+      color: rgba(255,255,255,.74)
+
+  &__examples
+    display: grid
+    gap: ws.$space-lg
+
+.ds-example-grid
+  display: grid
+  container-type: inline-size
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr))
+  gap: ws.$space-md
+
+@layer workspaces
+  .ds-architecture-flow
+    display: grid
+    grid-template-columns: repeat(5, minmax(0, 1fr))
+    gap: .35rem
+
+    span
+      padding: .45rem .3rem
+      border: 1px solid hsl(0 0% 100% / .1)
+      border-radius: ws.$radius-md
+      color: rgba(255,255,255,.72)
+      font-size: .7rem
+      text-align: center
+
+.ds-token-swatch-grid
+  display: grid
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr))
+  gap: .4rem
+
+  span
+    display: grid
+    gap: .2rem
+    padding: .45rem
+    border: 1px solid hsl(0 0% 100% / .08)
+    border-radius: ws.$radius-md
+    background: color-mix(in srgb, var(--ds-semantic-surface-panel) 72%, transparent)
+
+  b
+    color: rgba(255,255,255,.82)
+    font-size: .7rem
+
+  code
+    color: rgba(255,255,255,.55)
+    font-size: .65rem
+
+.ds-state-matrix
+  display: grid
+  gap: .2rem
+  font-size: .7rem
+
+  &__row
+    display: grid
+    grid-template-columns: 1.2fr repeat(3, 1fr)
+    gap: .25rem
+
+    > span
+      padding: .35rem .3rem
+      border-bottom: 1px solid hsl(0 0% 100% / .06)
+      color: rgba(255,255,255,.62)
+      text-align: center
+
+      &:first-child
+        color: rgba(255,255,255,.82)
+        text-align: left
+
+    &--head > span
+      color: rgba(255,255,255,.9)
+      font-weight: 700
+
+.ds-example-note
+  color: rgba(255,255,255,.52) !important
+  font-size: .72rem
+
+.ds-rights-list
+  display: grid
+  gap: .45rem
+
+.ds-rights-row
+  display: grid
+  grid-template-columns: minmax(8rem, auto) minmax(8rem, 1fr) 1.5fr
+  align-items: center
+  gap: .5rem
+  padding: .45rem
+  border-bottom: 1px solid hsl(0 0% 100% / .06)
+  color: rgba(255,255,255,.72)
+  font-size: .72rem
+
+  small
+    color: rgba(255,255,255,.52)
+
+.ds-rights-chip
+  display: inline-block
+  width: fit-content
+  padding: .25rem .45rem
+  border: 1px solid currentColor
+  border-radius: ws.$radius-pill
+  font-size: .68rem
+
+  &--open
+    color: var(--ui-rights-open, hsl(145 70% 68%))
+
+  &--permissive
+    color: var(--ui-rights-permissive, hsl(165 62% 70%))
+
+  &--conditional
+    color: var(--ui-rights-conditional, hsl(46 88% 72%))
+
+  &--review
+    color: var(--ui-rights-review, rgba(255,255,255,.58))
+
+.ds-comparison-table
+  display: grid
+  gap: .2rem
+  font-size: .68rem
+
+  > div
+    display: grid
+    grid-template-columns: .8fr 1.35fr 1.35fr
+    gap: .35rem
+
+    > span,
+    > b,
+    > code
+      padding: .35rem .25rem
+      border-bottom: 1px solid hsl(0 0% 100% / .06)
+      color: rgba(255,255,255,.64)
+
+    > b
+      color: rgba(255,255,255,.9)
+
+    > span:first-child
+      color: rgba(255,255,255,.82)
+
+.ds-keyboard-checklist
+  display: grid
+  gap: .45rem
+  margin: 0
+  padding: .7rem
+  border: 1px solid hsl(0 0% 100% / .08)
+  border-radius: ws.$radius-md
+  color: rgba(255,255,255,.72)
+  font-size: .75rem
+
+  legend
+    padding: 0 .25rem
+    color: rgba(255,255,255,.86)
+    font-weight: 700
+
+  label
+    display: flex
+    align-items: flex-start
+    gap: .45rem
+
+  output
+    padding-top: .35rem
+    color: rgba(255,255,255,.56)
+
+.ds-legacy-table
+  display: grid
+  gap: .2rem
+  font-size: .68rem
+
+  &__row
+    display: grid
+    grid-template-columns: 1fr 1.25fr 1.2fr
+    gap: .3rem
+
+    > span
+      padding: .35rem .25rem
+      border-bottom: 1px solid hsl(0 0% 100% / .06)
+      color: rgba(255,255,255,.62)
+
+      &:first-child
+        color: rgba(255,255,255,.82)
+
+    &--head > span
+      color: rgba(255,255,255,.9)
+      font-weight: 700
+
+.ds-qa-stage
+  display: grid
+  gap: .45rem
+
+  &__sample
+    display: grid
+    gap: .15rem
+    min-height: 3.1rem
+    align-content: center
+    padding: .45rem .6rem
+    border: 1px dashed hsl(0 0% 100% / .16)
+    border-radius: ws.$radius-md
+    background: rgba(255,255,255,.025)
+
+    span
+      color: rgba(255,255,255,.52)
+      font-size: .68rem
+
+  &__sample--narrow
+    max-width: 18rem
+
+  &__sample--medium
+    max-width: 32rem
+
+  &__sample--wide
+    max-width: 48rem
+
+.ds-qa-edge
+  display: flex
+  align-items: center
+  justify-content: space-between
+  gap: .5rem
+  min-height: 3rem
+  margin-top: ws.$space-sm
+  padding: .45rem .6rem
+  border: 1px solid rgba(255,255,255,.12)
+  border-radius: ws.$radius-md
+  background: rgba(255,255,255,.04)
+
+  > span
+    color: rgba(255,255,255,.64)
+    font-size: .72rem
+
+.ds-foundation-swatches,
+.ds-type-specimens,
+.ds-spacing-scale,
+.ds-radius-scale,
+.ds-motion-demo,
+.ds-icon-demo
+  display: grid
+  gap: .4rem
+
+.ds-foundation-swatches
+  grid-template-columns: repeat(3, minmax(0, 1fr))
+
+  span
+    display: grid
+    min-height: 4.2rem
+    align-content: end
+    padding: .45rem
+    border-radius: ws.$radius-md
+    background: var(--swatch)
+    color: var(--swatch-ink, rgba(255,255,255,.88))
+
+    code
+      font-size: .62rem
+
+.ds-type-specimens
+  &__display
+    font-size: 1.5rem
+  &__heading
+    font-size: 1.1rem
+  &__body,
+  code
+    font-size: .78rem
+
+.ds-spacing-scale
+  grid-template-columns: repeat(6, minmax(0, 1fr))
+
+  span
+    display: grid
+    place-items: end center
+    height: 3.5rem
+    padding-bottom: .25rem
+    border-radius: .2rem
+    background: linear-gradient(to top, rgba(73,165,255,.55) var(--space-size), transparent var(--space-size))
+    font-size: .62rem
+
+.ds-radius-scale
+  grid-template-columns: repeat(4, 1fr)
+
+  span
+    display: grid
+    place-items: center
+    min-height: 3rem
+    border: 1px solid rgba(255,255,255,.2)
+    background: rgba(255,255,255,.05)
+  &--sm
+    border-radius: ws.$radius-sm
+  &--md
+    border-radius: ws.$radius-md
+  &--lg
+    border-radius: ws.$radius-lg
+  &--xl
+    border-radius: ws.$radius-xl
+
+.ds-motion-demo
+  grid-template-columns: repeat(3, 1fr)
+
+  span,
+  .ds-icon-demo span
+    display: grid
+    place-items: center
+    min-height: 2.5rem
+    border: 1px solid rgba(255,255,255,.12)
+    border-radius: ws.$radius-md
+    color: rgba(255,255,255,.72)
+
+.ds-sound-grid
+  display: grid
+  grid-template-columns: repeat(2, minmax(0, 1fr))
+  gap: ws.$space-sm
+
+  > div
+    display: grid
+    gap: .35rem
+    padding: ws.$space-sm
+    border: 1px solid hsl(0 0% 100% / .08)
+    border-radius: ws.$radius-md
+    background: hsl(0 0% 100% / .03)
+
+  strong
+    font-size: .75rem
+    color: rgba(255,255,255,.78)
+
+  audio
+    width: 100%
+    height: 2rem
+
+.ds-icon-demo
+  grid-template-columns: repeat(3, 1fr)
+
+  span
+    display: grid
+    place-items: center
+    min-height: 3rem
+    font-size: 1.5rem
+    color: var(--ds-brand-action)
+
+@container (max-width: 38rem)
+  .ds-example-grid
+    grid-template-columns: 1fr
+
+@container (min-width: 58rem)
+  .ds-example-grid
+    grid-template-columns: repeat(3, minmax(0, 1fr))
+
+.ds-example-card
+  display: flex
+  flex-direction: column
+  min-width: 0
+  gap: ws.$space-5xl
+  padding: ws.$space-md
+  border: 1px solid hsl(0 0% 100% / .08)
+  border-radius: ws.$radius-lg
+  background: rgba(255,255,255,.035)
+
+  header
+    h3
+      margin: .35rem 0 0
+
+  p
+    margin: 0
+    color: rgba(255,255,255,.7)
+    line-height: 1.45
+
+  footer
+    margin-top: auto
+    padding-top: ws.$space-sm
+    border-top: 1px solid hsl(0 0% 100% / .08)
+    color: rgba(255,255,255,.52)
+    font-size: 0.72rem
+    line-height: 1.5
+
+// Component display rules must not override the native hidden contract used
+// by the DS subsection navigator.
+.ds-example-card[hidden]
+  display: none
+
+.ds-example-card--wide
+  grid-column: span 2
+
+.ds-example-card--comparison-guide
+  grid-column: span 3
+
+.ds-example-card--overlay-comparison
+  grid-column: span 3
+
+@container (max-width: 60rem)
+  .ds-example-card--overlay-comparison
+    grid-column: span 2
+
+@container (max-width: 42rem)
+  .ds-example-card--wide,
+  .ds-example-card--comparison-guide,
+  .ds-example-card--overlay-comparison
+    grid-column: span 1
+
+@container (min-width: 42.01rem) and (max-width: 58rem)
+  .ds-example-card--comparison-guide
+    grid-column: span 2
+
+.ds-status
+  display: inline-block
+  color: rgba(255,255,255,.62)
+  font-size: .68rem
+  letter-spacing: .06em
+  text-transform: uppercase
+
+  &--approved
+    color: hsl(145 70% 68%)
+
+  &--experimental
+    color: hsl(42 90% 68%)
+
+  &--native
+    color: hsl(200 80% 72%)
+
+.ds-native-control
+  display: grid
+  gap: .35rem
+  color: rgba(255,255,255,.82)
+  font-size: .82rem
+
+  select
+    min-height: 2.35rem
+
+.ds-disclosure-example
+  padding: .5rem .65rem
+  border: 1px solid hsl(0 0% 100% / .08)
+  border-radius: ws.$radius-md
+  background: rgba(255,255,255,.025)
+
+  summary
+    cursor: pointer
+
+  p
+    margin-top: .65rem
+
+.ds-toolbar-demo
+  display: flex
+  align-items: center
+  justify-content: space-between
+  gap: ws.$space-sm
+  padding: ws.$space-sm
+  border: 1px solid hsl(0 0% 100% / .08)
+  border-radius: ws.$radius-md
+  background: rgba(255,255,255,.025)
+
+  > div
+    display: inline-flex
+    align-items: center
+    gap: .35rem
+
+.ds-demo-button
+  min-height: 2rem
+  padding: .35rem .65rem
+  border: 1px solid hsl(0 0% 100% / .12)
+  border-radius: ws.$radius-md
+  background: rgba(255,255,255,.06)
+  color: rgba(255,255,255,.82)
+  cursor: pointer
+
+  &:hover,
+  &:focus-visible
+    background: rgba(255,255,255,.12)
+    color: rgba(255,255,255,.98)
+
+  &--primary
+    background: rgba(73, 165, 255, .2)
+    border-color: rgba(73, 165, 255, .45)
+
+.ds-demo-label
+  color: rgba(255,255,255,.58)
+  font-size: .78rem
+
+.ds-demo-input
+  min-height: 2.35rem
+  padding: .35rem .55rem
+  border: 1px solid hsl(0 0% 100% / .12)
+  border-radius: ws.$radius-md
+  background: rgba(0,0,0,.18)
+  color: rgba(255,255,255,.88)
+
+.ds-drawer-demo
+  overflow: hidden
+  border: 1px solid hsl(0 0% 100% / .08)
+  border-radius: ws.$radius-md
+  background: rgba(255,255,255,.025)
+
+  &__header,
+  &__footer
+    padding: .5rem .65rem
+    color: rgba(255,255,255,.8)
+    font-size: .78rem
+
+  &__header
+    border-bottom: 1px solid hsl(0 0% 100% / .08)
+
+  &__footer
+    border-top: 1px solid hsl(0 0% 100% / .08)
+    color: rgba(255,255,255,.56)
+
+  &__body
+    min-height: 4rem
+    padding: .65rem
+    color: rgba(255,255,255,.62)
+
+.ds-diagnostic-list
+  margin: 0
+  padding-left: 1.1rem
+  color: rgba(255,255,255,.7)
+  font-size: .82rem
+  line-height: 1.55
+
+  li
+    margin-bottom: .35rem
+
+kbd
+  padding: .12rem .35rem
+  border: 1px solid hsl(0 0% 100% / .16)
+  border-radius: .3rem
+  background: rgba(0,0,0,.22)
+  color: rgba(255,255,255,.9)
+  font-size: .76rem
+
+.ds-focus-demo
+  padding: .85rem
+  border: 1px solid hsl(0 0% 100% / .12)
+  border-radius: ws.$radius-md
+  background: rgba(255,255,255,.035)
+  color: rgba(255,255,255,.75)
+  outline: none
+
+  &:focus-visible
+    box-shadow: 0 0 0 3px rgba(73,165,255,.5)
+    border-color: rgba(73,165,255,.72)
+
+.ds-responsive-demo
+  display: grid
+  grid-template-columns: 8rem 1fr 8rem
+  gap: .35rem
+  min-height: 5rem
+
+  span
+    display: grid
+    place-items: center
+    border: 1px solid hsl(0 0% 100% / .08)
+    border-radius: ws.$radius-md
+    background: rgba(255,255,255,.04)
+    color: rgba(255,255,255,.62)
+    font-size: .72rem
+
+.ds-runtime-demo
+  padding: 1rem .65rem
+  border: 1px dashed hsl(0 0% 100% / .2)
+  border-radius: ws.$radius-md
+  color: rgba(255,255,255,.56)
+  font-size: .78rem
+
+@media (max-width: 42rem)
+  .ds-responsive-demo
+    grid-template-columns: 1fr
+    grid-template-rows: repeat(3, 3rem)
+
+.ds-eyebrow
+  margin-bottom: ws.$space-xs !important
+  color: rgba(255,255,255,.56) !important
+  font-size: .75rem
+  letter-spacing: .08em
+  text-transform: uppercase
+
+.ds-card
+  padding: ws.$space-sm
+  border: 1px solid hsl(0 0% 100% / .06)
+  border-radius: ws.$radius-lg
+  background: rgba(255,255,255,.04)
+  color: rgba(255,255,255,.82)
+
+  p
+    margin: 0 0 ws.$space-sm
+    line-height: 1.45
+
+    &:last-child
+      margin-bottom: 0
+
+  &__title
+    margin-bottom: .45rem
+    color: rgba(255,255,255,.95)
+    font-size: .86rem
+    font-weight: 700
+
+  &--subtle
+    background: rgba(255,255,255,.03)
+
+.ds-catalog-nav ul,
+.ds-checklist
+  margin: 0
+  padding: 0
+  list-style: none
+
+.ds-catalog-nav button
+  display: block
+  width: 100%
+  padding: .45rem .55rem
+  border: 0
+  border-radius: ws.$radius-md
+  background: transparent
+  color: rgba(255,255,255,.72)
+  text-align: left
+  cursor: pointer
+
+  &:hover,
+  &:focus-visible,
+  &[aria-current="page"]
+    background: rgba(255,255,255,.08)
+    color: rgba(255,255,255,.98)
+
+.ds-catalog-nav__group
+  margin-bottom: .2rem
+
+  > summary
+    list-style: none
+
+    &::-webkit-details-marker
+      display: none
+
+  > ul
+    margin: 0 0 .25rem
+    padding-left: .65rem
+    border-left: 1px solid hsl(0 0% 100% / .08)
+
+  > ul button
+    padding-block: .3rem
+    color: rgba(255,255,255,.58)
+
+.ds-checklist li
+  margin-bottom: .55rem
+  color: rgba(255,255,255,.72)
+
+.ds-toolbar-title
+  color: rgba(255,255,255,.86)
+  font-size: .86rem
+  font-weight: 700
+
+.ds-color-role-table
+  display: grid
+  gap: .2rem
+  margin-top: .5rem
+  font-size: .68rem
+
+  > div
+    display: grid
+    grid-template-columns: .7fr 1.2fr 1.3fr
+    gap: .35rem
+
+    > span,
+    > code
+      padding: .3rem .2rem
+      border-bottom: 1px solid hsl(0 0% 100% / .06)
+      color: rgba(255,255,255,.62)
+
+    &:first-child > span
+      color: rgba(255,255,255,.9)
+      font-weight: 700
+
+.ds-border-demo,
+.ds-elevation-demo,
+.ds-responsive-rules
+  display: grid
+  grid-template-columns: repeat(3, minmax(0, 1fr))
+  gap: .4rem
+
+.ds-border-demo span,
+.ds-elevation-demo span,
+.ds-responsive-rules span
+  display: grid
+  place-items: center
+  min-height: 3rem
+  padding: .4rem
+  border-radius: ws.$radius-md
+  color: rgba(255,255,255,.72)
+  font-size: .68rem
+  text-align: center
+
+.ds-border-demo span
+  border: 1px solid var(--ds-system-border)
+  background: rgba(255,255,255,.025)
+  &.ds-border-demo--strong
+    border-color: var(--ds-system-muted)
+  &.ds-border-demo--focus
+    border-color: var(--ds-semantic-focus-ring)
+
+.ds-elevation-demo span
+  background: rgba(255,255,255,.06)
+  &.ds-elevation-demo--card
+    box-shadow: 0 6px 20px rgba(0,0,0,.25)
+  &.ds-elevation-demo--glass
+    box-shadow: 0 8px 32px rgba(31,38,135,.162)
+  &.ds-elevation-demo--overlay
+    box-shadow: 0 12px 28px rgba(0,0,0,.55)
+
+.ds-focus-foundation-demo
+  min-height: 2.5rem
+  padding: .45rem .7rem
+  border: 1px solid var(--ds-system-border)
+  border-radius: ws.$radius-md
+  background: rgba(255,255,255,.06)
+  color: rgba(255,255,255,.86)
+  &:focus-visible
+    outline: 2px solid var(--ds-semantic-focus-ring)
+    outline-offset: 3px
+
+.ds-responsive-rules span
+  align-content: center
+  border: 1px dashed rgba(255,255,255,.16)
+  background: rgba(255,255,255,.025)
+  code
+    color: rgba(255,255,255,.5)
+    font-size: .62rem
+
+.ds-token-table
+  display: grid
+  gap: .2rem
+  font-size: .68rem
+
+  &__row
+    display: grid
+    grid-template-columns: 1.25fr 1.15fr 1.1fr .7fr
+    gap: .3rem
+
+    > span
+      padding: .35rem .25rem
+      border-bottom: 1px solid hsl(0 0% 100% / .06)
+      color: rgba(255,255,255,.62)
+
+      &:first-child,
+      &:nth-child(2)
+        color: rgba(255,255,255,.82)
+
+    &--head > span
+      color: rgba(255,255,255,.9)
+      font-weight: 700
+
+.ds-surface-variant-grid
+  display: grid
+  grid-template-columns: repeat(3, minmax(0, 1fr))
+  gap: .45rem
+
+.ds-surface-variant
+  display: grid
+  min-height: 4rem
+  align-content: end
+  gap: .2rem
+  padding: .55rem
+  border: 1px solid rgba(255,255,255,.14)
+  border-radius: ws.$radius-md
+  color: rgba(255,255,255,.82)
+  background: rgba(255,255,255,.06)
+
+  code
+    color: rgba(255,255,255,.55)
+    font-size: .62rem
+
+  &--solid
+    background: var(--ds-system-panel)
+  &--dark
+    background: rgba(12,15,22,.82)
+  &--glass
+    background: rgba(255,255,255,.16)
+    backdrop-filter: blur(8px)
+  &--forge
+    background: color-mix(in srgb, var(--ds-brand-accent) 20%, var(--ds-system-panel))
+  &--switcher
+    background: rgba(10,12,24,.62)
+  &--settings
+    background: rgba(12,15,22,.82)
+    box-shadow: 0 12px 28px rgba(0,0,0,.45)

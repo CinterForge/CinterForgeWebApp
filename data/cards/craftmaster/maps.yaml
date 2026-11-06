@@ -1,0 +1,10 @@
+name: Maps
+icon: "􀥍"
+badge: 6
+children:
+  - name: Overworld Surface
+    icon: "􀙭"
+  - name: Nether Overlay
+    icon: "􀇪"
+  - name: Biome Heatmap
+    icon: "􀇳"

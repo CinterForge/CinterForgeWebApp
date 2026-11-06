@@ -1,0 +1,21 @@
+baseURL = "https://cdn-dev.ucreg.io/websites/dev/"
+title = "Cinter WebApp (Development)"
+locale = "en-us"
+defaultContentLanguage = "en"
+enableRobotsTXT = false
+buildDrafts = false
+publishDir = "../../Builds/websites/dev"
+
+# isDebugEnabled = false
+
+disableKinds = ["taxonomy", "term"]
+
+[outputs]
+home = ["HTML"]
+section = ["HTML", "JSON"]
+page = ["HTML"]
+
+[build]
+  [build.buildArgs]
+    # This forces Hugo to use the Dart Sass implementation
+    transpiler = "dartsass"

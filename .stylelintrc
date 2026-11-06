@@ -1,0 +1,8 @@
+{
+  "defaultSeverity": "warning",
+  "rules": {
+    "max-nesting-depth": [4, { "ignore": ["pseudo-classes"] }],
+    "declaration-no-important": true,
+    "no-duplicate-selectors": true
+  }
+}

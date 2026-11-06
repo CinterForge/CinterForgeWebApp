@@ -1,0 +1,41 @@
+@use '../core/tokens/access' as token
+
+/// Workspace-level token helpers.
+/// Provides ergonomic access to shared spacing, radius, and layout scales
+/// without redefining them inside each workspace stylesheet.
+
+// Spacing scale ----------------------------------------------------------------
+$space-xs: token.space('xs')
+$space-sm: token.space('sm')
+$space-md: token.space('md')
+$space-lg: token.space('lg')
+$space-xl: token.space('xl')
+$space-2xl: token.space('2xl')
+$space-3xl: token.space('3xl')
+$space-4xl: token.space('4xl')
+$space-5xl: token.space('5xl')
+
+@function space($step)
+  @return token.space($step)
+
+
+// Radius scale -----------------------------------------------------------------
+$radius-sm: token.radius('sm')
+$radius-md: token.radius('md')
+$radius-lg: token.radius('lg')
+$radius-xl: token.radius('xl')
+$radius-pill: token.radius('pill')
+$radius-9999: token.radius('9999')
+
+@function radius($step)
+  @return token.radius($step)
+
+
+// Workspace layout scale -------------------------------------------------------
+$layout-panel-width: token.layout('panel-width')
+$layout-gap: token.layout('gap')
+$layout-toolbar-height: token.layout('toolbar-height')
+$layout-bottom-height: token.layout('bottom-height')
+
+@function layout($token)
+  @return token.layout($token)

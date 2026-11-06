@@ -1,0 +1,23 @@
+{{/* Show all background stacks as tiles */}}
+<div class="ds-panel ds-panel--background-stacks">
+  <h2 class="ds-panel__title">Background Stacks</h2>
+  <div class="ds-grid ds-grid--background-stacks">
+    {{/* keep this list in sync with _foundations.sass $background-stacks */}}
+    {{ $stacks := slice
+      "cosmic-sky"
+      "forge-ember"
+      "forge-neon"
+      "forge-steel"
+      "forge-core"
+      "forge-ribbon"
+    }}
+    {{ range $stacks }}
+      <div class="ds-bg-card">
+        <div class="ds-bg-card__preview ds-bg--{{ . }}"></div>
+        <div class="ds-bg-card__label">
+          <code>{{ . }}</code>
+        </div>
+      </div>
+    {{ end }}
+  </div>
+</div>

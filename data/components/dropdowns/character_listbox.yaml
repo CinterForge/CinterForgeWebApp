@@ -1,0 +1,60 @@
+id: character-roster
+type: dropdown
+variant: listbox
+name: roster
+label: Browse roster
+selectedTitle: Marina Vale
+value: marina
+density: default
+popover: auto
+popoverSide: bottom
+popoverAlign: start
+
+trigger:
+  variant: inline
+  ariaLabel: Browse character roster
+  label:
+    primary: Marina Vale
+    meta: Active roster
+  trailing:
+    type: icon
+    value: ⌄
+
+header:
+  title: Character roster
+  info: Read-only listbox demo
+
+groups:
+  - label: Party members
+    name: party-members
+    items:
+      - value: marina
+        layout: entity
+        title: Marina Vale
+        info: Support mage · Forest faction
+        meta: Level 42 · Rare
+        selected: true
+        leading:
+          type: image
+          src: /images/characters/marina.jpg
+          alt: ""
+      - value: sela
+        layout: entity
+        title: Sela Rune
+        info: Scout · Sky faction
+        meta: Level 39 · Epic
+        leading:
+          type: icon
+          value: ✧
+      - value: doran
+        layout: entity
+        title: Doran Flint
+        info: Tank · Unavailable
+        meta: Locked
+        disabled: true
+        leading:
+          type: icon
+          value: ⬢
+        trailing:
+          - type: icon
+            value: 🔒

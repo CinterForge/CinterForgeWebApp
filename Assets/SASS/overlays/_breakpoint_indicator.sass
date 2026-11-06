@@ -1,0 +1,63 @@
+@use 'sass:map'
+@use '../core/variables' as vars
+@use '../core/mixins'
+
+// breakpoint-indicator - a visual indicator of the current breakpoint
+#breakpoint-indicator::after
+  content: 'default'
+  display: block // use 'none' to hide it
+  position: fixed
+  bottom: 2.5rem
+  left: 1rem
+  z-index: 9999
+  background: rgba(0, 0, 0, 0.75)
+  color: white
+  font-size: 0.75rem
+  font-family: monospace
+  padding: 0.25rem 0.5rem
+  pointer-events: none
+  border-radius: 3px
+
+@include mixins.respond('mobile')
+  #breakpoint-indicator::after
+    content: 'mobile'
+
+@include mixins.respond('iPhone')
+  #breakpoint-indicator::after
+    content: 'iPhone'
+
+@include mixins.respond('squishtop')
+  #breakpoint-indicator::after
+    content: 'squishtop'
+
+@include mixins.respond('small')
+  #breakpoint-indicator::after
+    content: 'small'
+
+@include mixins.respond('phablet')
+  #breakpoint-indicator::after
+    content: 'phablet'
+
+@include mixins.respond('tablet')
+  #breakpoint-indicator::after
+    content: 'tablet'
+
+@include mixins.respond('laptop')
+  #breakpoint-indicator::after
+    content: 'laptop'
+
+@include mixins.respond('desktop')
+  #breakpoint-indicator::after
+    content: 'desktop'
+
+@include mixins.respond('xl')
+  #breakpoint-indicator::after
+    content: 'xl'
+
+@include mixins.respond('xxl')
+  #breakpoint-indicator::after
+    content: 'xxl'
+
+@include mixins.respond('xxxl')
+  #breakpoint-indicator::after
+    content: 'xxxl'

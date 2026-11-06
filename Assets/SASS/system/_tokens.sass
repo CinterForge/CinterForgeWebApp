@@ -1,0 +1,50 @@
+@use "sass:map"
+@use "../core/variables" as vars
+
+
+
+// CSS variables scoped to the design-system root
+[data-ui="mac"]
+  // Core palette
+  --ui-bg: #{map.get(vars.$colors, 'bg')}
+  --ui-panel: #{map.get(vars.$colors, 'panel')}
+  --ui-text: #{map.get(vars.$colors, 'text')}
+  --ui-muted: #{map.get(vars.$colors, 'muted')}
+  --ui-accent: #{map.get(vars.$colors, 'accent')}
+  --ui-accent-alt: #{map.get(vars.$colors, 'accent-alt')}
+  --ui-border: #{map.get(vars.$colors, 'border')}
+
+  // Radii
+  --ui-radius-sm: #{map.get(vars.$radius, 'sm')}
+  --ui-radius-md: #{map.get(vars.$radius, 'md')}
+  --ui-radius-lg: #{map.get(vars.$radius, 'lg')}
+  --ui-radius-xl: #{map.get(vars.$radius, 'xl')}
+  --ui-radius-pill: #{map.get(vars.$radius, 'pill')}
+  --ui-radius-9999: #{map.get(vars.$radius, '9999')}
+
+  // Spacing
+  --ui-space-xs: #{map.get(vars.$space, 'xs')}
+  --ui-space-sm: #{map.get(vars.$space, 'sm')}
+  --ui-space-md: #{map.get(vars.$space, 'md')}
+  --ui-space-lg: #{map.get(vars.$space, 'lg')}
+  --ui-space-xl: #{map.get(vars.$space, 'xl')}
+  --ui-space-2xl: #{map.get(vars.$space, '2xl')}
+  --ui-space-3xl: #{map.get(vars.$space, '3xl')}
+  --ui-space-4xl: #{map.get(vars.$space, '4xl')}
+  --ui-space-5xl: #{map.get(vars.$space, '5xl')}
+
+  // Shadows
+  --ui-shadow-card: #{map.get(vars.$shadow, 'card')}
+  --ui-shadow-focus: #{map.get(vars.$shadow, 'focus')}
+  --ui-shadow-glass: #{map.get(vars.$shadow, 'glass')}
+
+  // Rights policy status colors. The license label and obligations remain
+  // metadata-driven; these colors communicate the reuse category.
+  --ui-rights-open: #{map.get(vars.$rights-status, 'open')}
+  --ui-rights-permissive: #{map.get(vars.$rights-status, 'permissive')}
+  --ui-rights-conditional: #{map.get(vars.$rights-status, 'conditional')}
+  --ui-rights-review: #{map.get(vars.$rights-status, 'review')}
+
+  // Effects
+  --ui-backdrop-blur: 16px
+  --ui-backdrop-saturate: 140%

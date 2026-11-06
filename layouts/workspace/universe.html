@@ -1,0 +1,205 @@
+<div id="WorkspaceUI">
+  <div class="universe-workspace">
+
+    <div id="universe-panel-2" class="panel"></div>
+
+
+    <div id="universe-panel-1" class="panel" data-ui="mac" data-ui-events>
+      <div class="panel-section section-start">
+        <div class="panel-body">
+          <!-- Main Universe Workspace Panel Controls -->
+          <!-- Type Selection -->
+          <div class="btn-group">
+            <div class="universe-selector" data-universe-selector-for="Types">
+              <label class="label" for="Types">Type: </label>
+              {{/* Datalist selector attempt parked 2026-08-10: native browser behavior did not provide the expected dropdown affordance in Cinter.
+              <input id="TypesInput" class="select form-control universe-selector__input" type="text" list="TypesList"
+                autocomplete="off" spellcheck="false" aria-label="Type" data-universe-selector-input="Types">
+              <button type="button" class="universe-selector__toggle" aria-label="Show Type options"
+                data-universe-selector-toggle="Types"></button>
+              <datalist id="TypesList"></datalist>
+              */}}
+              <select id="Types" name="Types" class="select form-control universe-selector__select" onchange="Cinter.HandleCommand(this);">
+                <optgroup id="TypeNames" label="Card Types">
+                  <option value="Type_1">No Sites Available</option>
+                </optgroup>
+              </select>
+            </div>
+          </div>
+          <!-- Year Selection -->
+          <div class="btn-group">
+            <div class="universe-selector" data-universe-selector-for="Years">
+              <label class="label" for="Years">Year: </label>
+              {{/* Datalist selector attempt parked 2026-08-10: native browser behavior did not provide the expected dropdown affordance in Cinter.
+              <input id="YearsInput" class="select form-control universe-selector__input" type="text" list="YearsList"
+                autocomplete="off" spellcheck="false" aria-label="Year" data-universe-selector-input="Years">
+              <button type="button" class="universe-selector__toggle" aria-label="Show Year options"
+                data-universe-selector-toggle="Years"></button>
+              <datalist id="YearsList"></datalist>
+              */}}
+              <select id="Years" name="Years" class="select form-control universe-selector__select" onchange="Cinter.HandleCommand(this);">
+                <optgroup id="YearNames" label="Years">
+                  <option value="Year1">Coming soon...</option>
+                </optgroup>
+              </select>
+            </div>
+          </div>
+          <!-- Set Selection -->
+          <div class="btn-group">
+            <div class="universe-selector" data-universe-selector-for="Sets">
+              <label class="label" for="Sets">Set: </label>
+              {{/* Datalist selector attempt parked 2026-08-10: native browser behavior did not provide the expected dropdown affordance in Cinter.
+              <input id="SetsInput" class="select form-control universe-selector__input" type="text" list="SetsList"
+                autocomplete="off" spellcheck="false" aria-label="Set" data-universe-selector-input="Sets">
+              <button type="button" class="universe-selector__toggle" aria-label="Show Set options"
+                data-universe-selector-toggle="Sets"></button>
+              <datalist id="SetsList"></datalist>
+              */}}
+              <select id="Sets" name="Sets" class="select form-control universe-selector__select" onchange="Cinter.HandleCommand(this);">
+                <optgroup id="SetNames" label="Sets">
+                  <option value="Set1">Coming soon...</option>
+                </optgroup>
+              </select>
+            </div>
+          </div>
+          <!-- Card Selection -->
+          <div class="btn-group">
+            <div class="universe-selector universe-selector--card" data-universe-selector-for="Cards">
+              <label class="label" for="Cards">Card: </label>
+              {{/* Datalist selector attempt parked 2026-08-10: native browser behavior did not provide the expected dropdown affordance in Cinter.
+              <input id="CardsInput" class="select form-control universe-selector__input" type="text" list="CardsList"
+                autocomplete="off" spellcheck="false" aria-label="Card" data-universe-selector-input="Cards">
+              <button type="button" class="universe-selector__toggle" aria-label="Show Card options"
+                data-universe-selector-toggle="Cards"></button>
+              <datalist id="CardsList"></datalist>
+              */}}
+              <select id="Cards" name="Cards" class="select form-control universe-selector__select" onchange="Cinter.HandleCommand(this);">
+                <optgroup id="CardNames" label="Cards">
+                  <option value="Card1">Coming soon...</option>
+                </optgroup>
+              </select>
+            </div>
+          </div>
+
+          <!-- THIS Controls -->
+          {{/* <div class="btn-group">
+            <button type="button" onclick="" class="btn btn-default form-inline" title="">
+              <span class="label">THIS</span>
+              <select id="THIS" name="Cards" class="select form-control" onchange="Cinter.HandleCommand(this);">
+                <optgroup id="THISNames" label="Cards">
+                  <option value="Card1">Coming soon...</option>
+                </optgroup>
+              </select>
+            </button>
+          </div> */}}
+
+          <!-- THAT Controls -->
+          {{/* <div class="btn-group">
+            <button type="button" onclick="" class="btn btn-default form-inline" title="">
+              <span class="label">THAT</span>
+              <select id="THAT" name="Cards" class="select form-control" onchange="Cinter.HandleCommand(this);">
+                <optgroup id="THATNames" label="Cards">
+                  <option value="Card1">Coming soon...</option>
+                </optgroup>
+              </select>
+            </button>
+          </div> */}}
+
+        </div>
+
+      </div>
+
+      <div class="panel-section section-end">
+
+        <!-- Button Group B Controls -->
+        <div class="panel-body" data-up-down>
+          <!-- Download Controls -->
+          <div class="btn-group">
+            <button id="download" type="button" onclick="Cinter.HandleCommand(this);" class="btn btn-default"
+              title="Download">
+              <span class="btn-id-label visually-hidden">Download Checklist</span>
+              <svg class="icon" width="18" height="18" aria-hidden="true" focusable="false">
+                <use href="#icon-download"></use>
+              </svg>
+            </button>
+          </div>
+          <div class="btn-group">
+            <button id="addToCollection" type="button" onclick="Cinter.HandleCommand(this);" class="btn btn-default"
+              title="Add Card to Collection" aria-label="Add Card to Collection">
+              <span class="btn-id-label visually-hidden">Add Card to Collection</span>
+              <svg class="icon" width="18" height="18" aria-hidden="true" focusable="false">
+                <use href="#icon-plus"></use>
+              </svg>
+            </button>
+          </div>
+          <div class="btn-group">
+            <button id="addSetToCollection" type="button" onclick="Cinter.HandleCommand(this);" class="btn btn-default"
+              title="Add Set to Collection" aria-label="Add Set to Collection">
+              <span class="btn-id-label visually-hidden">Add Set to Collection</span>
+              <svg class="icon" width="18" height="18" aria-hidden="true" focusable="false">
+                <use href="#icon-plussquare"></use>
+              </svg>
+            </button>
+          </div>
+          <!-- Upload Controls -->
+          <div class="btn-group">
+            <button id="upload" type="button" onclick="Cinter.HandleCommand(this);" class="btn btn-rounded form-inline"
+              title="Upload">
+              <span class="btn-id-label visually-hidden">Upload… something?</span>
+              <svg class="icon" width="18" height="18" aria-hidden="true" focusable="false">
+                <use href="#icon-upload"></use>
+              </svg>
+
+            </button>
+          </div>
+
+        </div>
+
+
+
+        <!-- Playback Controls -->
+        <div class="panel-body flow-h">
+
+          <!-- Playbar Controls -->
+          <div class="btn-group" data-playbar>
+            <!-- Previous Button -->
+            <button type="button" class="btn btn-default" title="Prev" src="../../../Assets/Images/Prev.png"
+              id="PrevBtn" name="Prev" role="button" ontouchstart="Cinter.HandleCommand(this);"
+              onClick="Cinter.HandleCommand(this);" onmouseover="Cinter.ButtonOver(this);"
+              onmouseout="Cinter.ButtonOut(this);">
+              <span class="btn-id-label visually-hidden">Prev</span>
+              <svg class="icon" width="18" height="18" aria-hidden="true" focusable="false">
+                <use href="#icon-prevendfill"></use>
+              </svg>
+            </button>
+            <!-- Play Button -->
+            <button type="button" class="btn btn-default" title="Play" src="../../../Assets/Images/Play.png"
+              data-animation="" data-anim-hover="rubberBand" data-anim-hover-out="pulse" id="PlayBtn" name="Play"
+              role="button" ontouchstart="Cinter.HandleCommand(this);" onClick="Cinter.HandleCommand(this);"
+              onmouseover="Cinter.ButtonOver(this);" onmouseout="Cinter.ButtonOut(this);">
+              <span class="btn-id-label visually-hidden">Play</span>
+              <svg class="icon" width="18" height="18" aria-hidden="true" focusable="false">
+                <use href="#icon-playfill"></use>
+              </svg>
+            </button>
+            <!-- Next Button -->
+            <button type="button" class="btn btn-default" title="Next" src="../../../Assets/Images/Next.png"
+              id="NextBtn" name="Next" role="button" ontouchstart="Cinter.HandleCommand(this);"
+              onClick="Cinter.HandleCommand(this);" onmouseover="Cinter.ButtonOver(this);"
+              onmouseout="Cinter.ButtonOut(this);">
+              <span class="btn-id-label visually-hidden">Next</span>
+              <svg class="icon" width="18" height="18" aria-hidden="true" focusable="false">
+                <use href="#icon-nextendfill"></use>
+              </svg>
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+
+    </div>
+
+  </div>
+</div>

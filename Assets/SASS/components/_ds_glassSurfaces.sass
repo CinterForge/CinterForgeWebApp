@@ -1,0 +1,90 @@
+@use 'sass:map'
+@use '../core/tokens/foundations' as f
+@use '../core/mixins'
+
+$-ws-tokens: f.$workspace-switcher
+$-ws-container: map.get($-ws-tokens, 'container')
+
+.ds-grid--glass
+  display: grid
+  gap: .75rem
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr))
+
+.ds-glass-card
+  background: rgba(0,0,0,.15)
+  border: 1px solid rgba(255,255,255,.03)
+  border-radius: .5rem
+  overflow: clip
+
+.ds-glass-card__preview
+  height: 120px
+  display: grid
+  place-items: center
+  border-bottom: 1px solid rgba(0,0,0,.1)
+
+.ds-glass-card__hint
+  font-size: .6rem
+  text-transform: uppercase
+  letter-spacing: .08em
+  color: rgba(255,255,255,.6)
+
+.ds-glass-card__label
+  padding: .35rem .5rem .5rem
+  font-size: .65rem
+  color: rgba(255,255,255,.55)
+
+// apply glass mixin per key
+.ds-glass--default
+  @include mixins.glass('default')
+
+.ds-glass--panel
+  @include mixins.glass('panel')
+
+.ds-glass--panel-strong
+  @include mixins.glass('panel-strong')
+
+.ds-glass--transparent-default
+  @include mixins.glass('transparent-default')
+
+.ds-glass--transparent-panel
+  @include mixins.glass('transparent-panel')
+
+.ds-glass--transparent-panel-strong
+  @include mixins.glass('transparent-panel-strong')
+
+.ds-glass--light-panel
+  @include mixins.glass('light-panel')
+
+.ds-glass--light-panel-strong
+  @include mixins.glass('light-panel-strong')
+
+.ds-glass--dark-overlay
+  @include mixins.glass('dark-overlay')
+
+.ds-glass--deep-waters
+  @include mixins.glass('deep-waters')
+
+.ds-glass--clear-waters
+  @include mixins.glass('clear-waters')
+
+.ds-glass--dark-waters
+  @include mixins.glass('dark-waters')
+
+.ds-glass--liquid-stack
+  @include mixins.glass('liquid-stack')
+
+.ds-glass--liquid-reflex
+  @include mixins.glass('liquid-reflex')
+
+.ds-glass--liquid-bubble
+  @include mixins.glass('liquid-bubble')
+
+.ds-glass--forge-panel
+  @include mixins.glass('forge-panel')
+
+.ds-glass--workspace-switcher
+  background: map.get($-ws-container, 'bg')
+  border-radius: .75rem
+  border: 1px solid map.get($-ws-container, 'border')
+  box-shadow: map.get($-ws-container, 'shadow')
+  backdrop-filter: blur(map.get($-ws-container, 'blur'))

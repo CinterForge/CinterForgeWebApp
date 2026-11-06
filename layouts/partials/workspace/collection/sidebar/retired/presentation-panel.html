@@ -1,0 +1,54 @@
+{{- $collection := .Collection -}}
+{{- $finderCardfileID := .FinderCardfileID -}}
+
+{{/*
+  presentation-panel.html — Panel-style renderer (Phase 2: adds panel metadata).
+
+  Mirrors the same panel metadata map as presentation-hybrid.html so every
+  presentation variant can be identified by stable attributes rather than title text.
+*/}}
+
+{{/* Panel metadata map: group name → {sectionKey, dataKind, panelType, scope, parent} */}}
+{{- $panelMeta := dict
+	"steam stuff" (dict "sectionKey" "steam" "dataKind" "catalog" "panelType" "catalog-with-local-state")
+	"conversations" (dict "sectionKey" "conversations" "dataKind" "static" "panelType" "static")
+	"control cards" (dict "sectionKey" "control" "dataKind" "real-folder" "panelType" "card-folders" "scope" "control" "parent" "")
+	"source cards" (dict "sectionKey" "source" "dataKind" "real-folder" "panelType" "media-source-group")
+	"craftmaster" (dict "sectionKey" "craftmaster" "dataKind" "real-folder" "panelType" "grouped-cards" "scope" "craftmaster" "parent" "")
+	"tcg" (dict "sectionKey" "tcg" "dataKind" "real-folder" "panelType" "deck-capable-card-folders" "scope" "tcg" "parent" "")
+	"vault" (dict "sectionKey" "vault" "dataKind" "aggregate" "panelType" "valuation-summary")
+	"collections" (dict "sectionKey" "collections" "dataKind" "virtual-folder" "panelType" "reference-sets")
+	"collections focus" (dict "sectionKey" "collections_focus" "dataKind" "static" "panelType" "static")
+-}}
+
+<div class="sidebar__section cards collection-sidebar-panels collection-sidebar-panels--panel">
+	{{ range $g := $collection }}
+	{{- $groupName := printf "%v" $g.group -}}
+	{{- $normalizedGroup := lower (replace $groupName "_" " ") -}}
+	{{- $meta := index $panelMeta $normalizedGroup | default (dict "sectionKey" $normalizedGroup "dataKind" "static" "panelType" "unknown") -}}
+	<details id="{{ printf "collection-panel-group-%s" $g.group | urlize }}" data-component="panel" data-workspace="collection" data-panel name="Group {{ $g.group }}" class="card collection-sidebar-panel collection-sidebar-panel--panel"
+	data-collapsible="card" aria-expanded="false"
+	data-section-key="{{ $meta.sectionKey }}" data-data-kind="{{ $meta.dataKind }}" data-panel-type="{{ $meta.panelType }}"
+	{{ with $meta.scope }}data-cardfile-scope="{{ . }}"{{ end }} {{ with $meta.parent }}data-cardfile-parent="{{ . }}"{{ end }}
+	{{ if or (eq $normalizedGroup "steam stuff") (eq $normalizedGroup "control cards") }}open{{ end }}>
+    <summary data-panel-summary title="{{ $g.group }}" class="card__header">
+      <h3 class="card__title">{{ $g.group }}</h3>
+      {{ with $g.headerNote }}<span class="badge">{{ . }}</span>{{ end }}
+    </summary>
+    <div data-panel-content data-panel-controls class="{{ if eq $normalizedGroup "control cards" }}control-card-folder{{ end }}">
+      {{ if eq $normalizedGroup "control cards" }}
+      <section class="promptcard-tree" aria-label="Media folders">
+        <ul class="promptcard-tree__list" role="tree" data-cardfile-tree
+          data-cardfile-owner="{{ $finderCardfileID }}"></ul>
+      </section>
+      {{ else }}
+      {{ partial "workspace/collection/sidebar/legacy-tree.html" (dict
+        "Nodes" $g.nodes
+        "Level" 1
+        "SectionName" $g.group
+      ) }}
+      {{ end }}
+    </div>
+  </details>
+  {{ end }}
+</div>

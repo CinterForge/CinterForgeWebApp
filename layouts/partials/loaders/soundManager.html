@@ -1,0 +1,12 @@
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    if (typeof SoundManager !== 'function') return;
+    var manager = window.Cinter && Cinter.gComponents && Cinter.gComponents.SoundManager;
+    if (!manager) manager = window.SoundManagerInstance || new SoundManager();
+    manager.init();
+    window.SoundManagerInstance = manager;
+    manager.loadManifest(new URL('./Assets/Audio/soundMap.json', document.baseURI).href).catch(function (error) {
+      console.warn('[SoundManager] Manifest load failed:', error);
+    });
+  }, { once: true });
+</script>

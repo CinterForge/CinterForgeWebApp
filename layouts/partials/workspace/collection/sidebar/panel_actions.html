@@ -1,0 +1,37 @@
+{{/*
+  panel_actions.html — Panel header action buttons.
+
+  Emits toolbar buttons based on sectionKey rather than title text matching.
+  This is used by the hybrid variant of collection_panel_list.html.
+
+  Parameters:
+    sectionKey      — stable section identifier
+    normalizedGroup — lowercase group name (for legacy compatibility)
+    headerNote      — optional badge note from panel data
+    finderCardfileID — cardfile tree owner ID
+*/}}
+{{ $sectionKey := or .sectionKey "" }}
+{{ $headerNote := .headerNote }}
+{{/* Folder add button */}}
+{{ if or (eq $sectionKey "control") (eq $sectionKey "tcg") }}
+<button type="button" class="collection-panel__summary-action collection-panel__summary-action--folder sprite-button" data-toolbar-button data-collection-folder-menu-trigger aria-label="Add new folder" title="Add new folder">
+	{{ partial "sprite.html" (dict "name" "folderBadgePlus" "title" "Add new folder") }}
+</button>
+{{ end }}
+
+{{ if eq $sectionKey "projects" }}
+<button type="button" class="collection-panel__summary-action collection-panel__summary-action--new sprite-button" data-toolbar-button data-collection-new-project-trigger data-action="new-project" aria-label="New Project" title="New Project">
+	{{ partial "sprite.html" (dict "name" "plus" "title" "New Project") }}
+</button>
+{{ end }}
+
+{{ if eq $sectionKey "vault" }}
+<button type="button" class="collection-panel__summary-action collection-panel__summary-action--new sprite-button" data-toolbar-button data-collection-action-menu-trigger aria-label="Identifire" title="Identifire">
+	{{ partial "sprite.html" (dict "name" "scanner" "title" "Identifire") }}
+</button>
+{{ end }}
+
+{{/* CraftMaster uses the plus button above for new-card behavior. */}}
+
+{{/* Header note badge */}}
+{{ with $headerNote }}<span class="badge">{{ . }}</span>{{ end }}

@@ -1,0 +1,55 @@
+{{- /* Sprite icon helper (uses in-page <symbol> sprite from assets/svg)
+     Usage:
+       {{ partial "sprite.html" (dict "name" "shuffle") }}
+       {{ partial "sprite.html" (dict "name" "shuffle" "class" "icon--sm text-accent" "title" "Shuffle" "width" "18" "height" "18") }}
+
+      Parameters:
+        - name (string, required): The name of the icon (without the "icon-" prefix or .svg extension).
+        - class (string, optional): Additional CSS classes to apply to the SVG element.
+        - title (string, optional): Title for accessibility. If provided, aria-hidden will be false.
+        - hidden (bool, optional): If true, sets aria-hidden="true". Defaults to true if no title is provided.
+        - width (string|int, optional): Width of the SVG element. Defaults to "18".
+        - height (string|int, optional): Height of the SVG element. Defaults to "18".
+      Example usage:
+
+        1. Basic usage:
+          {{ partial "sprite.html" (dict "name" "shuffle") }}
+          {{ partial "sprite.html" (dict "name" "shuffle" "class" "icon--sm text-accent" "title" "Shuffle") }}
+
+        2. With custom dimensions:
+          {{ partial "sprite.html" (dict "name" "shuffle" "width" "24" "height" "24") }}
+
+        3. With button:
+         <button data-toolbar-button class="sprite-button" data-toggle="shuffle" aria-controls="prompt-seed" aria-expanded="true" onclick="">
+           {{ partial "sprite.html" (dict "name" "shuffle" "title" "Random Toggle") }}
+         </button>
+
+      Note: This partial assumes that you have a sprite file (e.g., assets/svg/sprite.svg) that contains <symbol> elements with IDs matching the pattern "icon-{name}".
+      Note: We use /partials/loaders/sprite.svg to load the sprite file into the page.
+
+*/ -}}
+
+{{- $name    := .name | default .name -}}
+{{- if not $name -}}
+  {{- errorf "sprite.html: missing name/name parameter" -}}
+{{- end -}}
+
+{{- $class   := .class | default "" -}}
+{{- $title   := .title -}}
+{{- $hidden  := .hidden | default (not $title) -}}
+{{- $width   := .width  | default "18" -}}
+{{- $height  := .height | default "18" -}}
+
+{{- /* match id generation in loaders/sprite.svg */ -}}
+{{- $stem := lower (printf "%s" $name) -}}
+{{- $safe := replaceRE "[^A-Za-z0-9_-]+" "-" $stem -}}
+{{- $id   := printf "icon-%s" $safe -}}
+
+<svg class="icon {{ $class }}"
+     width="{{ $width }}" height="{{ $height }}"
+     {{ if $hidden }}aria-hidden="true"{{ else }}role="img"{{ end }}
+     focusable="false">
+  {{- if $title }}<title>{{ $title }}</title>{{ end -}}
+  <use href="#{{ $id }}"></use>
+</svg>
+

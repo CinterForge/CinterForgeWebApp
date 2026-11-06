@@ -1,0 +1,102 @@
+<div id="WorkspaceUI">
+  <div id="mosaic-workspace">
+
+    <div id="mosaic-panel-1" class="panel" data-ui="mac" data-ui-events>
+    
+      <!-- Workspace Lower Panel Controls -->
+      <div class="panel-body">
+    
+        <!-- Start Section - TYSCard Picker -->
+        <div class="panel-section section-start">
+
+    
+          <!-- Type Selection -->
+          <div class="btn-group" data-animation="fadeInUp">
+            <button type="button" onclick="" title="">
+              <span class="label">Type: </span>
+              <select id="Types" name="Types" class="select form-control" onchange="Cinter.HandleCommand(this);">
+                <optgroup id="TypeNames" label="Card Types">
+                  <option value="Type_1">No Sites Available</option>
+                </optgroup>
+              </select>
+            </button>
+          </div>
+
+          <!-- Year Selection -->
+          <div class="btn-group"  data-animation="fadeInUp">
+            <button type="button" onclick="" title="">
+              <span class="label">Year: </span>
+              <select id="Years" name="Years" class="select form-control" onchange="Cinter.HandleCommand(this);">
+                <optgroup id="YearNames" label="Years">
+                  <option value="Year1">Coming soon...</option>
+                </optgroup>
+              </select>
+            </button>
+          </div>
+
+          <!-- Set Selection -->
+          <div class="btn-group"  data-animation="fadeInUp">
+            <button type="button" onclick="" title="">
+              <span class="label">Set: </span>
+              <select id="Sets" name="Sets" class="select form-control" onchange="Cinter.HandleCommand(this);">
+                <optgroup id="SetNames" label="Sets">
+                  <option value="Set1">Coming soon...</option>
+                </optgroup>
+              </select>
+            </button>
+          </div>
+
+          <!-- Card Selection -->
+          <div class="btn-group"  data-animation="fadeInUp">
+            <button type="button" onclick="" class="btn btn-default form-inline" title="">
+              <span class="label">Card: </span>
+              <select id="Cards" name="Cards" class="select form-control" onchange="Cinter.HandleCommand(this);">
+                <optgroup id="CardNames" label="Cards">
+                  <option value="Card1">Coming soon...</option>
+                </optgroup>
+              </select>
+            </button>
+          </div>
+
+        </div>
+
+        <!-- End Section -->
+        <div class="panel-section section-end">
+
+          <!-- * Playbar * -->
+          <div class="btn-group" data-playbar data-animation="fadeInUp" data-anim-when="once" data-anim-delay="500" data-anim-duration="5000">
+            <!-- Previous Button -->
+            <button type="button" class="btn btn-default" title="Prev" src="../../../Assets/Images/Prev.png"
+              id="PrevBtn" name="Prev" role="button"ontouchstart="Cinter.HandleCommand(this);" onClick="Cinter.HandleCommand(this);"  onmouseover="Cinter.ButtonOver(this);"
+              onmouseout="Cinter.ButtonOut(this);">
+              <span class="btn-id-label visually-hidden">Prev</span>
+              <svg class="icon" width="18" height="18" aria-hidden="true" focusable="false">
+                <use href="#icon-prevendfill"></use>
+              </svg>
+            </button>
+            <!-- Play Button -->
+            <button type="button" class="btn btn-default" title="Play" src="../../../Assets/Images/Play.png"
+              id="PlayBtn" name="Play" role="button" ontouchstart="Cinter.HandleCommand(this);" onClick="Cinter.HandleCommand(this);" onmouseover="Cinter.ButtonOver(this);"
+              onmouseout="Cinter.ButtonOut(this);">
+              <span class="btn-id-label visually-hidden">Play</span>
+              <svg class="icon" width="18" height="18" aria-hidden="true" focusable="false">
+                <use href="#icon-playfill"></use>
+              </svg>
+            </button>
+            <!-- Next Button -->
+            <button type="button" class="btn btn-default" title="Next" src="../../../Assets/Images/Next.png"
+              id="NextBtn" name="Next" role="button" ontouchstart="Cinter.HandleCommand(this);" onClick="Cinter.HandleCommand(this);" onmouseover="Cinter.ButtonOver(this);"
+              onmouseout="Cinter.ButtonOut(this);">
+              <span class="btn-id-label visually-hidden">Next</span>
+              <svg class="icon" width="18" height="18" aria-hidden="true" focusable="false">
+                <use href="#icon-nextendfill"></use>
+              </svg>
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>

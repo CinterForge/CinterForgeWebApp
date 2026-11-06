@@ -1,0 +1,185 @@
+@use "../core/mixins" as *
+
+[data-ui="mac"]
+  // Toolbar
+  [data-toolbar]
+    @include glass(rgba(255,255,255,.32), 12px, 140%, var(--ui-radius-lg), rgba(255,255,255,.5))
+    display: grid
+    grid-template-columns: 1fr auto 1fr
+    gap: var(--ui-space-sm)
+    align-items: center
+    padding: .5rem .75rem
+    border-radius: var(--ui-radius-lg)
+
+  [data-toolbar-button]
+    background: transparent
+    border: 1px solid color-mix(in oklab, var(--ui-border) 75%, white 25%)
+    border-radius: var(--ui-radius-9999)
+    // Center icon inside a fixed, compact button
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    width: 32px
+    height: 32px
+    padding: 0
+    line-height: 1
+    transition: background-color 162ms ease-in-out, transform 162ms ease-in-out, box-shadow 162ms ease-in-out
+    // Ensure button inherits the accent color for its icon
+    color: inherit
+    box-shadow: 0 -0.5px 0.5px 0.25px #ffffff33  // var(--ui-shadow-glass)
+
+    &:hover,
+    &:focus-visible
+      background: transparent // color-mix(in oklab, var(--ui-panel) 55%, white 45%)
+      // Accent on hover/focus
+      color: var(--ui-accent)
+      outline: 2px solid color-mix(in oklab, var(--ui-accent) 45%, transparent 55%)
+      box-shadow: 0 0 8px 1px var(--ui-accent)
+      .icon
+        transform: scale(1.08)
+
+    // SVG icon sizing; color comes from parent via currentColor
+    .icon
+      // Smaller initial icon size; inherits color
+      width: 2rem
+      height: 1.25rem // 0.9rem
+      fill: currentColor
+      transition: transform 162ms ease-in-out
+
+  // Panel
+  [data-panel]
+    @include glass(rgba(255,255,255,.25), 12px, 140%, var(--ui-radius-lg), rgba(255,255,255,.45))
+    border-radius: var(--ui-radius-lg)
+    padding: 0 var(--ui-space-sm)
+    box-shadow: var(--ui-shadow-card)
+
+  // Sidebar
+  [data-sidebar]
+    @include glass(rgba(255,255,255,.22), 12px, 140%, var(--ui-radius-lg), rgba(255,255,255,.4))
+    border-radius: var(--ui-radius-lg)
+    padding: .5rem
+    overflow: auto
+
+  // Status bar
+  [data-statusbar]
+    @include glass(rgba(255,255,255,.32), 12px, 140%, var(--ui-radius-md), rgba(255,255,255,.5))
+    padding: .375rem .75rem
+    border-radius: var(--ui-radius-md)
+    font-size: .875rem
+
+  // Cards (albums/collections)
+  [data-card]
+    background: color-mix(in oklab, var(--ui-panel) 60%, white 40%)
+    border: 1px solid color-mix(in oklab, var(--ui-border) 75%, white 25%)
+    border-radius: var(--ui-radius-lg)
+    box-shadow: 0 8px 24px rgba(0,0,0,.12)
+    padding: .5rem
+    display: grid
+    grid-template-rows: auto 1fr auto
+    gap: .375rem
+    &:hover
+      outline: 2px solid color-mix(in oklab, var(--ui-accent) 45%, transparent 55%)
+
+  // Tables (list view)
+  [role="table"], table[data-table]
+    width: 100%
+    border-collapse: separate
+    border-spacing: 0
+    font-size: .9375rem
+    th, td
+      padding: .5rem .75rem
+      border-bottom: 1px solid color-mix(in oklab, var(--ui-border) 80%, white 20%)
+    thead th
+      text-align: left
+      color: var(--ui-muted)
+      position: sticky
+      top: 0
+      background: color-mix(in oklab, var(--ui-panel) 75%, white 25%)
+
+  // Menus (dropdown)
+  [role="menu"][data-menu]
+    @include glass(rgba(255,255,255,.36), 10px, 140%, var(--ui-radius-md), rgba(255,255,255,.5))
+    padding: .25rem
+    border-radius: var(--ui-radius-md)
+    min-width: 180px
+    box-shadow: 0 12px 28px rgba(0,0,0,.2)
+    [role="menuitem"]
+      display: block
+      padding: .375rem .5rem
+      border-radius: var(--ui-radius-sm)
+      &:hover
+        background: color-mix(in oklab, var(--ui-panel) 55%, white 45%)
+
+  // Playbar component
+  [data-playbar]
+    background: color-mix(in oklab, var(--ui-panel) 60%, white 40%)
+    border: 1px solid color-mix(in oklab, var(--ui-border) 75%, white 25%)
+    border-radius: var(--ui-radius-lg)
+    box-shadow: 0 8px 24px rgba(0,0,0,.12)
+    padding: .5rem
+    display: flex
+    flex-flow: row nowrap
+    align-items: center
+    justify-content: center
+    gap: .375rem
+    width: auto
+    // Default icon/text color; icons use currentColor
+    color: var(--ui-muted)
+    // &:hover
+    //   outline: 2px solid color-mix(in oklab, var(--ui-accent) 45%, transparent 55%)
+
+  // Playbar Buttons
+  [data-playbar] [role="button"],
+  [data-up-down] [role="button"]
+    background: transparent
+    border: 1px solid color-mix(in oklab, var(--ui-border) 75%, white 25%)
+    border-radius: var(--ui-radius-9999)
+    // Center icon inside a fixed, compact button
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    width: var(--play-btn-size, 32px)
+    height: var(--play-btn-size, 32px)
+    padding: 0
+    line-height: 1
+    transition: background-color 162ms ease-in-out, transform 162ms ease-in-out, box-shadow 162ms ease-in-out
+    // Ensure button inherits the accent color for its icon
+    color: inherit
+    box-shadow: 0 -0.5px 0.5px 0.25px #ffffff33  // var(--ui-shadow-glass)
+
+
+    &:hover,
+    &:focus-visible
+      background: color-mix(in oklab, var(--ui-panel) 55%, white 45%)
+      // Accent on hover/focus
+      color: var(--ui-accent)
+      outline: 2px solid color-mix(in oklab, var(--ui-accent) 45%, transparent 55%)
+      box-shadow: 0 0 8px 1px var(--ui-accent)
+      .icon
+        transform: scale(1.08)
+
+    // SVG icon sizing; color comes from parent via currentColor
+    .icon
+      // Smaller initial icon size; inherits color
+      width: var(--play-icon-size, 0.9rem)
+      height: var(--play-icon-size, 0.9rem)
+      fill: currentColor
+      transition: transform 162ms ease-in-out
+
+    // Active state: use class or ARIA pressed
+    &.is-active,
+    &[aria-pressed="true"]
+      color: var(--ui-accent)
+
+    // & .play-button,
+    // & .prev-button,
+    // & .next-button
+    //   width: 2rem
+    //   height: 20rem
+    //   background: white
+    //   opacity: .6
+    //   &:hover
+    //     opacity: 1
+
+  // [data-up-down] [role="button"]
+  //   stroke: transparent

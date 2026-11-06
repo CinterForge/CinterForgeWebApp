@@ -1,0 +1,53 @@
+{
+  "head": [
+    {
+      "value": "CraftMaster Character",
+      "label": "Character",
+      "title": "Character",
+      "descriptor": "CraftMaster Character",
+      "file": "Assets/Templates/CRAFTMASTER-Skin/CRAFTMASTER-Skin.psd"
+    }
+  ],
+  "groups": [
+    {
+      "name": "CraftMaster",
+      "items": [
+        {
+          "value": "CraftMaster Base",
+          "label": "Base",
+          "title": "Base",
+          "descriptor": "CraftMaster Base",
+          "file": "Assets/Templates/CRAFTMASTER-Base/CRAFTMASTER-Base.psd"
+        },
+        {
+          "value": "CraftMaster Character",
+          "label": "Character",
+          "title": "Character",
+          "descriptor": "CraftMaster Character",
+          "file": "Assets/Templates/CRAFTMASTER-Skin/CRAFTMASTER-Skin.psd"
+        },
+        {
+          "value": "CraftMaster Map",
+          "label": "Map",
+          "title": "Map",
+          "descriptor": "CraftMaster Map",
+          "file": "Assets/Templates/CRAFTMASTER-Map/CRAFTMASTER-Map.psd"
+        },
+        {
+          "value": "CraftMaster Structure",
+          "label": "Structure",
+          "title": "Structure",
+          "descriptor": "CraftMaster Structure",
+          "file": "Assets/Templates/CRAFTMASTER-Structure/CRAFTMASTER-Structure.psd"
+        },
+        {
+          "value": "CraftMaster Village",
+          "label": "Village",
+          "title": "Village",
+          "descriptor": "CraftMaster Character",
+          "file": "Assets/TemplatesCRAFTMASTER-Village/CRAFTMASTER-Village.psd"
+        }
+      ]
+    }
+  ]
+}

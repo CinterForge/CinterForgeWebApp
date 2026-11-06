@@ -1,0 +1,34 @@
+<div id="HelpPanel" data-help-panel hidden aria-hidden="true">
+  <div data-help-panel-backdrop data-action="close-help-panel"></div>
+
+  <section
+    data-help-panel-surface
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="help-panel-title"
+    aria-describedby="help-panel-description"
+  >
+    <header data-help-panel-header>
+      <div>
+        <h2 id="help-panel-title">Help</h2>
+        <p id="help-panel-description">Guides and workspace help content.</p>
+      </div>
+      <button type="button" data-action="close-help-panel" aria-label="Close help">
+        {{ partial "sprite.html" (dict "name" "xmark" "title" "Close help") }}
+      </button>
+    </header>
+
+    <div data-help-panel-grid>
+      <aside data-help-panel-aside aria-label="Help topics">
+        <nav data-help-panel-nav>
+          <button type="button" data-help-nav-item disabled>Loading topics…</button>
+        </nav>
+      </aside>
+
+      <section data-help-panel-content aria-live="polite">
+        <div data-help-panel-state>Loading help content…</div>
+        <article data-help-panel-article hidden></article>
+      </section>
+    </div>
+  </section>
+</div>

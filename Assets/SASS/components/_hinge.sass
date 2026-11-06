@@ -1,0 +1,105 @@
+@use '../core/mixins' as mixins
+
+// Hinge Panel — 3D flip within a grid cell. Shared spacing comes from mixin helpers.
+$hinge-dur: 420ms
+$hinge-ease: cubic-bezier(.22,.61,.36,1)
+
+// .sample-easing {
+//     transition-timing-function: ease;
+//     transition-timing-function: ease-in;
+//     transition-timing-function: ease-out;
+//     transition-timing-function: ease-in-out;
+//     transition-timing-function: cubic-bezier(0.4, -0.2, 0.42, 1.2);
+//     transition-timing-function: steps(7);
+//     transition-timing-function: steps(5, jump-none);
+//     transition-timing-function: steps(8, jump-both);
+//     transition-timing-function: steps(4, jump-start);
+//     transition-timing-function: steps(2, jump-end);
+//     transition-timing-function: step-start;
+//     transition-timing-function: step-end;
+//     transition-timing-function: linear(0, 0.25 25% 75%, 1);
+//     transition-timing-function: linear(0, 0.063, 0.25, 0.563, 1 36.4%, 0.812, 0.75, 0.813, 1 72.7%, 0.953, 0.938, 0.953, 1 90.9%, 0.984, 1 100% 100%);
+//     transition-timing-function: ease, steps(3), cubic-bezier(1, 0, 0, 1), linear(0 0%, -0.25, 1.25, 1 100%);
+// }
+
+
+.layout-type
+  .layout--hinge
+    display: grid
+    grid-template-rows: 1fr auto
+    grid-template-areas: "stage" "controls"
+    min-height: 50vh
+
+  .stage
+    grid-area: stage
+    position: relative
+    perspective: 1200px
+    transform-style: preserve-3d
+    overflow: clip
+
+  .controls
+    grid-area: controls
+    display: flex
+    flex-wrap: wrap
+    gap: mixins.s('sm')
+    padding: mixins.s('md')
+
+  .btn
+    appearance: none
+    border: 0
+    padding: mixins.s('sm') .8rem
+    border-radius: mixins.r('md')
+    background: #222
+    color: #fff
+    cursor: pointer
+
+  .panel
+    position: absolute
+    inset: 0
+    display: grid
+    grid-template-rows: auto 1fr
+    background: #0f0f10
+    color: #fff
+    opacity: 0
+    pointer-events: none
+    transition: transform $hinge-dur $hinge-ease, opacity $hinge-dur $hinge-ease
+    backface-visibility: hidden
+    will-change: transform, opacity
+    box-shadow: 0 10px 30px rgba(0,0,0,.35)
+
+    &__header
+      padding: mixins.s('lg') mixins.s('xl')
+      font-weight: 600
+      border-bottom: 1px solid rgba(255,255,255,.08)
+
+    &__body
+      padding: mixins.s('xl')
+      overflow: auto
+
+    // Default hidden poses
+    &.hinge-left
+      transform-origin: left center
+      transform: rotateY(-90deg)
+    &.hinge-right
+      transform-origin: right center
+      transform: rotateY(90deg)
+
+    // Entered/interactive
+    &.is-active
+      opacity: 1
+      pointer-events: auto
+      transform: rotateY(0deg)
+
+    // Exit poses
+    &.is-exit.hinge-left
+      opacity: 0
+      transform: rotateY(90deg)
+    &.is-exit.hinge-right
+      opacity: 0
+      transform: rotateY(-90deg)
+
+  @media (prefers-reduced-motion: reduce)
+    .panel
+      transition: none
+      transform: none !important
+      opacity: 1 !important

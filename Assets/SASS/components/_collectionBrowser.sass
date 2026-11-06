@@ -1,0 +1,1058 @@
+@use 'sass:map'
+@use '../core/variables' as vars
+
+#CollectionBrowser, [data-component="collection-browser"], .collection-browser-dialog
+  position: relative
+  width: min(92vw, 1280px)
+  max-width: 1280px
+  height: min(86vh, 760px)
+  max-height: 760px
+  border: 1px solid hsla(0,0%,100%,.62)
+  border-radius: 12px
+  background: hsla(220, 90%, 5%, .82)
+  color: rgba(255,255,255,.9)
+  padding: 0
+
+  &::backdrop
+    background: rgba(0,0,0,.55)
+    backdrop-filter: blur(2px)
+
+  .collection-browser-json-viewer
+    position: absolute
+    inset: 0
+    z-index: 40
+    display: grid
+    place-items: center
+    background: hsla(220, 90%, 5%, .82)
+    backdrop-filter: blur(2px) saturate(120%)
+    padding: 1rem
+
+    &[hidden]
+      display: none
+
+    &__surface
+      width: min(100%, 960px)
+      max-height: min(100%, 640px)
+      display: grid
+      grid-template-rows: auto minmax(0, 1fr)
+      border: 1px solid hsla(0, 0%, 100%, .82)
+      border-radius: 10px
+      background: linear-gradient(180deg, oklch(64.1% 0.171 232.4 / 0.34), oklch(48.9% 0.165 231.8 / 0.26)) // hsla(222, 20%, 9%, .96)
+      overflow: clip
+      padding: 1rem
+
+    &__header
+      display: flex
+      align-items: center
+      justify-content: space-between
+      gap: .5rem
+      padding: .5rem .75rem
+      border-bottom: 1px solid hsla(0, 0%, 100%, .1)
+
+    &__title
+      font-size: .85rem
+      font-weight: 600
+      letter-spacing: .02em
+
+    &__close
+      appearance: none
+      border: 1px solid hsla(0,0%,100%,.14)
+      border-radius: 8px
+      padding: .35rem .6rem
+      font-size: .76rem
+      color: rgba(255,255,255,.9)
+      background: rgba(255,255,255,.08)
+      cursor: pointer
+
+    &__content
+      margin: 0
+      padding: .75rem
+      overflow: auto
+      white-space: pre
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace
+      font-size: .78rem
+      line-height: 1.45
+      color: rgba(255,255,255,.92)
+
+#CollectionBrowserContainer, [data-component="collection-browser-shell"], .collection-browser-shell
+  display: grid
+  grid-template-rows: auto minmax(0, 1fr)
+  height: 100%
+
+  .collection-browser-shell__top
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: .5rem
+    padding: .5rem .75rem
+    border-bottom: 1px solid hsla(0,0%,100%,.08)
+
+  .collection-browser-shell__title
+    font-size: .9rem
+    font-weight: 600
+    letter-spacing: .03em
+    color: rgba(255,255,255,.92)
+
+  .collection-browser-shell__actions
+    display: inline-flex
+    align-items: center
+    margin-left: auto
+
+  .collection-browser-shell__apply
+    appearance: none
+    border: 1px solid hsla(211, 86%, 68%, .42)
+    border-radius: 8px
+    padding: .4rem .7rem
+    font-size: .76rem
+    line-height: 1
+    color: rgba(255,255,255,.92)
+    background: linear-gradient(180deg, hsla(210, 78%, 62%, .34), hsla(210, 74%, 48%, .26))
+    cursor: pointer
+
+    &:disabled
+      opacity: .45
+      cursor: default
+
+  .collection-browser-shell__close
+    appearance: none
+    border: 1px solid hsla(0,0%,100%,.14)
+    border-radius: 8px
+    padding: .4rem .65rem
+    font-size: .78rem
+    color: rgba(255,255,255,.86)
+    background: rgba(255,255,255,.06)
+
+  .collection-browser-shell__body
+    min-height: 0
+    display: grid
+    grid-template-columns: 320px minmax(0, 1fr) 340px
+    gap: .5rem
+    padding: .5rem
+
+  .collection-browser-shell__pane
+    min-width: 0
+    min-height: 0
+    border: 1px solid hsla(0,0%,100%,.08)
+    border-radius: 10px
+    background: rgba(255,255,255,.03)
+    padding: .5rem
+    overflow-y: auto
+    overflow-x: hidden
+    scrollbar-gutter: stable
+
+  .collection-browser-template-label
+    display: block
+
+  .collection-browser-template-select
+    width: 100%
+
+  [data-collection-browser-artwork-preview][hidden]
+    display: none !important
+
+  .collection-browser-folder-count-badge
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    min-width: 1.5rem
+    height: 1.25rem
+    padding: 0 .45rem
+    border-radius: 9999px
+    background: hsla(215, 38%, 56%, 0.26)
+    border: 1px solid hsla(215, 52%, 72%, 0.44)
+    color: hsl(0 0% 96%)
+    font-size: .72rem
+    line-height: 1
+    font-weight: 600
+
+  .collection-browser-json-trigger
+    appearance: none
+    border: none
+    background: transparent
+    padding: 0
+    cursor: pointer
+    text-align: left
+    text-decoration: underline
+    text-underline-offset: .12em
+
+[data-collection-browser-folder-picker]
+  width: 100%
+  position: relative
+  z-index: 7
+
+  [data-popover="dropdown"]
+    display: block
+    width: 100%
+    position: relative
+    z-index: 8
+    --panel-min-inline-size: 10rem
+    --panel-max-inline-size: 12rem
+
+  [data-role="trigger"]
+    width: 100%
+
+  [data-role="panel"],
+  [data-role="surface"],
+  [data-role="list"],
+  [data-role="group-list"],
+  [data-role="item"]
+    width: 100%
+
+  [data-role="panel"]
+    z-index: 3000
+
+  [data-role="option"]
+    width: 100%
+    min-width: 0
+
+.collection-browser-cardfile-shell,
+.template-cardfile-shell
+  display: flex
+  flex-direction: column
+  gap: .5rem
+  min-height: 24rem
+  height: 100%
+
+.collection-browser-cardfile-toolbar,
+.template-cardfile-toolbar
+  display: flex
+  justify-content: flex-start
+  align-items: center
+
+#collection-browser-cardfile.promptcard-panel__body
+  flex: 1 1 auto
+  min-height: 0
+
+#collection-browser-cardfile .promptcard-view--browser
+  flex: 1 1 auto
+  min-height: 0
+  overflow: clip
+
+#collection-browser-cardfile .promptcard-gallery
+  position: relative
+  flex: 1 1 auto
+  display: flex
+  flex-direction: column
+  min-height: 0
+
+  [data-cardfile-empty]
+    position: absolute
+    inset: 0
+    z-index: 2
+    display: none
+    place-items: center
+    pointer-events: none
+
+    .banner-wrapper-offset
+      pointer-events: auto
+
+  &:has([data-cardfile-gallery-grid]:empty) [data-cardfile-empty]
+    display: grid
+
+  [data-cardfile-gallery-grid]
+    position: relative
+    z-index: 1
+    display: grid
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr))
+    gap: .5rem
+    align-content: start
+    overflow-y: auto
+    overflow-x: hidden
+    scrollbar-gutter: stable
+    padding-right: 2px
+    min-height: 0
+
+[data-collection-browser-template-menu]
+  display: grid
+  gap: .35rem
+
+  label
+    font-size: .72rem
+    letter-spacing: .05em
+    text-transform: uppercase
+    color: rgba(255,255,255,.64)
+
+[data-collection-browser-under-viewer]
+  display: flex
+  flex-direction: column
+  gap: .5rem
+  min-height: 0
+
+.collection-browser-card-artwork-preview,
+.template-card-artwork-preview
+  border-radius: .5rem
+  overflow: clip
+  border: 1px solid hsla(0,0%,100%,.08)
+  background: rgba(0,0,0,.2)
+  min-height: 128px
+  display: grid
+  place-items: center
+
+  img
+    width: 100%
+    height: auto
+    max-height: 240px
+    object-fit: contain
+
+.collection-browser-asset-list,
+.template-asset-list
+  margin: 0
+  padding: 0
+  list-style: none
+  display: grid
+  gap: .45rem
+  max-height: 20rem
+  overflow-y: auto
+  overflow-x: hidden
+  scrollbar-gutter: stable
+
+  &__item
+    display: flex
+    justify-content: space-between
+    align-items: baseline
+    gap: .75rem
+    padding: .45rem .55rem
+    border-radius: .35rem
+    border: 1px solid hsla(0,0%,100%,.06)
+    background: rgba(0,0,0,.14)
+
+  &__name
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace
+    font-size: .78rem
+    color: rgba(255,255,255,.9)
+    overflow: clip
+    text-overflow: ellipsis
+    white-space: nowrap
+
+  &__detail
+    font-size: .7rem
+    color: rgba(255,255,255,.62)
+    white-space: nowrap
+
+  &__empty
+    font-size: .78rem
+    color: rgba(255,255,255,.62)
+
+[data-collection-browser-controls]
+  min-height: 0
+  overflow-x: hidden
+  color: #fff
+
+  .form-group > label,
+  input,
+  select,
+  textarea,
+  button,
+  .cinter-display,
+  .output-value
+    color: #fff
+
+#ForgeSourceCardPicker,
+#BreweryCardPicker,
+[data-component="source-card-picker"],
+[data-component="brewery-card-picker"],
+.source-card-picker-dialog
+  position: relative
+  width: min(86vw, 1040px)
+  max-width: 1040px
+  height: min(82vh, 720px)
+  max-height: 720px
+  border: 1px solid hsla(0,0%,100%,.62)
+  border-radius: 12px
+  background: hsla(220, 90%, 5%, .86)
+  color: rgba(255,255,255,.9)
+  padding: 0
+
+  &::backdrop
+    background: rgba(0,0,0,.55)
+    backdrop-filter: blur(2px)
+  .source-card-picker-shell
+    display: grid
+    grid-template-rows: auto minmax(0, 1fr)
+    height: 100%
+
+  .source-card-picker-shell__top
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: .5rem
+    padding: .5rem .75rem
+    border-bottom: 1px solid hsla(0,0%,100%,.08)
+
+  .source-card-picker-shell__title
+    font-size: .9rem
+    font-weight: 600
+    letter-spacing: .03em
+
+  .source-card-picker-shell__actions
+    display: inline-flex
+    align-items: center
+    gap: .5rem
+    margin-left: auto
+
+  .source-card-picker-shell__count
+    font-size: .74rem
+    color: rgba(255,255,255,.66)
+    white-space: nowrap
+
+  .source-card-picker-shell__apply,
+  .source-card-picker-shell__clear,
+  .source-card-picker-shell__close
+    appearance: none
+    border: 1px solid hsla(0,0%,100%,.14)
+    border-radius: 9999px
+    padding: .4rem .65rem
+    font-size: .78rem
+    color: rgba(255,255,255,.9)
+    background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04))
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.16)
+    cursor: pointer
+    backdrop-filter: blur(10px) saturate(130%)
+
+    &:disabled
+      opacity: .45
+      cursor: default
+
+  .source-card-picker-shell__apply
+    border-color: hsla(211, 86%, 68%, .42)
+    background: linear-gradient(180deg, hsla(210, 78%, 62%, .34), hsla(210, 74%, 48%, .26))
+
+  .source-card-picker-shell__clear
+    color: rgba(255,255,255,.72)
+
+  .source-card-picker-shell__body
+    min-height: 0
+    display: grid
+    grid-template-columns: minmax(0, 1fr) 320px
+    gap: .5rem
+    padding: .5rem
+
+  .source-card-picker-shell__pane
+    min-width: 0
+    min-height: 0
+    height: 100%
+    border: 1px solid hsla(0,0%,100%,.08)
+    border-radius: 10px
+    background: rgba(255,255,255,.03)
+    padding: .5rem
+    overflow: hidden
+
+  .source-card-picker-static-panel
+    display: grid
+    grid-template-rows: auto minmax(0, 1fr)
+    min-width: 0
+    min-height: 0
+    height: 100%
+
+  .source-card-picker-static-panel__header
+    display: flex
+    align-items: center
+    min-height: 1.75rem
+    padding: 0 .25rem .35rem
+
+  .source-card-picker-static-panel__title
+    font-size: .72rem
+    font-weight: 600
+    letter-spacing: .04em
+    text-transform: uppercase
+    color: rgba(255,255,255,.58)
+
+  .source-card-picker-cardfile-shell
+    display: grid
+    grid-template-rows: auto auto minmax(0, 1fr)
+    gap: .5rem
+    min-width: 0
+    min-height: 0
+    height: 100%
+
+  .source-card-picker-toolbar
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: .35rem
+    flex-wrap: wrap
+
+  .source-card-picker-scope-tabs,
+  .source-card-picker-global-tools,
+  .source-card-picker-sort,
+  .source-card-picker-filter-group
+    display: inline-flex
+    align-items: center
+    gap: .25rem
+    padding: 2px
+    border: 1px solid hsla(0,0%,100%,.12)
+    border-radius: 9999px
+    background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.035))
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 10px 24px rgba(0,0,0,.16)
+    backdrop-filter: blur(12px) saturate(135%)
+
+  .source-card-picker-scope-tabs,
+  .source-card-picker-filter-group,
+  .source-card-picker-global-tools
+    button
+      appearance: none
+      border: 1px solid hsla(0,0%,100%,.14)
+      border-radius: 9999px
+      padding: .34rem .55rem
+      font-size: .72rem
+      color: rgba(255,255,255,.74)
+      background: rgba(255,255,255,.04)
+      cursor: pointer
+      white-space: nowrap
+      transition: background 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease
+
+      &.is-active,
+      &[aria-pressed="true"]
+        color: rgba(255,255,255,.96)
+        border-color: hsla(211, 86%, 68%, .42)
+        background: linear-gradient(180deg, hsla(210, 78%, 62%, .32), hsla(210, 74%, 48%, .22))
+        box-shadow: inset 0 0 0 1px hsla(211, 86%, 68%, .22), 0 0 14px hsla(211, 86%, 48%, .24)
+
+      &:disabled,
+      &[aria-disabled="true"]
+        color: rgba(255,255,255,.34)
+        border-color: hsla(0,0%,100%,.08)
+        background: rgba(255,255,255,.015)
+        box-shadow: none
+        cursor: not-allowed
+        opacity: .5
+
+  .source-card-picker-global-tools
+    margin-left: auto
+    gap: .25rem
+    max-width: 100%
+
+  .source-card-picker-search
+    display: inline-flex
+    align-items: center
+    gap: .25rem
+    min-height: 32px
+    padding-left: .45rem
+    border-radius: 9999px
+    cursor: text
+    transition: background 160ms ease, box-shadow 160ms ease
+
+    > svg
+      width: .9rem
+      height: .9rem
+      flex: 0 0 auto
+      color: rgba(255,255,255,.68)
+      transition: color 160ms ease, filter 160ms ease
+
+    input
+      width: 0
+      min-height: 28px
+      border: 0
+      border-radius: 9999px
+      padding: 0
+      color: rgba(255,255,255,.8)
+      background: transparent
+      font-size: .72rem
+      outline: none
+      opacity: 0
+      transition: width 180ms ease, padding 180ms ease, border-color 160ms ease, box-shadow 160ms ease, opacity 160ms ease
+
+      &::placeholder
+        color: rgba(255,255,255,.52)
+
+      &::-webkit-search-cancel-button,
+      &::-webkit-search-decoration
+        appearance: none
+        display: none
+
+      &:focus
+        width: 112px
+        padding: 0 .55rem 0 .1rem
+        opacity: 1
+
+    &:hover,
+    &:focus-within,
+    &.is-open
+      background: rgba(255,255,255,.045)
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.1)
+
+      input
+        width: 112px
+        padding: 0 .55rem 0 .1rem
+        opacity: 1
+
+    &.has-value:hover,
+    &.has-value:focus-within,
+    &.has-value.is-open
+      .source-card-picker-search__clear
+        opacity: .9
+        pointer-events: auto
+
+    &.has-value
+      > svg
+        color: rgba(132,205,255,.96)
+        filter: drop-shadow(0 0 6px rgba(90,170,255,.34))
+
+  .source-card-picker-search__clear
+    appearance: none
+    width: 22px
+    height: 22px
+    min-width: 22px
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    border: 1px solid hsla(0,0%,100%,.14)
+    border-radius: 9999px
+    padding: 0
+    margin-right: .18rem
+    color: rgba(255,255,255,.78)
+    background: rgba(255,255,255,.045)
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.1)
+    font-size: .62rem
+    line-height: 1
+    cursor: pointer
+    opacity: 0
+    pointer-events: none
+    transition: opacity 140ms ease, background 140ms ease, color 140ms ease, border-color 140ms ease
+
+    &:hover,
+    &:focus-visible
+      color: rgba(255,255,255,.96)
+      border-color: hsla(211, 86%, 68%, .42)
+      background: rgba(132,205,255,.16)
+
+  .source-card-picker-sort
+    > svg
+      width: .9rem
+      height: .9rem
+      margin-left: .45rem
+      flex: 0 0 auto
+      color: rgba(255,255,255,.68)
+
+    select
+      width: 5.65rem
+      min-height: 28px
+      border: 1px solid hsla(0,0%,100%,.1)
+      border-radius: 9999px
+      padding: 0 1.3rem 0 .65rem
+      color: rgba(255,255,255,.88)
+      background-color: rgba(14, 18, 28, .9)
+      font-size: .72rem
+      outline: none
+      cursor: pointer
+      color-scheme: dark
+
+      &:focus
+        border-color: hsla(211, 86%, 68%, .42)
+        box-shadow: 0 0 0 2px hsla(211, 86%, 48%, .16)
+
+      option
+        color: rgba(255,255,255,.92)
+        background-color: rgb(18, 23, 35)
+
+        &:checked
+          color: #fff
+          background-color: rgb(42, 96, 158)
+
+    .source-card-picker-sort-direction
+      width: 28px
+      height: 28px
+      min-width: 28px
+      padding: 0
+      position: relative
+      display: inline-grid
+      place-items: center
+      color: rgba(255,255,255,.38)
+
+      svg
+        width: .82rem
+        height: .95rem
+        position: absolute
+        inset: 50% auto auto 50%
+        transform: translate(-50%, -50%)
+        opacity: 0
+        transition: opacity 140ms ease, color 140ms ease
+
+      .source-card-picker-sort-direction__icon--asc
+        transform: translate(-50%, calc(-50% - 1px))
+
+      .source-card-picker-sort-direction__icon--desc
+        transform: translate(-50%, calc(-50% + 1px))
+
+      &[data-sort-direction="asc"] .source-card-picker-sort-direction__icon--asc,
+      &[data-sort-direction="desc"] .source-card-picker-sort-direction__icon--desc
+        opacity: 1
+
+      &:hover,
+      &:focus-visible
+        color: rgba(255,255,255,.96)
+
+  .source-card-picker-filter-bar
+    display: flex
+    min-height: 0
+    align-items: center
+    justify-content: flex-start
+    overflow: hidden
+    transition: opacity 160ms ease, transform 180ms ease
+
+  .source-card-picker-filter-group
+    max-width: 100%
+    overflow-x: auto
+    overflow-y: hidden
+    scrollbar-width: none
+    transition: opacity 160ms ease, transform 180ms ease
+
+    &::-webkit-scrollbar
+      display: none
+
+    &[hidden]
+      display: none !important
+
+    select
+      width: 7.5rem
+      min-height: 28px
+      border: 1px solid hsla(0,0%,100%,.1)
+      border-radius: 9999px
+      padding: 0 1.35rem 0 .6rem
+      color: rgba(255,255,255,.88)
+      background-color: rgba(14, 18, 28, .9)
+      font-size: .72rem
+      outline: none
+      cursor: pointer
+      color-scheme: dark
+      transition: width 180ms ease
+
+      &:focus
+        width: 10rem
+        border-color: hsla(211, 86%, 68%, .42)
+        box-shadow: 0 0 0 2px hsla(211, 86%, 48%, .16)
+
+      option
+        color: rgba(255,255,255,.92)
+        background-color: rgb(18, 23, 35)
+
+        &:checked
+          color: #fff
+          background-color: rgb(42, 96, 158)
+
+  .source-card-picker-shell__pane,
+  #source-card-picker-cardfile .promptcard-gallery__grid,
+  #brewery-card-picker-cardfile .promptcard-gallery__grid,
+  #source-card-picker-cardfile .promptcard-tree,
+  .source-card-picker-selected-list
+    scrollbar-width: none
+    -ms-overflow-style: none
+
+    &::-webkit-scrollbar
+      display: none
+
+  #source-card-picker-cardfile.promptcard-panel__body
+    display: flex
+    flex-direction: column
+    flex: 1 1 auto
+    min-height: 0
+    height: 100%
+    overflow: hidden
+
+  #brewery-card-picker-cardfile.promptcard-panel__body
+    display: flex
+    flex-direction: column
+    flex: 1 1 auto
+    min-height: 0
+    height: 100%
+    overflow: hidden
+
+  #source-card-picker-cardfile .promptcard-view--browser
+    flex: 1 1 auto
+    min-height: 0
+    height: 100%
+    overflow: hidden
+    padding-bottom: 0
+
+  #brewery-card-picker-cardfile .promptcard-view--browser
+    flex: 1 1 auto
+    min-height: 0
+    height: 100%
+    overflow: hidden
+
+  #source-card-picker-cardfile .promptcard-gallery
+    display: grid
+    grid-template-rows: auto minmax(0, 1fr)
+    flex: 1 1 auto
+    min-height: 0
+    height: 100%
+    overflow: hidden
+
+  #brewery-card-picker-cardfile .promptcard-gallery
+    display: grid
+    grid-template-rows: auto minmax(0, 1fr)
+    flex: 1 1 auto
+    min-height: 0
+    height: 100%
+    overflow: hidden
+
+  #source-card-picker-cardfile .promptcard-gallery__grid[data-cardfile-gallery-grid]
+    min-height: 0
+    overflow-y: auto
+    overflow-x: hidden
+    align-content: start
+
+  #brewery-card-picker-cardfile .promptcard-gallery__grid[data-cardfile-gallery-grid]
+    min-height: 0
+    overflow-y: auto
+    overflow-x: hidden
+    align-content: start
+    align-items: start
+    grid-auto-flow: row
+    grid-auto-rows: max-content
+
+  #brewery-card-picker-cardfile .promptcard-card
+    display: block
+    position: relative
+    aspect-ratio: 5 / 7
+    height: auto
+    align-self: start
+    min-height: 0
+    overflow: hidden
+
+  #brewery-card-picker-cardfile .promptcard-card__thumbnail
+    position: absolute
+    inset: 4px
+    width: auto
+    height: auto
+    aspect-ratio: auto
+    object-fit: cover
+
+  #brewery-card-picker-cardfile .promptcard-card__image
+    width: 100%
+    height: 100%
+    object-fit: cover
+
+  #source-card-picker-cardfile .promptcard-gallery__empty
+    overflow: hidden
+
+    .banner-wrapper-offset
+      width: min(100%, 24rem)
+      max-height: 100%
+
+  #source-card-picker-cardfile .promptcard-gallery__separator
+    grid-column: 1 / -1
+    position: sticky
+    top: 0
+    z-index: 8
+    padding: .42rem .55rem .32rem
+    border-block: 1px solid hsla(0,0%,100%,.14)
+    border-radius: 8px
+    color: rgba(255,255,255,.88)
+    background: linear-gradient(180deg, rgba(25, 32, 44, .88), rgba(15, 20, 30, .74))
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 8px 20px rgba(0,0,0,.24)
+    backdrop-filter: blur(14px) saturate(140%)
+    font-size: .72rem
+    font-weight: 700
+    letter-spacing: .08em
+    text-transform: uppercase
+
+  #source-card-picker-cardfile .promptcard-card,
+  #brewery-card-picker-cardfile .promptcard-card
+    animation: sourceCardPickerFadeDown map.get(vars.$motion-duration, 'fast') map.get(vars.$motion-easing, 'standard') both
+
+  #source-card-picker-cardfile .promptcard-card[data-cardfile-select-mode="true"] .promptcard-card__thumbnail,
+  #brewery-card-picker-cardfile .promptcard-card[data-cardfile-select-mode="true"] .promptcard-card__thumbnail
+    position: relative
+
+  #source-card-picker-cardfile .promptcard-card[data-cardfile-select-mode="true"] .promptcard-card__select-overlay,
+  #brewery-card-picker-cardfile .promptcard-card[data-cardfile-select-mode="true"] .promptcard-card__select-overlay
+    position: absolute
+    inset: 0
+    border-radius: inherit
+    background: rgba(255, 255, 255, .2)
+    opacity: 0
+    pointer-events: none
+    transition: opacity 140ms ease, background 140ms ease
+    z-index: 4
+
+  #source-card-picker-cardfile .promptcard-card[data-cardfile-select-mode="true"] .promptcard-card__select-toggle,
+  #brewery-card-picker-cardfile .promptcard-card[data-cardfile-select-mode="true"] .promptcard-card__select-toggle
+    position: absolute
+    inset-inline-start: 50%
+    inset-block-start: 50%
+    transform: translate(-50%, -50%)
+    width: 63px
+    height: 63px
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    border-radius: 9999px
+    border: 1px solid hsla(0,0%,100%,.52)
+    background: rgba(16, 18, 24, .45)
+    color: rgba(255,255,255,.92)
+    opacity: 0
+    pointer-events: none
+    z-index: 6
+    transition: opacity 140ms ease, background 140ms ease, border-color 140ms ease, color 140ms ease
+
+    .icon,
+    .cardfile-selection-icon
+      width: 39px
+      height: 39px
+
+  #source-card-picker-cardfile .promptcard-card[data-cardfile-select-mode="true"] .promptcard-card__select-overlay,
+  #source-card-picker-cardfile .promptcard-card[data-cardfile-select-mode="true"] .promptcard-card__select-toggle,
+  #brewery-card-picker-cardfile .promptcard-card[data-cardfile-select-mode="true"] .promptcard-card__select-overlay,
+  #brewery-card-picker-cardfile .promptcard-card[data-cardfile-select-mode="true"] .promptcard-card__select-toggle
+    opacity: 1
+
+  #source-card-picker-cardfile .promptcard-card[data-cardfile-selected="true"],
+  #brewery-card-picker-cardfile .promptcard-card[data-cardfile-selected="true"]
+    border-color: rgba(133, 205, 255, .72)
+    box-shadow: 0 0 0 1px rgba(133, 205, 255, .3), 0 10px 24px rgba(0, 0, 0, .62)
+
+    .promptcard-card__select-overlay
+      background: rgba(255, 255, 255, .05)
+
+    .promptcard-card__select-toggle
+      color: rgba(230, 245, 255, 1)
+      border-color: rgba(126, 196, 255, .82)
+      background: rgba(24, 88, 168, .72)
+
+  .source-card-picker-selected-list
+    display: flex
+    flex-direction: column
+    gap: .5rem
+    min-height: 0
+    overflow-y: auto
+    overflow-x: hidden
+
+  .source-card-picker-empty
+    font-size: .78rem
+    color: rgba(255,255,255,.62)
+
+  .source-card-picker-selected-card
+    display: grid
+    grid-template-columns: 48px minmax(0, 1fr) auto
+    align-items: center
+    gap: .5rem
+    padding: .45rem
+    border: 1px solid hsla(0,0%,100%,.08)
+    border-radius: 8px
+    background: rgba(0,0,0,.16)
+
+    img
+      width: 48px
+      height: 48px
+      object-fit: contain
+      border-radius: 6px
+      background: rgba(0,0,0,.24)
+
+  .source-card-picker-selected-card__body
+    min-width: 0
+
+  .source-card-picker-selected-card__title
+    overflow: hidden
+    text-overflow: ellipsis
+    white-space: nowrap
+    font-size: .8rem
+
+  .source-card-picker-selected-card__meta
+    overflow: hidden
+    text-overflow: ellipsis
+    white-space: nowrap
+    font-size: .7rem
+    color: rgba(255,255,255,.58)
+
+  .source-card-picker-selected-card__remove
+    appearance: none
+    width: 28px
+    height: 28px
+    min-width: 28px
+    display: inline-grid
+    place-items: center
+    border: 1px solid hsla(0,0%,100%,.14)
+    border-radius: 9999px
+    padding: 0
+    color: rgba(255,255,255,.72)
+    background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.035))
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12)
+    cursor: pointer
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease
+
+    svg
+      width: .78rem
+      height: .78rem
+
+    &:hover,
+    &:focus-visible
+      color: rgba(255,255,255,.96)
+      border-color: hsla(211, 86%, 68%, .42)
+      background: rgba(132,205,255,.16)
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 0 14px hsla(211, 86%, 48%, .18)
+
+@keyframes sourceCardPickerFadeDown
+  from
+    opacity: 0
+    transform: translateY(-8px)
+
+  to
+    opacity: 1
+    transform: translateY(0)
+
+@keyframes sourceCardPickerFadeUp
+  from
+    opacity: 1
+    transform: translateY(0)
+
+  to
+    opacity: 0
+    transform: translateY(-8px)
+
+#BreweryCardPicker::backdrop
+  animation: sourceCardPickerBackdropIn map.get(vars.$motion-duration, 'micro') map.get(vars.$motion-easing, 'enter') both
+
+#BreweryCardPicker.is-closing::backdrop
+  animation: sourceCardPickerBackdropOut map.get(vars.$motion-duration, 'micro') map.get(vars.$motion-easing, 'exit') both
+
+[data-animation="dollyIn"]
+  animation-name: dollyIn
+
+@keyframes dollyIn
+  from
+    opacity: 0
+    transform: scale3d(1.08, 1.08, 1.08)
+
+  to
+    opacity: 1
+    transform: scale3d(1, 1, 1)
+
+[data-animation="dollyOut"]
+  animation-name: dollyOut
+
+@keyframes dollyOut
+  from
+    opacity: 1
+    transform: scale3d(1, 1, 1)
+
+  to
+    opacity: 0
+    transform: scale3d(1.08, 1.08, 1.08)
+
+@keyframes sourceCardPickerBackdropIn
+  from
+    opacity: 0
+
+  to
+    opacity: 1
+
+@keyframes sourceCardPickerBackdropOut
+  from
+    opacity: 1
+
+  to
+    opacity: 0
+
+@media (prefers-reduced-motion: reduce)
+  #ForgeSourceCardPicker,
+  #BreweryCardPicker,
+  [data-component="source-card-picker"],
+  [data-component="brewery-card-picker"],
+  .source-card-picker-dialog
+    animation: none
+
+    &::backdrop
+      animation: none
+
+    #source-card-picker-cardfile .promptcard-card
+      animation: none

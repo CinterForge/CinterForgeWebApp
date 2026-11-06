@@ -1,0 +1,12 @@
+{
+    "app_mode": "Internal",
+    "default_workspace": "Collection",
+    "workspace_buttons": true,
+    "status_bar": true,
+    "help_button": false,
+    "cinter_button": false,
+    "helper_overlay": {
+        "enabled": true,
+        "reset_on_init": false
+    }
+}

@@ -1,0 +1,4 @@
+group: Conversations
+nodes:
+  - name: "CinterForge Assistant"
+    badge: 1

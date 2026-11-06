@@ -1,0 +1,17 @@
+<!-- Temporary Design System sampler; remove after the profile is selected. -->
+<section class="brewery-glass-preview" aria-label="Temporary glass profile sampler">
+  <header class="brewery-glass-preview__header">
+    <h2>Glass profile sampler</h2>
+    <p>Shared profiles used across the application.</p>
+  </header>
+  <div class="ds-grid--glass brewery-glass-preview__grid">
+    {{ range (slice "default" "panel" "panel-strong" "transparent-default" "transparent-panel" "transparent-panel-strong" "light-panel" "light-panel-strong" "dark-overlay" "deep-waters" "clear-waters" "dark-waters" "liquid-stack" "liquid-reflex" "liquid-bubble" "forge-panel") }}
+      <article class="ds-glass-card ds-glass--{{ . }} brewery-glass-preview__tile">
+        <div class="ds-glass-card__preview">
+          <span class="brewery-glass-preview__sample">{{ . }}</span>
+        </div>
+        <div class="ds-glass-card__label">ds-glass--{{ . }}</div>
+      </article>
+    {{ end }}
+  </div>
+</section>

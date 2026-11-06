@@ -1,0 +1,166 @@
+<style>
+  .identifire-workspace [data-viewer-scannedcard],
+  .identifire-workspace [data-viewer-ucregcard] {
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+  }
+  .identifire-workspace [data-rendercanvas-scannedcard],
+  .identifire-workspace [data-rendercanvas-ucregcard] {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+</style>
+<script>
+  Cinter.ShowHTML();
+</script>
+<div id="WorkspaceUI" class="app-shell app-shell-compact" onload="">
+  <div class="identifire-workspace">
+    <div id="identifire-panel-1" class="ws" data-ui="mac">
+
+
+      <!-- ** –– –– –– –– –– –– –– –– –– ** -->
+      <!-- ** Identifire Workspace Toolbar ** -->
+      <!-- ** –– –– –– –– –– –– –– –– –– ** -->
+      <header class="ws__toolbar" role="toolbar" aria-hidden="true">
+      </header>
+
+
+
+      <!-- ** –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– ** -->
+      <!-- ** LEFT PANEL -- Drag & Drop Import,  File Browser ** -->
+      <!-- ** –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– ** -->
+      <aside id="left-drawer" class="ws__left closed left-drawer" data-drawer="left" data-drawer-id="left-drawer" data-animation="slideInLeft" data-anim-when="once">
+        <h2 data-context-label></h2>
+        <div class="panel-label">Identifire</div>
+        <!-- Drag & Drop File Upload Widget -->
+        {{ partial "components/drop_uploader.html" (dict "context" . "listView" true) }}
+        <div class="export-arena">
+
+
+          <div class="panel-footer__container">
+
+            <div class="panel-footer__cluster left panel-footer__cluster--actions">
+        
+              <div class="panel-footer__group panel-footer__group--left">
+
+                <!-- Save dropdown -->
+                <details class="export-menu export-menu--save" data-forge-save-menu name="forge-card-actions-menu" role="menu">
+                  <summary class="icon-button forge-save-trigger" data-forge-save-trigger aria-haspopup="true" aria-expanded="false" aria-disabled="false" title="Save"
+                    aria-label="Save">Save</summary>
+
+                  <div class="export-menu__panel export-menu__panel--above" role="menu">
+                    <button type="button" class="export-menu__item" name='save-to-collection'
+                      data-action="save-to-collection" role="menuitem" onclick="event.preventDefault(); event.stopPropagation(); var ws = window.Cinter && window.Cinter.gWorkspaces ? window.Cinter.gWorkspaces.Identifire : null; if (ws && typeof ws.SaveIdentifiedCardToCollection === 'function') { return ws.SaveIdentifiedCardToCollection(); } return false;">
+                      Save Card to Collection
+                    </button>
+                    <button type="button" class="export-menu__item" name='save-artwork-as'
+                      data-action="save-artwork-as" role="menuitem" onclick="event.preventDefault(); event.stopPropagation(); if (window.Cinter && window.Cinter.gWorkspaces && window.Cinter.gWorkspaces.Forge && typeof window.Cinter.gWorkspaces.Forge.HandleCommand === 'function') { return window.Cinter.gWorkspaces.Forge.HandleCommand(this); } return false;">
+                      Save artwork as...
+                    </button>
+                  </div>
+                </details>
+
+
+                <button data-toolbar-button class="icon-button" type="button" aria-label="Export" onclick="">
+                  {{ partial "sprite.html" (dict "name" "upload" "title" "Export") }}
+                </button>
+                
+                <!-- Export dropdown -->
+                <details class="export-menu" name="forge-card-actions-menu" role="menu">
+                  <summary class="icon-button" data-toolbar-button aria-haspopup="true" aria-expanded="false" title="Share"
+                    aria-label="Share">
+                    {{ partial "sprite.html" (dict "name" "upload" "title" "Export/Save") }}
+                  </summary>
+
+                  <div class="export-menu__panel export-menu__panel--above" role="menu">
+                    <button type="button" class="export-menu__item" name='jpeg-export' data-export-action="jpeg"
+                      role="menuitem" onclick="Cinter.HandleCommand(this)">
+                      Share Artwork...
+                    </button>
+                    <button type="button" class="export-menu__item visually-hidden" name='uci-export'
+                      data-export-action="uci" role="menuitem" onclick="Cinter.HandleCommand(this)">
+                      Save UCI file
+                    </button>
+                    <button type="button" class="export-menu__item" name='aictrl-export' data-export-action="aictrl"
+                      role="menuitem" onclick="Cinter.HandleCommand(this)">
+                      Share Card...
+                    </button>
+                    <button type="button" class="export-menu__item" name='aictrl-export' data-export-action="discord"
+                      role="menuitem" onclick="Cinter.HandleCommand(this)">
+                      Share to Discord
+                    </button>
+                    <button type="button" class="export-menu__item" name='aictrl-export' data-action="setup_discord"
+                      role="menuitem" onclick="Cinter.HandleCommand(this)">
+                      Setup Discord
+                    </button>
+                  </div>
+                </details>
+              </div>
+              <div class="panel-footer__group panel-footer__group--right">
+                <button data-toolbar-button class="icon-button" type="button" aria-label="Export" onclick="">
+                  {{ partial "sprite.html" (dict "name" "upload" "title" "Export") }}
+                </button>
+                <button data-toolbar-button class="icon-button" type="button" aria-label="Import" onclick="">
+                  {{ partial "sprite.html" (dict "name" "download" "title" "Import") }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+
+          {{/*  <button name="export-arena-button" type="button" data-button data-variant="secondary"
+            data-action="export-arena" onclick="return Cinter.HandleCommand(this)">Export for MTG:Arena</button>  */}}
+        </div>
+      </aside>
+
+
+
+      <!-- ** –– –– –– –– –– –– –– –– –– –– –– –– ** -->
+      <!-- ** CENTER PANEL - Canvas & Recoginition Area ** -->
+      <!-- ** –– –– –– –– –– –– –– –– –– –– –– –– ** -->
+      <main class="ws__canvas" data-animation="fadeIn">
+
+
+        <div class="card-view card-original" data-digitizer-scannedcard>
+          {{/* <label for="ViewerScannedCard">Scanned Card</label> */}}
+          <div id="ViewerScannedCard" data-viewer-scannedcard><canvas id="renderCanvas-scannedCard"
+              data-rendercanvas-scannedcard></canvas></div>
+          <!-- Focus rectangles (exactly positioned inside card-processed). These IDs can later be replaced by a Hugo partial if you want. -->
+          <!-- <div id="card-name-rec" class="rec-area" data-key="name" aria-label="Card Name"></div>
+          <div id="card-mana-rec" class="rec-area" data-key="mana" aria-label="Mana Cost"></div>
+          <div id="card-art-rec" class="rec-area" data-key="art" aria-label="Artwork"></div>
+          <div id="card-type-rec" class="rec-area" data-key="type" aria-label="Card Type"></div>
+          <div id="card-set-rec" class="rec-area" data-key="set-icon" aria-label="Set Icon"></div>
+          <div id="card-digitize-rec" class="rec-area" data-key="digitize" aria-label="Digitize Text"></div>
+          <div id="card-details-rec" class="rec-area" data-key="details" aria-label="Details"></div>
+          <div id="card-atkdef-rec" class="rec-area" data-key="atk-def" aria-label="ATK / DEF"></div> -->
+        </div>
+        <div class="card-view card-processed" data-digitizer-ucregcard>
+          {{/* <label for="ViewerUCRegCard">Reference Card</label> */}}
+          <div id="ViewerUCRegCard" data-viewer-ucregcard><canvas id="renderCanvas-UCRegCard"
+              data-rendercanvas-ucregcard></canvas></div>
+        </div>
+      </main>
+
+
+
+      <!-- ** –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– ** -->
+      <!-- ** RIGHT PANEL -- Identifire controls and template properties ** -->
+      <!-- ** –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– ** -->
+      <aside id="right-drawer" class="ws__right closed right-drawer" data-drawer="right" data-drawer-id="right-drawer" data-animation="slideInRight">
+        <div data-identifire-panel-root></div>
+      </aside>
+
+
+
+      <!-- Gallery Bar  -->
+      {{/* <section id="bottom-drawer" class="ws__bottom closed bottom-drawer" data-drawer="bottom" aria-hidden="true" data-animation="slideInUp">…bottom
+        panel…</section> */}}
+
+    </div>
+
+  </div>
+</div>

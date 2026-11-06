@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CinterForge • Research Workspace</title>
+
+  <style>
+    /* --- Layout guardrails to prevent right-edge clipping --- */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+    }
+
+    body {
+      overflow-x: hidden;
+    }
+
+    /* never let the page itself clip/scroll sideways */
+
+    #WorkspaceUI {
+      width: 100vw;
+      max-width: 100vw;
+      overflow: hidden;
+    }
+
+    .research-workspace {
+      width: 100%;
+      max-width: 100%;
+    }
+
+    #research-wrapper {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    /* Research chat layout: scrollable history + pinned composer */
+    .research-chat {
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #research-output {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      padding: 14px 18px;
+      width: 100%;
+      max-width: 100%;
+    }
+
+    /* Images returned by plugins */
+    #research-output img,
+    #research-output .research-image {
+      display: block;
+      max-width: 100%;
+      width: auto;
+      height: auto;
+      margin: 12px auto;
+      border-radius: 8px;
+    }
+
+    .research-inputbar {
+      flex: 0 0 auto;
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      padding: 10px 1px 14px;
+    }
+
+    #research-input {
+      flex: 1 1 auto;
+      width: 100%;
+      resize: none;
+      max-height: 40vh;
+      overflow: auto;
+    }
+
+    /* --- Right panel: single scrollbar + usable controls --- */
+
+    /* Single scrollbar for the entire right panel content */
+    #right-drawer,
+    .right-drawer,
+    [data-drawer="right"] {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      /* prevent double scrollbars */
+    }
+
+    #right-drawer .drawer-right__top,
+    .right-drawer .drawer-right__top,
+    [data-drawer="right"] .drawer-right__top {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      /* <-- scrollbar lives here */
+      padding-bottom: 14px;
+    }
+
+    /* IMPORTANT: avoid forcing a width that fights the workspace grid.
+       Use min/max bounds instead of width: ... */
+    #right-drawer.ws-research__right,
+    .right-drawer.ws-research__right,
+    [data-drawer="right"].ws-research__right {
+      width: auto !important;
+      min-width: 320px;
+      max-width: 400px;
+      flex: 0 0 auto;
+    }
+
+    /* Labels above controls */
+    #right-drawer .form-group,
+    .right-drawer .form-group,
+    [data-drawer="right"] .form-group {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    /* Ensure fields fill the panel width */
+    #right-drawer input[type="text"],
+    .right-drawer input[type="text"],
+    [data-drawer="right"] input[type="text"],
+    #right-drawer input[type="number"],
+    .right-drawer input[type="number"],
+    [data-drawer="right"] input[type="number"],
+    #right-drawer select,
+    .right-drawer select,
+    [data-drawer="right"] select,
+    #right-drawer textarea,
+    .right-drawer textarea,
+    [data-drawer="right"] textarea {
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
+    /* Textareas */
+    #research-right-controls textarea {
+      min-height: 140px;
+      resize: vertical;
+      white-space: pre-wrap;
+    }
+
+    /* Range slider value alignment */
+    #right-drawer .output-value,
+    .right-drawer .output-value,
+    [data-drawer="right"] .output-value {
+      opacity: 0.85;
+      font-size: 12px;
+      align-self: flex-end;
+    }
+
+    /* Ensure parent containers allow the chat to size/scroll correctly */
+    .ws-research__canvas {
+      min-width: 0;
+    }
+
+    .ws-research__canvas .canvas-view,
+    .ws-research__canvas .canvas-view .stage {
+      height: 100%;
+      min-height: 0;
+    }
+
+    .ws-research__canvas .canvas-view .stage {
+      display: flex;
+      flex-direction: column;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="WorkspaceUI" class="app-shell app-shell-compact">
+    <div class="research-workspace">
+      <div id="research-wrapper" class="ws-research ws--no-footer __ws--no-toolbar" data-ui="mac" data-research>
+
+        <header class="ws-research__toolbar" role="toolbar"></header>
+
+        <!-- LEFT PANEL -->
+        <aside id="left-drawer" class="ws-research__left left-drawer" data-drawer="left" data-drawer-id="left-drawer"
+          data-animation="slideInLeft" data-anim-when="once" data-anim-duration="750" data-anim-delay="250">
+          <div class="panel-label">Research</div>
+
+          {{ $plugins := hugo.Data.cinter_plugins }}
+          <details id="research-panel-plugins" data-component="panel" data-workspace="research" data-panel
+            name="research-panel-plugins" open>
+            <summary data-panel-summary title="Research Plugins: choose a plugin">Research Plugins</summary>
+            <div data-panel-content data-panel-controls>
+              <form id="research-plugin-form" method="post">
+                <div class="form-group">
+                  <label for="research-plugin-select" class="sr-only visually-hidden">Plugin</label>
+                  <select id="research-plugin-select" name="plugins" class="style-select"
+                    onchange="Cinter.HandleCommand(this);">
+                    {{ range $b := $plugins.buckets }}
+                    <optgroup label="{{ $b.name }}">
+                      {{ range $p := $b.plugins }}
+                      <option value="{{ $p.id }}" title="{{ $p.description }}" data-name="{{ $p.name }}"
+                        data-desc="{{ $p.description }}" data-folder="{{ $p.folder }}" data-json="{{ $p.json }}" {{ if
+                        and (isset $p "available" ) (not $p.available) }}disabled{{ end }} {{ if and (isset $p "default"
+                        ) $p.default }}selected{{ end }}>
+                        {{ if and (isset $p "updatable") $p.updatable }}🔧{{ else if or (not (isset $p "available"))
+                        $p.available }}✅{{ else }}⬇️{{ end }}
+                        {{ $p.name }}{{ with $p.version }} • {{ . }}{{ end }}
+                      </option>
+                      {{ end }}
+                    </optgroup>
+                    {{ end }}
+                  </select>
+                </div>
+              </form>
+            </div>
+          </details>
+
+          <!-- Plugin Info (populated by Research workspace runtime) -->
+          <div id="research-plugin-meta" class="research-plugin-meta">
+            <div class="research-plugin-meta__title" id="research-plugin-title">Select a plugin</div>
+            <div class="research-plugin-meta__desc" id="research-plugin-desc">Pick a Research plugin to see its
+              description and
+              controls.</div>
+            <div class="research-plugin-meta__kv">
+              <div><span class="k">ID</span> <span class="v" id="research-plugin-id">—</span></div>
+              <div><span class="k">Version</span> <span class="v" id="research-plugin-version">—</span></div>
+            </div>
+          </div>
+
+        </aside>
+
+        <!-- CENTER PANEL -->
+        <main class="ws-research__canvas ws-research__canvas--no-prompt" data-animation="zoomIn" data-anim-when="once"
+          data-anim-duration="1000" data-anim-delay="0">
+          <!-- Canvas Toolbar -->
+          <div class="canvas-toolbar" data-research-toolbar>
+            <div class="toolbar-left">
+              <button data-toolbar-button class="sprite-button" data-toggle="left" aria-controls="left-drawer"
+                data-controls-drawer="left-drawer" aria-expanded="true" onclick="">
+                {{ partial "sprite.html" (dict "name" "sidebarSquaresLeft" "title" "Show/Hide left panel") }}
+              </button>
+            </div>
+            <div class="toolbar-center"></div>
+            <div class="toolbar-right">
+              <button data-toolbar-button class="sprite-button" data-toggle="right" aria-controls="right-drawer"
+                data-controls-drawer="right-drawer" aria-expanded="true" onclick="">
+                {{ partial "sprite.html" (dict "name" "sidebarSquaresRight" "title" "Show/Hide right panel") }}
+              </button>
+            </div>
+          </div>
+
+          <div class="canvas-view" data-research-view>
+            <div class="research-chat">
+              <div id="research-output" aria-label="Conversation output"></div>
+
+              <div class="research-inputbar">
+                <textarea id="research-input" rows="1" placeholder="Type here…"></textarea>
+
+                <div class="research-send-form">
+                  <button id="research-send" type="button" class="research-send" data-variant="prompt-submit"
+                    onclick="event.preventDefault(); event.stopPropagation(); Cinter.HandleCommand(this); return false;">
+                    ⬆
+                  </button>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <!-- RIGHT PANEL -->
+        <aside id="right-drawer" class="ws-research__right right-drawer" data-drawer="right"
+          data-drawer-id="right-drawer" data-animation="slideInRight" data-anim-when="once" data-anim-duration="750"
+          data-anim-delay="250">
+          <div class="drawer-right__top">
+            <div class="panel-label">Parameters</div>
+            <div id="research-right-controls"></div>
+          </div>
+          <div class="drawer-right__bottom"></div>
+        </aside>
+
+        <section id="bottom-drawer" class="ws__bottom bottom-drawer" data-drawer="bottom" data-drawer-id="bottom-drawer"
+          aria-hidden="true"></section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener("DOMContentLoaded", () => {
+      const workspaceController = window.ResearchWorkspace;
+      if (workspaceController && workspaceController.HandleCommand) {
+        workspaceController.HandleCommand(document.getElementById("research-plugin-select"));
+      }
+    });
+  </script>
+</body>
+
+</html>

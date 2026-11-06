@@ -1,0 +1,73 @@
+{{ define "main" }}
+<br class="hidden" data-template="workspace/single.html" />
+{{/* <iframe id="SplashFrame" allowtransparency="false" src="./Code/Overlays/Splash/Splash.htm"></iframe> */}}
+{{/* <div id="SplashFrame" allowtransparency="false" src="./Code/Overlays/Splash/Splash.htm"></div> */}}
+{{- partial "overlays/splash.html" . -}}
+
+{{/* {{- partial "components/workspace_buttons.html" . -}} */}}
+{{/* <div data-workspace-switcher data-workspace-switcher-style="resizing-icons">
+	<img id="propButton0" name="empty" alt="Universe" class="propButton animated pulse"
+		src="../../../Assets/Images/Universe.png" />
+	<img id="propButton1" name="empty" alt="CinterForge" class="propButton animated pulse"
+		src="../../../Assets/Images/CinterForge.png" />
+	<img id="propButton2" name="empty" alt="Browse" class="propButton animated pulse"
+		src="../../../Assets/Images/Browser.png" />
+</div>
+*/}}
+
+{{/* // Note: Help System - Button, Overlay */}}
+{{ partial "components/help_button.html" . }}
+{{ partial "overlays/helper.html" (dict "helperID" "") }}
+
+{{/* // Note: Workspace Buttons (nav/workspace selector) */}}
+<div data-workspace-switcher data-workspace-switcher-style="resizing-icons"></div>
+
+
+{{/* // Note: Zoomify Container - CinterForge */}}
+{{/* <div id="ZoomifyContainerMaster" onmouseup="Cinter.MouseUpInImage(event)" onmousedown="Cinter.MouseDownInImage(event)"
+	onmousemove="Cinter.MouseMovedInImage(event)"></div> */}}
+{{ partial "elements/zoomifyContainerMaster.html" . }}
+
+
+{{/* // Note: 3D Container - Universe */}}
+{{/* <div id="ThreeDContainerMaster"><canvas id="renderCanvas"></canvas></div> */}}
+{{ partial "elements/threeDContainerMaster.html" . }}
+
+
+{{/* // Note: 3D Container - HTML Viewer */}}
+{{/* <iframe id="HTMLTargetFrame" name="HTMLTargetFrame" allowtransparency="true"
+	sandbox="allow-forms allow-scripts allow-same-origin" src="http://" onload="Cinter.HelpContentLoaded();"></iframe>
+*/}}
+{{ partial "elements/HTMLTargetFrame.html" . }}
+
+
+{{ partial "elements/status.html" . }}
+{{/* Notes: Initiall it was an iFrame */}}
+{{/* <iframe id="properties" allowtransparency="true" src="./Code/Workspaces/CinterForge/CinterForge.htm"></iframe> */}}
+{{/* Notes: Changed it to an object */}}
+{{/* <object id="properties" allowtransparency="true" src="./Code/Workspaces/CinterForge/CinterForge.htm"></object> */}}
+<div id="propertiesHandle"></div>
+<div id="properties" data-src="./Code/Workspaces/CinterForge/CinterForge.htm"></div>
+{{/* {{ partial "properties" ( dict "id" "properties" "src" "CinterForge.htm" "partial" "workspaces/cinterforge.html")
+}}
+*/}}
+{{/* {{ partial "properties" ( dict "id" "properties" "src" "Test.htm" "partial" "workspaces/test.html") }} */}}
+
+{{ partial "components/help_button.html" . }}
+
+{{ partial "overlays/help.html" . }}
+
+<iframe id="FileTree" allowtransparency="true" src="./Code/Libs/FileTree/tree.html" class="shadowfilter"></iframe>
+
+<img src="Assets/Images/CinterForge.png" alt="" id="follow" style="position: absolute; pointer-events:none;"
+	left="-1000px" />
+
+{{/* {{ partial "element.html" ( dict "id" "CustomDialogFrame" "partial" "elements/progress.html") }} */}}
+{{/* {{ partial "element.html" ( dict "id" "CustomDialogFrame2" "partial" "elements/progress.html") }} */}}
+{{ partial "element.html" ( dict "id" "MouseBlocker" "partial" "elements/progress.html") }}
+{{/* <div id="BlockThumbnailer" class="shadowfilter"></div> */}}
+
+<div id="BlockThumbnailer"></div>
+
+
+{{ end }}

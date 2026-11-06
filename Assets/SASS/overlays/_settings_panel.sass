@@ -1,0 +1,622 @@
+@use 'sass:map'
+@use '../core/mixins'
+@use '../core/variables' as vars
+
+[data-settings-panel]
+  --settings-panel-max-height: min(calc(var(--app-workspace-height, 72dvh) * 0.72), 920px)
+  position: fixed
+  inset: 0
+  z-index: map.get(vars.$z-index-map, 'dialog-1')
+  display: grid
+  place-items: center
+  padding: 2rem
+
+  &[hidden]
+    display: none !important
+
+  [data-settings-panel-backdrop]
+    position: absolute
+    inset: 0
+    background: rgba(2, 6, 16, .62)
+    backdrop-filter: blur(4px)
+
+  [data-settings-panel-surface]
+    @include mixins.glass('dark-overlay')
+    position: relative
+    width: min(1060px, 100%)
+    max-height: var(--settings-panel-max-height)
+    display: grid
+    grid-template-rows: auto minmax(0, 1fr)
+    border: 1px solid hsla(0, 0%, 100%, .12)
+    border-radius: .9rem
+    overflow: clip
+    color: map.get(vars.$colors, 'text')
+
+  [data-settings-panel-header]
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: 1rem
+    padding: .9rem 1rem
+    border-bottom: 1px solid hsla(0, 0%, 100%, .08)
+    background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.01))
+
+    h2
+      margin: 0
+      font-size: 1rem
+      line-height: 1.1
+
+    p
+      margin: .3rem 0 0
+      font-size: .78rem
+      color: map.get(vars.$colors, 'muted')
+
+    button
+      @include mixins.control-reset
+      width: 2rem
+      height: 2rem
+      display: inline-grid
+      place-items: center
+      border-radius: .5rem
+      color: inherit
+      cursor: pointer
+      border: 1px solid hsla(0, 0%, 100%, .1)
+      background: hsla(220, 8%, 16%, .32)
+
+      &:hover
+        background: hsla(220, 8%, 20%, .52)
+
+  [data-settings-panel-grid]
+    min-height: 0
+    display: grid
+    grid-template-columns: minmax(220px, 260px) minmax(0, 1fr)
+    overflow: clip
+
+  [data-settings-panel-aside]
+    min-height: 0
+    border-right: 1px solid hsla(0, 0%, 100%, .08)
+    padding: .9rem
+    overflow-y: auto
+    overflow-x: hidden
+    @include mixins.hide-scrollbars
+
+    nav
+      display: grid
+      gap: .4rem
+
+    button
+      @include mixins.control-reset
+      width: 100%
+      text-align: left
+      padding: .55rem .65rem
+      border-radius: .5rem
+      color: inherit
+      border: 1px solid transparent
+      background: transparent
+      cursor: pointer
+
+      &:hover
+        border-color: hsla(0, 0%, 100%, .1)
+        background: hsla(220, 8%, 16%, .28)
+
+      &[aria-current='page']
+        border-color: hsla(0, 0%, 100%, .18)
+        background: hsla(220, 8%, 16%, .38)
+
+      &[data-level='child']
+        margin-inline-start: .85rem
+        inline-size: calc(100% - .85rem)
+        padding-inline-start: .75rem
+        font-size: .92em
+        color: map.get(vars.$colors, 'muted')
+
+        &[aria-current='page']
+          color: map.get(vars.$colors, 'text')
+          border-color: hsla(0, 0%, 100%, .14)
+          background: hsla(220, 8%, 16%, .32)
+
+  [data-settings-panel-content]
+    min-height: 0
+    padding: 1rem 2rem
+    overflow-y: auto
+    overflow-x: hidden
+    overscroll-behavior-y: contain
+    scrollbar-gutter: stable
+
+    h3
+      margin-top: 0
+
+  [data-settings-actions]
+    margin-top: .85rem
+    display: grid
+    gap: .5rem
+
+  [data-settings-group]
+    margin-top: 1rem
+
+    &:first-of-type
+      margin-top: .6rem
+
+  [data-settings-group-heading]
+    font-size: .72rem
+    text-transform: uppercase
+    letter-spacing: .08em
+    color: map.get(vars.$colors, 'muted')
+    margin: 0 0 .45rem
+    font-weight: 600
+
+  [data-settings-group-features]
+    margin-top: 1.15rem
+    padding-top: .7rem
+    border-top: 1px solid hsla(0, 0%, 100%, .12)
+
+  [data-settings-action-row]
+    @include mixins.control-reset
+    width: 100%
+    display: grid
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto
+    align-items: center
+    gap: .6rem
+    padding: .62rem .68rem
+    border-radius: .62rem
+    text-align: left
+    color: inherit
+    border: 1px solid hsla(0, 0%, 100%, .1)
+    background: hsla(220, 8%, 16%, .22)
+    cursor: pointer
+    transition: border-color .15s ease, background-color .15s ease
+
+    &:hover
+      border-color: hsla(0, 0%, 100%, .18)
+      background: hsla(220, 8%, 16%, .34)
+
+    &:focus-visible
+      outline: 2px solid hsla(210, 90%, 65%, .7)
+      outline-offset: 2px
+
+    [data-slot='leading']
+      inline-size: 1.75rem
+      block-size: 1.75rem
+      display: inline-grid
+      place-items: center
+      border-radius: .5rem
+      background: hsla(220, 8%, 16%, .52)
+      border: 1px solid hsla(0, 0%, 100%, .12)
+      color: hsla(0, 0%, 100%, .9)
+      font-size: .9rem
+      font-weight: 600
+
+    [data-slot='center']
+      min-inline-size: 0
+      display: grid
+      gap: .125rem
+
+    [data-slot='title']
+      display: block
+      min-inline-size: 0
+      white-space: nowrap
+      overflow: clip
+      text-overflow: ellipsis
+      font-size: .88rem
+      font-weight: 600
+
+    [data-slot='info']
+      display: block
+      min-inline-size: 0
+      color: map.get(vars.$colors, 'muted')
+      font-size: .77rem
+      line-height: 1.35
+
+    [data-slot='trailing']
+      display: inline-flex
+      align-items: center
+      justify-content: center
+      min-inline-size: max-content
+      padding: .2rem .55rem
+      border-radius: .5rem
+      border: 1px solid rgba(72, 136, 255, 0.72)
+      background: linear-gradient(180deg, #3f8bff 0%, #2e6fff 100%)
+      color: rgba(245, 250, 255, .98)
+      box-shadow: 0 1px 0 rgba(255, 255, 255, .18) inset, 0 0 0 1px rgba(46, 111, 255, .16), 0 4px 12px rgba(18, 44, 92, .42)
+      font-size: .74rem
+      letter-spacing: .01em
+
+  [data-settings-action-row][data-settings-action-static]
+    cursor: default
+
+  [data-settings-action-row][data-settings-action-static]:hover
+    border-color: hsla(0, 0%, 100%, .1)
+    background: hsla(220, 8%, 16%, .22)
+
+  [data-settings-action-row]:hover [data-slot='trailing']
+    background: linear-gradient(180deg, #4f97ff 0%, #3578ff 100%)
+    border-color: rgba(96, 156, 255, .86)
+
+  [data-settings-action-row][data-settings-action-static] [data-slot='trailing']
+    background: transparent
+    border: 0
+    box-shadow: none
+    padding: 0
+
+  [data-settings-keybindings-list]
+    [data-settings-keybinding-section]
+      margin-top: 1.15rem
+      padding-top: .7rem
+      border-top: 1px solid hsla(0, 0%, 100%, .12)
+
+    [data-settings-keybinding-actions]
+      margin-top: .85rem
+
+    [data-settings-action-row]
+      grid-template-columns: minmax(0, 1fr) auto
+
+      [data-controller-heading]
+        display: flex
+        align-items: center
+        justify-content: space-between
+        gap: .75rem
+
+      [data-controller-status]
+        color: hsla(150, 75%, 65%, .95)
+        white-space: nowrap
+
+      [data-controller-test]
+        grid-column: 1 / -1
+        margin-top: .45rem
+
+        summary
+          cursor: pointer
+          color: map.get(vars.$colors, 'muted')
+          font-size: .72rem
+
+      [data-controller-test-body]
+        padding-top: .55rem
+
+      [data-slot='title']
+        display: flex
+        align-items: center
+        gap: .45rem
+
+      [data-slot='title-text']
+        min-inline-size: 0
+        overflow: clip
+
+        text-overflow: ellipsis
+
+      [data-keybinding-status]
+        display: inline-flex
+        align-items: center
+        justify-content: center
+        flex: 0 0 auto
+        padding: .1rem .42rem
+        border-radius: 999px
+        border: 1px solid hsla(0, 0%, 100%, .16)
+        background: hsla(220, 8%, 18%, .64)
+        color: hsla(0, 0%, 100%, .72)
+        font-size: .64rem
+        line-height: 1.15
+        font-weight: 700
+        letter-spacing: .02em
+
+      [data-keybinding-status='managed']
+        border-color: color-mix(in oklab, var(--workspace-accent, #5f9cff) 44%, transparent)
+        background: color-mix(in oklab, var(--workspace-accent, #5f9cff) 20%, transparent)
+        color: hsla(0, 0%, 100%, .88)
+
+      [data-slot='info']
+        display: flex
+        align-items: baseline
+        gap: .45rem
+
+      [data-keybinding-scope]
+        flex: 0 0 auto
+        color: hsla(0, 0%, 100%, .94)
+        font-weight: 700
+
+      [data-keybinding-detail]
+        min-inline-size: 0
+        color: map.get(vars.$colors, 'muted')
+
+      [data-slot='trailing']
+        gap: .18rem
+        padding: 0
+        border: 0
+        background: transparent
+        color: rgba(245, 250, 255, .96)
+        box-shadow: none
+        font-weight: 700
+
+        kbd
+          display: inline-flex
+          align-items: center
+          justify-content: center
+          min-inline-size: 1.45rem
+          min-block-size: 1.35rem
+          padding: .08rem .42rem
+          border-radius: .32rem
+          border: 1px solid hsla(0, 0%, 100%, .22)
+          background: linear-gradient(180deg, hsla(220, 14%, 24%, .96), hsla(220, 16%, 13%, .96))
+          color: hsla(0, 0%, 100%, .94)
+          box-shadow: 0 1px 0 hsla(0, 0%, 100%, .16) inset, 0 1px 2px hsla(0, 0%, 0%, .28)
+          font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace
+          font-size: .72rem
+          line-height: 1
+
+      [data-keybinding-plus],
+      [data-keybinding-alternative],
+      [data-keybinding-sequence-gap]
+        color: map.get(vars.$colors, 'muted')
+        font-size: .68rem
+        font-weight: 600
+
+  [data-settings-device-tabs]
+    display: flex
+    flex-wrap: wrap
+    gap: .45rem
+    margin: .9rem 0 .15rem
+    padding-bottom: .7rem
+    border-bottom: 1px solid hsla(0, 0%, 100%, .1)
+
+    [data-settings-device-tab]
+      @include mixins.control-reset
+      padding: .42rem .7rem
+      border: 1px solid hsla(0, 0%, 100%, .12)
+      border-radius: .5rem
+      color: map.get(vars.$colors, 'muted')
+      background: hsla(220, 8%, 16%, .24)
+      cursor: pointer
+
+      &:hover,
+      &[aria-selected='true']
+        color: map.get(vars.$colors, 'text')
+        border-color: hsla(190, 85%, 58%, .48)
+        background: hsla(190, 70%, 35%, .2)
+
+  [data-settings-device-pane]
+    h4
+      margin: .9rem 0 .25rem
+      font-size: .95rem
+
+    > p
+      margin: 0
+      color: map.get(vars.$colors, 'muted')
+      font-size: .78rem
+
+  [data-settings-controller-list]
+    margin-top: .55rem
+
+    [data-settings-action-row]
+      grid-template-columns: minmax(0, 1fr) auto
+
+      [data-slot='center']
+        gap: .35rem
+
+      [data-controller-inputs]
+        display: grid
+        gap: .45rem
+
+      [data-controller-test-prompt]
+        color: map.get(vars.$colors, 'muted')
+        font-size: .72rem
+
+      [data-controller-status]
+        color: hsla(145, 75%, 62%, .98)
+        white-space: nowrap
+        font-size: inherit
+        font-weight: inherit
+        line-height: inherit
+
+        &[data-controller-status-state='disconnected']
+          color: hsla(48, 92%, 64%, .98)
+          font-size: .72rem
+
+      [data-controller-test]
+        grid-column: 1 / -1
+        margin-top: .45rem
+
+        summary
+          width: 100%
+          padding: .3rem .45rem
+          color: map.get(vars.$colors, 'text')
+          font-size: .78rem
+          cursor: pointer
+
+      [data-controller-test-body]
+        padding-top: .55rem
+
+      [data-controller-layout]
+        display: grid
+        grid-template-columns: repeat(10, minmax(0, 1fr))
+        grid-template-rows: auto auto
+        gap: .45rem
+        align-items: center
+
+      [data-controller-slot]
+        grid-row: 1
+        grid-column: span 2
+        display: flex
+        flex-wrap: wrap
+        justify-content: center
+        gap: .22rem
+
+        &[data-controller-slot='dpad']
+          display: grid
+          grid-template-columns: repeat(3, minmax(0, 1fr))
+          grid-template-rows: repeat(3, auto)
+
+          [data-button-index='12']
+            grid-column: 2
+            grid-row: 1
+
+          [data-button-index='14']
+            grid-column: 1
+            grid-row: 2
+
+          [data-button-index='15']
+            grid-column: 3
+            grid-row: 2
+
+          [data-button-index='13']
+            grid-column: 2
+            grid-row: 3
+
+        &[data-controller-slot='face']
+          display: grid
+          grid-template-columns: repeat(3, minmax(0, 1fr))
+          grid-template-rows: repeat(3, auto)
+
+          [data-button-index='3']
+            grid-column: 2
+            grid-row: 1
+
+          [data-button-index='2']
+            grid-column: 1
+            grid-row: 2
+
+          [data-button-index='1']
+            grid-column: 3
+            grid-row: 2
+
+          [data-button-index='0']
+            grid-column: 2
+            grid-row: 3
+
+        &[data-controller-slot='left-shoulder'],
+        &[data-controller-slot='right-shoulder'],
+        &[data-controller-slot='center']
+          flex-direction: column
+
+      [data-controller-stick]
+        grid-row: 2
+        grid-column: span 5
+        display: grid
+        justify-items: center
+        gap: .25rem
+
+        > span
+          color: map.get(vars.$colors, 'muted')
+          font-size: .62rem
+
+      [data-stick-axis]
+        position: relative
+        width: 3.2rem
+        height: 3.2rem
+        border: 1px solid hsla(0, 0%, 100%, .2)
+        border-radius: 50%
+        background: hsla(220, 12%, 10%, .35)
+
+        &::before,
+        &::after
+          content: ''
+          position: absolute
+          background: hsla(0, 0%, 100%, .12)
+
+        &::before
+          left: 50%
+          top: .3rem
+          bottom: .3rem
+          width: 1px
+
+        &::after
+          top: 50%
+          left: .3rem
+          right: .3rem
+          height: 1px
+
+        strong
+          position: absolute
+          left: calc(50% + var(--axis-x, 0) * 1.05rem)
+          top: calc(50% + var(--axis-y, 0) * 1.05rem)
+          width: .5rem
+          height: .5rem
+          transform: translate(-50%, -50%)
+          border-radius: 50%
+          background: hsla(190, 85%, 68%, .98)
+          color: transparent
+
+        i, b, em
+          display: none
+
+        > strong
+          font-size: .5rem
+
+      [data-stick-readout]
+        display: flex
+        gap: .7rem
+        color: map.get(vars.$colors, 'muted')
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace
+        font-size: .72rem
+        line-height: 1.25
+
+        b
+          color: map.get(vars.$colors, 'text')
+          font-weight: 700
+
+      [data-controller-button]
+        padding: .18rem .35rem
+        border: 1px solid hsla(0, 0%, 100%, .14)
+        border-radius: .3rem
+        color: map.get(vars.$colors, 'muted')
+        background: hsla(220, 8%, 16%, .34)
+        font-size: .62rem
+        line-height: 1.1
+
+        &[data-pressed='true']
+          border-color: hsla(190, 85%, 58%, .75)
+          background: hsla(190, 70%, 35%, .55)
+          color: map.get(vars.$colors, 'text')
+
+  [data-settings-toggle]
+    @include mixins.control-reset
+    min-inline-size: 3rem
+    padding: .24rem .62rem
+    border-radius: .5rem
+    border: 1px solid rgba(72, 136, 255, 0.72)
+    background: linear-gradient(180deg, #3f8bff 0%, #2e6fff 100%)
+    color: rgba(245, 250, 255, .98)
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .18) inset, 0 0 0 1px rgba(46, 111, 255, .16), 0 4px 12px rgba(18, 44, 92, .42)
+    font-size: .74rem
+    letter-spacing: .01em
+    text-transform: uppercase
+    cursor: pointer
+
+    &:hover
+      background: linear-gradient(180deg, #4f97ff 0%, #3578ff 100%)
+      border-color: rgba(96, 156, 255, .86)
+
+    &[data-state='off']
+      background: linear-gradient(180deg, hsla(220, 8%, 22%, .95) 0%, hsla(220, 8%, 15%, .95) 100%)
+      border-color: hsla(0, 0%, 100%, .24)
+      color: hsla(0, 0%, 100%, .82)
+      box-shadow: 0 1px 0 hsla(0, 0%, 100%, .14) inset
+
+  [data-slot='trailing'].is-feedback
+    animation: settings-reset-feedback 260ms cubic-bezier(.2, .8, .2, 1) 1
+
+    background: linear-gradient(180deg, #64a9ff 0%, #3f8bff 100%)
+    border-color: rgba(128, 188, 255, .92)
+    box-shadow: 0 0 0 1px rgba(86, 155, 255, .28), 0 0 14px rgba(70, 142, 255, .34)
+
+  [data-settings-pane][hidden]
+    display: none !important
+
+@keyframes settings-reset-feedback
+  0%
+    transform: translateY(0) scale(1)
+  32%
+    transform: translateY(-2px) scale(1.01)
+  62%
+    transform: translateY(0) scale(0.995)
+  100%
+    transform: translateY(0) scale(1)
+
+@media (max-width: 900px)
+  [data-settings-panel]
+    padding: .9rem
+
+    [data-settings-panel-grid]
+      grid-template-columns: 1fr
+
+    [data-settings-panel-aside]
+      border-right: 0
+      border-bottom: 1px solid hsla(0, 0%, 100%, .08)

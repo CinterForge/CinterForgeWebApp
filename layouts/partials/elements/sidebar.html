@@ -1,0 +1,48 @@
+{{/* layouts/partials/sidebar.html
+
+Usage:
+  {{ partial "sidebar.html" . }}                           -> uses hugo.Data.sidebar
+  {{ partial "sidebar.html" (dict "data" hugo.Data.myalt) }}
+*/}}
+
+{{/* layouts/partials/elements/sidebar.html — macOS-like chrome with search + tree */}}
+{{- $data := or .data hugo.Data.sidebar -}}
+{{- $ariaLabel := or $data.title "Sidebar" -}}
+
+<section class="sidebar-chrome" role="complementary" aria-label="{{ $ariaLabel }}">
+  <div class="sidebar-header">
+    <div class="sidebar-title">{{ $ariaLabel }}</div>
+    <div class="sidebar-controls visually-hidden">
+      <!-- window dots placeholder; style-only -->
+      <span class="dot red" aria-hidden="true"></span>
+      <span class="dot yellow" aria-hidden="true"></span>
+      <span class="dot green" aria-hidden="true"></span>
+    </div>
+  </div>
+
+  <div class="sidebar-search">
+    <label class="sidebar-search__field">
+      <span class="sidebar-search__icon" aria-hidden="true"></span>
+      <input type="search" placeholder="Search" aria-label="Search sidebar" />
+      <button class="sidebar-search__voice" type="button" aria-label="Voice search"></button>
+    </label>
+  </div>
+
+  <ul class="sidebar" role="tree" aria-label="{{ $ariaLabel }}">
+    {{- range $i, $g := $data.groups -}}
+      {{/* group header as a sidebar-item with header=true and its children in .items */}}
+      {{- $children := $g.items | default (slice) -}}
+      {{- $childItems := slice -}}
+      {{- range $c := $children -}}
+        {{- $childItems = $childItems | append (merge $c (dict "level" 1)) -}}
+      {{- end -}}
+      {{- partial "elements/sidebarItem.html" (dict
+          "id"     (printf "g_%d" $i)
+          "title"  $g.title
+          "header" true
+          "level"  0
+          "children" $childItems
+        ) -}}
+    {{- end -}}
+  </ul>
+</section>

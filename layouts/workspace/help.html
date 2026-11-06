@@ -1,0 +1,41 @@
+<div id="CinterHelpWindow" class="zeroOutPBM bg-transparent" onload="" data-template="layouts/workspace/help">
+  <div id="container1">
+    <div id="Help" class="panel panel-default panel-transparent zeroOutPBM">
+      <div class="panel-body panel-transparent">
+        <!-- Main Browse Workspace Panel Controls -->
+        <div class="btn-group">
+          <button type="button" onclick="" class="btn btn-default form-inline" title="">
+            <img title="Browser" src="/Assets/Images/Help.png" id="gButtonWorld" class="btn-image btn-image-smaller"
+              name="Images" alt="Images" /> <span class="label"> Help </span>
+            <select id="SiteList" name="SiteList" class="select form-control" onchange="">
+              <optgroup id="SiteNames" label="Topics">
+                <option value="World_1">Loading Help Content&hellip;</option>
+              </optgroup>
+            </select>
+          </button>
+        </div>
+        &nbsp;&nbsp;&nbsp;
+        <!-- Browser Navigation Group -->
+        <div class="btn-group">
+          <button onclick="" class="btn btn-default btn-lg" title="Back"> <span class="glyphicon glyphicon-backward"
+              aria-hidden="true"></span> </button>
+          <button onclick="" class="btn btn-default btn-lg" title="Forward"> <span class="glyphicon glyphicon-forward"
+              aria-hidden="true"></span> </button>
+        </div>
+        &nbsp;&nbsp;&nbsp;
+        <!-- Browser Options Group -->
+        <div class="btn-group">
+          <button onclick="" class="btn btn-default btn-lg" title="Refresh"> <span class="glyphicon glyphicon-refresh"
+              aria-hidden="true"></span> </button>
+          <button onclick="" class="btn btn-default btn-lg" title="Home"> <span class="glyphicon glyphicon-home"
+              aria-hidden="true"></span> </button>
+        </div>
+        <div id="buildID" class="text-muted small"><span id="buildNumber">Unknown</span></div>
+      </div>
+      <!-- Browser Frame -->
+      <iframe id="HTMLTargetFrame" name="HTMLTargetFrame" allowtransparency="true"
+        sandbox="allow-forms allow-scripts allow-same-origin" src="/index.html" onload=""></iframe>
+      <!--<iframe id="HTMLTargetFrame" name="HTMLTargetFrame" allowtransparency="true" sandbox="allow-forms allow-scripts allow-same-origin" src="http://" onload="setTimeout(function(){Cinter.HTMLContentLoaded(); }, 50);"></iframe>-->
+    </div>
+  </div>
+</div>

@@ -1,0 +1,131 @@
+{
+  "groups": [
+    {
+      "name": "filters",
+      "title": "Image Filters",
+      "items": [
+        {
+          "name": "Blur",
+          "description": "Applies a blurring effect to the image.",
+          "filter-id": "blur"
+        },
+        {
+          "name": "Desaturate",
+          "description": "Reduces the color saturation, making the image more monochrome.",
+          "filter-id": "desaturate"
+        },
+        {
+          "name": "Lighten",
+          "description": "Increases the brightness of the image.",
+          "filter-id": "lighten"
+        },
+        {
+          "name": "Invert",
+          "description": "Reverses the colors of the image, like a photographic negative.",
+          "filter-id": "invert"
+        },
+        {
+          "name": "Glow",
+          "description": "Adds a glowing effect around bright areas of the image.",
+          "filter-id": "glow"
+        },
+        {
+          "name": "NoiseFilter",
+          "description": "Adds random noise to the image to create a textured effect.",
+          "filter-id": "noisefilter"
+        },
+        {
+          "name": "Hue/Saturation/Lightness",
+          "description": "Allows adjustment of the image's hue, saturation, and lightness properties.",
+          "filter-id": "hue-saturation-lightness"
+        },
+        {
+          "name": "ColorMatrixFilter",
+          "description": "Applies complex color transformations using a matrix.",
+          "filter-id": "colormatrixfilter"
+        },
+        {
+          "name": "AlphaFilter",
+          "description": "Adjusts the transparency level of the image.",
+          "filter-id": "alphafilter"
+        },
+        {
+          "name": "DisplacementFilter",
+          "description": "Distorts the image based on the values of another texture.",
+          "filter-id": "displacementfilter"
+        },
+        {
+          "name": "Laplace edge detection",
+          "description": "Detects and highlights edges in the image using the Laplace operator.",
+          "filter-id": "laplace-edge-detection"
+        },
+        {
+          "name": "Histogram",
+          "description": "Displays a visual representation of the image's tonal distribution.",
+          "filter-id": "histogram"
+        }
+      ]
+    },
+    {
+      "name": "blend-modes",
+      "title": "Blend Modes",
+      "items": [
+        {
+          "name": "ColorBlend",
+          "description": "Blends the color components of the source and destination while preserving luminosity.",
+          "blend-id": "colorblend"
+        },
+        {
+          "name": "ColorBurnBlend",
+          "description": "Darkens the destination color to reflect the source color by increasing the contrast.",
+          "blend-id": "colorburnblend"
+        },
+        {
+          "name": "ColorDodgeBlend",
+          "description": "Brightens the destination color to reflect the source color by decreasing the contrast.",
+          "blend-id": "colordodgeblend"
+        },
+        {
+          "name": "DarkenBlend",
+          "description": "Keeps the darker of the source and destination colors.",
+          "blend-id": "darkenblend"
+        },
+        {
+          "name": "DifferenceBlend",
+          "description": "Subtracts the darker color from the lighter one between source and destination.",
+          "blend-id": "differenceblend"
+        },
+        {
+          "name": "ExclusionBlend",
+          "description": "Similar to Difference but with lower contrast for softer blending.",
+          "blend-id": "exclusionblend"
+        },
+        {
+          "name": "HardLightBlend",
+          "description": "Uses a combination of Multiply and Screen modes based on source brightness.",
+          "blend-id": "hardlightblend"
+        },
+        {
+          "name": "LightenBlend",
+          "description": "Keeps the lighter of the source and destination colors.",
+          "blend-id": "lightenblend"
+        },
+        {
+          "name": "OverlayBlend",
+          "description": "Combines Multiply and Screen modes, preserving highlights and shadows.",
+          "blend-id": "overlayblend"
+        },
+        {
+          "name": "SoftLightBlend",
+          "description": "Gently darkens or lightens the colors based on the blend color.",
+          "blend-id": "softlightblend"
+        },
+        {
+          "name": "SubtractBlend",
+          "description": "Subtracts the source color from the destination color.",
+          "blend-id": "subtractblend"
+        }
+      ]
+    }
+  ]
+}

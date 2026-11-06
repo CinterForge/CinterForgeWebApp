@@ -1,0 +1,15 @@
+{
+    "isInitialized": true,
+    "hostName": "127.0.0.1",
+    "serverPort": 20380,
+    "commandString": "",
+    "audioPath": "audio/hello.mp3",
+    "defaultPrompt": "Type here and click Submit to speak to Cinter.",
+    "defaultResponse": "Output from Cinter will appear here.",
+    "defaultAudioPath": "audio/hello.mp3",
+    "prompt": "Type here and click Submit to speak to Cinter.",
+    "responseText": "Output from Cinter will appear here.",
+    "savePath": "./Cinter.json",
+    "voiceID": 2330,
+    "discord_token": "MTA5ODM4MzU1OTk5NzI1OTg2MA.GyUXuK.JYzvo_2b9FjuZ6DbDM_WV_zWzZqS2KKZwPtSzo"
+}

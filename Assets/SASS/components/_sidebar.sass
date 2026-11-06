@@ -1,0 +1,292 @@
+@use "../core/mixins" as *
+
+/* Root list container (host)
+   -------------------------------- */
+/* macOS-like sidebar – uses spacing/radius helpers to respect design tokens */
+[data-sidebar]
+  position: relative
+  display: grid
+  grid-template-rows: auto auto 1fr
+  width: 320px
+  padding: s('sm')
+  border-radius: r('xl')
+  background: color-mix(in oklab, c('panel') 60%, rgba(255,255,255,.08) 40%)
+  border: 1px solid color-mix(in oklab, c('border') 80%, white 20%)
+  box-shadow: 0 8px 30px rgba(0,0,0,.25)
+  backdrop-filter: blur(16px) saturate(120%)
+  -webkit-backdrop-filter: blur(16px) saturate(120%)
+
+[data-sidebar-header]
+  display: grid
+  grid-template-columns: 1fr auto
+  align-items: center
+  padding: s('xs') s('sm')
+  [data-sidebar-title]
+    font-weight: 600
+    font-size: .9rem
+    color: color-mix(in oklab, c('text') 80%, white 20%)
+  [data-sidebar-controls]
+    display: inline-flex
+    gap: .375rem
+    [data-dot]
+      width: .55rem
+      height: .55rem
+      border-radius: 999px
+      display: inline-block
+      &[data-color="red"]
+        background: #ff5f57
+      &[data-color="yellow"]
+        background: #febc2e
+      &[data-color="green"]
+        background: #28c840
+
+[data-sidebar-search]
+  padding: s('xs') s('sm') s('sm')
+  [data-field]
+    display: grid
+    grid-template-columns: 1.25rem 1fr 1.25rem
+    align-items: center
+    gap: s('xs')
+    padding: .375rem s('sm')
+    border-radius: 999px
+    background: color-mix(in oklab, c('panel') 70%, white 30%)
+    border: 1px solid color-mix(in oklab, c('border') 85%, white 15%)
+  input[type="search"]
+    appearance: none
+    background: transparent
+    border: 0
+    outline: none
+    color: c('text')
+    font-size: .9375rem
+    &::placeholder
+      color: c('muted')
+  [data-icon]
+    width: 1rem
+    height: 1rem
+    background: currentColor
+    opacity: .6
+    mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" fill=\"none\" viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-4-4\"/></svg>') no-repeat center / contain
+  [data-voice]
+    width: 1rem
+    height: 1rem
+    border: 0
+    background: currentColor
+    opacity: .6
+    cursor: pointer
+    mask: url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 3a3 3 0 0 0-3 3v6a3 3 0 1 0 6 0V6a3 3 0 0 0-3-3z\"/><path d=\"M5 11a7 7 0 0 0 14 0\"/></svg>') no-repeat center / contain
+
+[data-sidebar]
+  margin: 0
+  padding: s('xs')
+  list-style: none
+  background: transparent
+  color: c('text')
+  width: 280px
+  // border-right: 1px solid c('border')
+  --indent-step: 1.125rem
+  --row-min-h: 34px
+  --pad-x: s('lg')
+  --pad-y: #{s('xs')}
+
+  @include respond('laptop')
+    width: 300px
+    --row-min-h: 36px
+
+/* Item -------------------------------- */
+[data-item]
+  [data-item-link]
+    border-radius: .6rem
+  &:hover > [data-row] [data-link]
+    background: color-mix(in oklab, c('panel') 55%, white 45%)
+  &[data-active="true"] > [data-row] [data-link]
+    background: color-mix(in oklab, c('panel') 45%, white 55%)
+    border: 1px solid c('accent')
+/* checkbox look for leading when no icon */
+[data-leading]
+  position: relative
+  &::before
+    content: "▶"
+    width: s('lg')
+    height: s('lg')
+    // border-radius: r('sm')
+    // border: 2px solid color-mix(in oklab, c('text') 25%, white 75%)
+    display: inline-block
+[data-active="true"] [data-leading]::before
+  background: color-mix(in oklab, c('accent') 85%, black 15%)
+  border-color: transparent
+/* trailing detail text */
+[data-detail]
+  color: c('muted')
+  font-size: .875rem
+  line-height: 1
+  margin-inline-start: s('xs')
+  --level: 0
+  &[data-level="0"]
+     --level: 0 
+  &[data-level="1"]
+     --level: 1 
+  &[data-level="2"]
+     --level: 2 
+  &[data-level="3"] 
+    --level: 3 
+  &[data-level="4"]
+    --level: 4 
+
+  [data-row]
+    position: relative
+    display: grid
+    grid-template-columns: auto 1fr
+    align-items: stretch
+
+  [data-disclosure]
+    width: calc(var(--indent-step) + #{s('xs')})
+    padding-inline: s('xs')
+    border: 0
+    background: none
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    cursor: pointer
+    color: c('muted')
+    transition: transform .15s ease, color .15s ease
+    &:focus-visible
+      outline: 2px solid c('accent')
+      outline-offset: 2px
+    &::before
+      /* caret */
+      content: "▶"
+      width: .60rem
+      height: .60rem
+      // border-right: 2px solid currentColor
+      // border-bottom: 2px solid currentColor
+      transform: rotate(0deg)
+      display: inline-block
+    &[aria-expanded="true"]::before
+      transform: rotate(90deg)
+
+    &[data-placeholder="true"]
+      pointer-events: none
+      opacity: 0
+
+  /* Clickable row content */
+  [data-link]
+    display: grid
+    grid-template-columns: 1.25rem minmax(0,1fr) auto
+    align-items: center
+    gap: s('sm')
+    min-height: var(--row-min-h)
+    padding: var(--pad-y) var(--pad-x)
+    padding-inline-start: calc(var(--pad-x) + var(--level) * var(--indent-step))
+    text-decoration: none
+    color: inherit
+    border-radius: r('lg')
+    position: relative
+
+    &:focus-visible
+      outline: 2px solid c('accent')
+      outline-offset: 2px
+
+    &:hover
+      background: color-mix(in oklab, c('panel') 75%, white 25%)
+
+    &[data-header="true"]
+      font-weight: 600
+      color: c('muted')
+      letter-spacing: .01em
+      text-transform: none
+
+  [data-leading]
+    width: 1.25rem
+    height: 1.25rem
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    opacity: .95
+    svg, img
+      width: 100%
+      height: 100%
+      display: block
+
+  [data-body]
+    min-width: 0
+    display: grid
+    gap: 2px
+
+  [data-title]
+    font-size: .95rem
+    line-height: 1.2
+    white-space: nowrap
+    overflow: clip
+    text-overflow: ellipsis
+
+  [data-subtitle]
+    font-size: .8125rem
+    color: c('muted')
+    line-height: 1.2
+    white-space: nowrap
+    overflow: clip
+    text-overflow: ellipsis
+
+  [data-trailing]
+    display: inline-flex
+    align-items: center
+    gap: .375rem
+    margin-inline-start: s('sm')
+    [data-more]
+      opacity: 0
+      transition: opacity .15s ease
+
+  [data-badge]
+    min-width: 1.25rem
+    height: 1.125rem
+    padding-inline: .375rem
+    border-radius: 999px
+    background: color-mix(in oklab, c('accent') 85%, black 15%)
+    color: white
+    font-size: .75rem
+    line-height: 1.125rem
+    text-align: center
+
+  [data-more]
+    border: 0
+    background: transparent
+    cursor: pointer
+    color: c('muted')
+    border-radius: r('md')
+    padding: .125rem .25rem
+    &:hover
+      background: color-mix(in oklab, c('panel') 65%, white 35%)
+    &:focus-visible
+      outline: 2px solid c('accent')
+      outline-offset: 2px
+
+  /* Children group */
+  [data-group]
+    margin: 0
+    padding: 0
+    list-style: none
+
+  /* States */
+  &[data-active="true"] > [data-row] [data-link]
+    background: color-mix(in oklab, c('panel') 55%, white 45%)
+    border: 1px solid c('accent')
+
+  &[data-disabled="true"]
+    opacity: .5
+    pointer-events: none
+
+  /* Reveal trailing menu on hover (but keep accessible focus) */
+  &:hover [data-more],
+  [data-more]:focus-visible
+    opacity: 1
+
+/* Tree root spacing */
+[data-sidebar] > [data-item] > [data-row] > [data-link]
+  padding-inline-start: var(--pad-x)
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce)
+  [data-disclosure],
+  [data-more],
+  [data-link]
+    transition: none !important

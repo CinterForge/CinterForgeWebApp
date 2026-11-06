@@ -1,0 +1,178 @@
+@use 'sass:map'
+@use '../core/variables' as vars
+
+// Local aliases into token maps
+$um-container: map.get(vars.$workspace-switcher, 'container')
+$um-button: map.get(vars.$workspace-switcher, 'button')
+
+$forge-text: map.get(vars.$colors, 'forge-text')
+$forge-muted: map.get(vars.$colors, 'forge-muted')
+
+$space-xs: map.get(vars.$space, 'xs')
+$space-sm: map.get(vars.$space, 'sm')
+$radius-pill: map.get(vars.$radius, '9999')
+$radius-md: map.get(vars.$radius, 'md')
+$z-floating: map.get(vars.$z-index-map, 'floating-ui')
+
+$btn-hover: map.get($um-button, 'hover')
+
+.cf-user-menu
+  position: relative
+  display: inline-flex
+  align-items: center
+  font-family: vars.$cf-font-sans-primary
+
+  &__button
+    display: inline-flex
+    align-items: center
+    gap: $space-xs
+    padding: 0.375rem $space-sm
+    border-radius: $radius-pill
+    border: 1px solid map.get($um-container, 'border')
+    background: map.get($um-button, 'bg')
+    color: map.get($um-container, 'text')
+    box-shadow: map.get($um-container, 'shadow')
+    backdrop-filter: blur(map.get($um-container, 'blur'))
+    cursor: pointer
+    font-size: vars.$cf-fs-sm
+    line-height: 1.2
+    transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 120ms ease
+
+    &:hover
+      background: map.get($btn-hover, 'bg')
+      border-color: map.get($btn-hover, 'border')
+      box-shadow: map.get($btn-hover, 'shadow')
+      transform: translateY(-0.5px)
+
+    &:active
+      transform: translateY(0.5px)
+
+    &:focus-visible
+      outline: 2px solid map.get($um-button, 'focus-outline')
+      outline-offset: 2px
+
+  &__avatar
+    width: 1.75rem
+    height: 1.75rem
+    border-radius: $radius-pill
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    font-size: vars.$cf-fs-xs
+    font-weight: 600
+    flex-shrink: 0
+    overflow: clip
+
+    svg
+      width: 1.1rem
+      height: 1.1rem
+      display: block
+      fill: currentColor
+
+  // Signed-out state: neutral person icon
+  &__avatar--icon
+    background: map.get(vars.$colors, 'panel')
+    color: $forge-muted
+
+  // Signed-in state: gradient initials
+  &__avatar--initials
+    background-image: vars.$gradient-intelligence
+    color: map.get(vars.$colors, 'text')
+
+  // Signed-in state: image avatar
+  &__avatar--image
+    background: transparent
+
+    img
+      width: 100%
+      height: 100%
+      object-fit: cover
+      display: block
+
+  &__label
+    white-space: nowrap
+    max-width: 7rem
+    overflow: clip
+    text-overflow: ellipsis
+    opacity: 0.9
+    font-size: vars.$cf-fs-sm
+
+  &__chevron
+    font-size: vars.$cf-fs-2xs
+    opacity: 0.7
+
+  &__dropdown
+    position: absolute
+    top: calc(100% + #{$space-xs})
+    right: 0
+    min-width: 14rem
+    padding: 0.375rem
+    border-radius: $radius-md
+    background: map.get($um-container, 'bg')
+    border: 1px solid map.get($um-container, 'border')
+    box-shadow: map.get($um-container, 'shadow')
+    backdrop-filter: blur(map.get($um-container, 'blur'))
+    z-index: $z-floating
+
+  &__section
+    &[data-auth="signed-in"]
+      // visible when [data-auth-state="signed-in"] on root
+    &[data-auth="signed-out"]
+      // visible when [data-auth-state="signed-out"] on root
+
+  &__item
+    width: 100%
+    display: flex
+    flex-direction: column
+    align-items: flex-start
+    border: none
+    background: transparent
+    color: $forge-text
+    font-size: vars.$cf-fs-sm
+    text-align: left
+    padding: 0.375rem 0.5rem
+    border-radius: 0.5rem
+    cursor: pointer
+    transition: background 120ms ease, color 120ms ease
+
+    &:hover
+      background: map.get(vars.$colors, 'muted-alt')
+
+  &__item-label
+    pointer-events: none
+
+  &__item-meta
+    pointer-events: none
+    font-size: vars.$cf-fs-2xs
+    opacity: 0.6
+    margin-top: 0.1rem
+
+  &__item--danger
+    color: map.get(vars.$colors, 'danger')
+
+    &:hover
+      background: rgba(255, 77, 79, 0.12)
+
+  &__item--primary
+    color: map.get(vars.$colors, 'accent')
+    font-weight: 500
+
+    &:hover
+      background: rgba(255, 151, 0, 0.16)
+
+  &__divider
+    margin: 0.25rem 0
+    border-top: 1px solid map.get($um-container, 'border')
+
+  // Auth-state visibility wiring
+  &[data-auth-state="signed-in"]
+    .cf-user-menu__section[data-auth="signed-in"]
+      display: block
+    .cf-user-menu__section[data-auth="signed-out"]
+      display: none
+
+  &[data-auth-state="signed-out"]
+    .cf-user-menu__section[data-auth="signed-in"]
+      display: none
+    .cf-user-menu__section[data-auth="signed-out"]
+      display: block

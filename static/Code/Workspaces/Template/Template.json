@@ -1,0 +1,27 @@
+{
+	"properties": [],
+	"current": 0,
+	"onboarding": {
+		"version": "2025.03",
+		"steps": [
+			{
+				"id": "template_intro",
+				"title": "Welcome to Template Workspace",
+				"body": "The primary use of the Template workspace is as a starting point for building custom workspaces tailored to specific tasks.",
+				"targetSelector": "[data-workspace-switcher]",
+				"placement": "bottom",
+				"templateStyle": "onboarding"
+			}
+		]
+	},
+	"tooltips": [
+		{
+			"id": "collection_workspace_toggle",
+			"title": "Switch Workspaces",
+			"body": "Use the workspace switcher to move between Collection, Identifire, Forge, and more.",
+			"targetSelector": "[data-workspace-switcher]",
+			"placement": "bottom",
+			"templateStyle": "tooltip"
+		}
+	]
+}

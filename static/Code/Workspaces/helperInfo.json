@@ -1,0 +1,519 @@
+{
+  "version": "2025.03",
+  "workspaces": {
+    "Collection": {
+      "onboarding": {
+        "version": "2025.03",
+        "steps": [
+          {
+            "id": "collection_intro",
+            "title": "Welcome to Collection",
+            "body": "Browse, curate, and organize artifacts. This guided tour highlights the primary controls you will use every day.",
+            "targetSelector": "[data-workspace-switcher]",
+            "placement": "bottom",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "collection_canvas",
+            "title": "Canvas Viewer",
+            "body": "The main canvas shows the currently selected artifact with Zoomify controls. Use drag, scroll, and hover to explore details.",
+            "targetSelector": "#ZoomifyContainerMaster",
+            "placement": "right",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "collection_properties",
+            "title": "Collection Properties",
+            "body": "Panels on the right surface key metadata, panels, and actions for the active artifact. Expand sections to reveal more detail.",
+            "targetSelector": "#properties",
+            "placement": "left",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "collection_thumbnailer",
+            "title": "Thumbnail Rail",
+            "body": "Block Thumbnailer tracks recent items and lets you jump quickly between records during cataloguing.",
+            "targetSelector": "#BlockThumbnailer",
+            "placement": "top",
+            "templateStyle": "onboarding"
+          }
+        ]
+      },
+      "tooltips": [
+        {
+          "id": "collection_workspace_toggle",
+          "title": "Switch Workspaces",
+          "body": "Use the workspace switcher to move between Collection, Identifire, Forge, and more.",
+          "targetSelector": "[data-workspace-switcher]",
+          "placement": "bottom",
+          "templateStyle": "tooltip"
+        },
+        {
+          "id": "collection_properties_handle",
+          "title": "Toggle Properties",
+          "body": "Drag or click to collapse and expand the properties panel.",
+          "targetSelector": "#propertiesHandle",
+          "placement": "left",
+          "templateStyle": "tooltip"
+        },
+        {
+          "id": "collection_status",
+          "title": "Status Updates",
+          "body": "Live status messages appear here as tasks progress.",
+          "targetSelector": "#status",
+          "placement": "top",
+          "templateStyle": "tooltip"
+        }
+      ]
+    },
+    "Identifire": {
+      "onboarding": {
+        "version": "2025.03",
+        "steps": [
+          {
+            "id": "identifire_intro",
+            "title": "Identifire Workspace",
+            "body": "Capture new scans, apply corrections, add to collection, or export for MTG:Arena.",
+            "targetSelector": "[data-workspace-switcher]",
+            "placement": "bottom",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "identifire_import_panel",
+            "title": "Upload & Import",
+            "body": "Use the uploader to upload images to Identifire. Drag-and-drop is supported.",
+            "targetSelector": "[data-dropUploader-dragArea]",
+            "placement": "right",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "identifire_adjustments",
+            "title": "Adjustments & Cleanup",
+            "body": "Edit text and apply filters to cleanup your scans using the adjustments sidebar.",
+            "targetSelector": "#right-drawer, .right-drawer, [data-drawer=\"right\"], [data-drawer-id=\"right-drawer\"]",
+            "placement": "left",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "identifire_arena",
+            "title": "Export to Magic the Gathering Arena",
+            "body": "When your asset is ready, use Export to save your deck list to import in Magic the Gathering: Arena.",
+            "targetSelector": "[data-action=\"export-arena\"]",
+            "placement": "right",
+            "templateStyle": "onboarding"
+          }
+        ]
+      },
+      "tooltips": [
+        {
+          "id": "identifire_dropzone",
+          "title": "Drop Assets",
+          "body": "Drop files anywhere in this panel to start digitizing.",
+          "targetSelector": "[data-dropUploader-dragArea]",
+          "placement": "right",
+          "templateStyle": "tooltip"
+        },
+        {
+          "id": "identifire_arena-tooltip",
+          "title": "Export to Magic the Gathering Arena",
+          "body": "When your asset is ready, use Export to save your deck list to import in Magic the Gathering: Arena.",
+          "targetSelector": "[data-action=\"export-arena\"]",
+          "placement": "right",
+          "templateStyle": "tooltip"
+        }
+      ]
+    },
+    "Help": {
+      "onboarding": {
+        "version": "2025.03",
+        "steps": [
+          {
+            "id": "help_intro",
+            "title": "Welcome to Cinter Help",
+            "body": "Browse guides, walkthroughs, and AI answers. This workspace keeps your support resources centralized.",
+            "targetSelector": "#HelpNav",
+            "placement": "left",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "help_search",
+            "title": "Search Knowledge Base",
+            "body": "Use the global search bar to find curated tutorials or AI-generated guidance.",
+            "targetSelector": "#HelpSearch",
+            "placement": "bottom",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "help_article_panel",
+            "title": "Article Viewer",
+            "body": "Selected articles render here with inline media and quick actions.",
+            "targetSelector": "#HelpArticle",
+            "placement": "right",
+            "templateStyle": "onboarding"
+          }
+        ]
+      },
+      "tooltips": [
+        {
+          "id": "help_ai_prompt",
+          "title": "Ask Cinter AI",
+          "body": "Type a question to receive contextual help, tips, and related documentation.",
+          "targetSelector": "[data-tooltip=\"help-ai\"]",
+          "placement": "top",
+          "templateStyle": "tooltip"
+        }
+      ]
+    },
+    "Mosaic": {
+      "onboarding": {
+        "version": "2025.03",
+        "steps": [
+          {
+            "id": "mosaic_intro",
+            "title": "Mosaic Overview",
+            "body": "Visualize large collections by theme, color, or AI similarity directly in the mosaic canvas.",
+            "targetSelector": "#MosaicCanvas",
+            "placement": "right",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "mosaic_filters",
+            "title": "Facet Filters",
+            "body": "Use filters to refine the mosaic by period, medium, or project tags.",
+            "targetSelector": "[data-panel=\"mosaic-filters\"]",
+            "placement": "left",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "mosaic_inspector",
+            "title": "Item Inspector",
+            "body": "Select any tile to open details, view variations, or launch AI-assisted curation.",
+            "targetSelector": "[data-panel=\"mosaic-inspector\"]",
+            "placement": "top",
+            "templateStyle": "onboarding"
+          }
+        ]
+      },
+      "tooltips": [
+        {
+          "id": "mosaic_zoom",
+          "title": "Zoom Mosaic",
+          "body": "Use pinch, scroll, or the zoom controls to change perspective.",
+          "targetSelector": "[data-tooltip=\"mosaic-zoom\"]",
+          "placement": "left",
+          "templateStyle": "tooltip"
+        },
+        {
+          "id": "mosaic_layout",
+          "title": "Layout Modes",
+          "body": "Switch between AI clustering, grid, and timeline layouts.",
+          "targetSelector": "[data-tooltip=\"mosaic-layout\"]",
+          "placement": "bottom",
+          "templateStyle": "tooltip"
+        }
+      ]
+    },
+    "Forge": {
+      "properties": [],
+      "current": 0,
+      "onboarding": {
+        "version": "2025.05",
+        "steps": [
+          {
+            "id": "forge_intro",
+            "title": "Welcome to Forge",
+            "body": "This workspace guides you from model selection to a finished AI Control card. Follow the steps to craft, preview, and save your creations.",
+            "targetSelector": "[data-workspace-switcher]",
+            "placement": "bottom",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "forge_model",
+            "title": "Pick a Model",
+            "body": "Choose the checkpoint that will render your image. Availability icons show whether a model is ready, downloadable, or updatable.",
+            "targetSelector": "#model-select",
+            "placement": "right",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "forge_prompt_write",
+            "title": "Describe Your Idea",
+            "body": "Enter the prompt that captures your subject, mood, and composition. This text drives the generation.",
+            "targetSelector": "#prompt-textarea-input",
+            "placement": "top",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "forge_prompt_auto",
+            "title": "Need Inspiration?",
+            "body": "Use Generate Prompt to have Cinter suggest a polished description. You can edit the result before generating.",
+            "targetSelector": "[data-action=\"generate-prompt\"]",
+            "placement": "right",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "forge_style",
+            "title": "Adjust Style",
+            "body": "Pick a preset and refine the keywords to nudge lighting, materials, and artistic treatment.",
+            "targetSelector": "#style-select",
+            "placement": "right",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "forge_prompt_settings",
+            "title": "Tweak Prompt Settings",
+            "body": "Control randomness with the seed, balance fidelity with Steps and Match, then lock in the values you prefer.",
+            "targetSelector": "#settings-form",
+            "placement": "right",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "forge_actions",
+            "title": "Generate the Image",
+            "body": "When the prompt and settings feel right, press Generate to render a new control card.",
+            "targetSelector": ".prompt-submit",
+            "placement": "top",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "forge_status",
+            "title": "Realtime Updates",
+            "body": "When the image is generating, you'll see progress and live updates here.",
+            "targetSelector": "[data-status]",
+            "placement": "top",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "forge_canvasview",
+            "title": "Canvas View",
+            "body": "Each generation refreshes this preview so you can see the generated artwork and adjust the prompt or settings if needed.",
+            "targetSelector": "#ForgeCardViewer",
+            "placement": "right",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "forge_title",
+            "title": "Give It a Title*",
+            "body": "Name your creation or let Cinter suggest one for you. Titles travel with the card into your Collection.",
+            "targetSelector": "[data-action=\"generate-title\"]",
+            "placement": "right",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "forge_cardviewer",
+            "title": "Card Viewer",
+            "body": "Each generation also refreshes this preview so you can inspect the control card.",
+            "targetSelector": "#PromptCardViewer",
+            "placement": "left",
+            "templateStyle": "onboarding"
+          },
+          {
+            "id": "forge_gallery",
+            "title": "Card File",
+            "body": "Finished cards land here. Reopen cards to use as a starting point for new generations with a single click.",
+            "targetSelector": "[data-cardfile]",
+            "placement": "left",
+            "templateStyle": "onboarding"
+          }
+        ]
+      },
+      "tooltips": [
+        {
+          "id": "forge_source_strength_tooltip",
+          "title": "Source Strength",
+          "body": "Controls how strongly the source image influences the render. Lower values allow more variation; higher values preserve the source look.",
+          "targetSelector": "#source-strength-input",
+          "placement": "right",
+          "templateStyle": "tooltip"
+        },
+        {
+          "id": "forge_model_tooltip",
+          "title": "Model Status",
+          "body": "Icons show whether a model is downloaded (\u2705), ready for updates (\ud83d\udd27) or needs to be fetched (\u2b07\ufe0f).",
+          "targetSelector": "#model-select",
+          "placement": "right",
+          "templateStyle": "tooltip"
+        },
+        {
+          "id": "forge_title_tooltip",
+          "title": "Card Title",
+          "body": "Set a clear title for this card. Titles help with search, organization, and reuse in Collection.",
+          "targetSelector": "#title-descriptor",
+          "placement": "right",
+          "templateStyle": "tooltip"
+        },
+        {
+          "id": "forge_style_preset_tooltip",
+          "title": "Style Preset",
+          "body": "Choose a preset as a starting point, then refine results with Keywords.",
+          "targetSelector": "#style-select",
+          "placement": "right",
+          "templateStyle": "tooltip"
+        },
+        {
+          "id": "forge_style_tooltip",
+          "title": "Style Keywords",
+          "body": "Use rich descriptors (lighting, medium, era) to nudge the render while keeping the core prompt intact.",
+          "targetSelector": "#style-descriptor",
+          "placement": "bottom",
+          "templateStyle": "tooltip"
+        },
+        {
+          "id": "forge_seed_tooltip",
+          "title": "Seed Value",
+          "body": "Use a fixed seed to reproduce a look, or change it to explore new variations.",
+          "targetSelector": "#seed-input",
+          "placement": "right",
+          "templateStyle": "tooltip"
+        },
+        {
+          "id": "forge_seed_lock",
+          "title": "Seed Lock",
+          "body": "Lock the seed to reproduce a result or unlock it for fresh randomness each run.",
+          "targetSelector": "#seed-randomize",
+          "placement": "top",
+          "templateStyle": "tooltip"
+        },
+        {
+          "id": "forge_steps_tooltip",
+          "title": "Steps",
+          "body": "More steps can improve detail but take longer to generate.",
+          "targetSelector": "#steps-range",
+          "placement": "right",
+          "templateStyle": "tooltip"
+        },
+        {
+          "id": "forge_match_tooltip",
+          "title": "Match",
+          "body": "Adjusts how tightly generation follows your prompt and settings.",
+          "targetSelector": "#match-range",
+          "placement": "right",
+          "templateStyle": "tooltip"
+        },
+        {
+          "id": "forge_avoid_tooltip",
+          "title": "Things to Avoid",
+          "body": "Add negative terms to reduce unwanted artifacts or styles in output.",
+          "targetSelector": "#avoid-text-input",
+          "placement": "right",
+          "templateStyle": "tooltip"
+        },
+        {
+          "id": "forge_prompt_text_tooltip",
+          "title": "Prompt Input",
+          "body": "Describe subject, composition, and mood here. This is the primary driver of generation.",
+          "targetSelector": "#prompt-textarea-input",
+          "placement": "top",
+          "templateStyle": "tooltip"
+        },
+        {
+          "id": "forge_prompt_hint",
+          "title": "Prompt Hints",
+          "body": "Hover over the prompt label for syntax tips and supported modifiers.",
+          "targetSelector": "label[for=\"prompt-textarea-input\"]",
+          "placement": "top",
+          "templateStyle": "tooltip"
+        },
+        {
+          "id": "forge_variation",
+          "title": "Variations",
+          "body": "Ask Cinter AI to generate alternative takes while keeping your key concepts.",
+          "targetSelector": "[data-tooltip=\"forge-variation\"]",
+          "placement": "left",
+          "templateStyle": "tooltip"
+        },
+        {
+          "id": "forge_prompt_submit",
+          "title": "Generate Image",
+          "body": "Send the current prompt, style, and settings to Cinter to produce a new card.",
+          "targetSelector": ".prompt-submit",
+          "placement": "right",
+          "templateStyle": "tooltip"
+        },
+        {
+          "id": "forge_template_tooltip",
+          "title": "Card Template",
+          "body": "Select the output card template used by the right-panel card preview and exports.",
+          "targetSelector": "#template-select",
+          "placement": "left",
+          "templateStyle": "tooltip"
+        }
+      ]
+    },
+    "Cinter": {
+      "onboarding": {
+        "version": "2025.03",
+        "steps": [
+          {
+            "id": "cinter_intro",
+            "title": "Cinter AI",
+            "body": "Cinter is your personal assistant, here to help you get the most our of CinterForge.",
+            "targetSelector": "[data-workspace-switcher]",
+            "placement": "right",
+            "templateStyle": "onboarding"
+          }
+        ]
+      },
+      "tooltips": [
+        {
+          "id": "cinter_workspace_toggle",
+          "title": "Switch Workspaces",
+          "body": "Use the workspace switcher to move between Collection, Identifire, Forge, and more.",
+          "targetSelector": "[data-workspace-switcher]",
+          "placement": "bottom",
+          "templateStyle": "tooltip"
+        }
+      ]
+    },
+    "ViewAR": {
+      "onboarding": {
+        "version": "2025.03",
+        "steps": [
+          {
+            "id": "viewar_intro",
+            "title": "ViewAR Workspace",
+            "body": "The ViewAR workspace is where you can create custom cards, templates, and edit artwork.",
+            "targetSelector": "[data-workspace-switcher]",
+            "placement": "right",
+            "templateStyle": "onboarding"
+          }
+        ]
+      },
+      "tooltips": [
+        {
+          "id": "viewar_workspace_toggle",
+          "title": "Switch Workspaces",
+          "body": "Use the workspace switcher to move between Collection, Identifire, Forge, and more.",
+          "targetSelector": "[data-workspace-switcher]",
+          "placement": "bottom",
+          "templateStyle": "tooltip"
+        }
+      ]
+    },
+    "Profile": {
+      "onboarding": {
+        "version": "2025.03",
+        "steps": [
+          {
+            "id": "profile_intro",
+            "title": "Welcome to Profile Workspace",
+            "body": "The primary use of the Profile workspace is as a starting point for building custom workspaces tailored to specific tasks.",
+            "targetSelector": "[data-workspace-switcher]",
+            "placement": "bottom",
+            "templateStyle": "onboarding"
+          }
+        ]
+      },
+      "tooltips": [
+        {
+          "id": "example_tooltip",
+          "title": "Example Tooltip",
+          "body": "This is an example tooltip for the Profile workspace.",
+          "targetSelector": "[data-workspace-switcher]",
+          "placement": "bottom",
+          "templateStyle": "tooltip"
+        }
+      ]
+    }
+  }
+}

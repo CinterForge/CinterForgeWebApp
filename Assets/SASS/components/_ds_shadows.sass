@@ -1,0 +1,68 @@
+@use 'sass:map'
+@use '../core/tokens/foundations' as f
+
+$-ws-tokens: f.$workspace-switcher
+$-ws-container: map.get($-ws-tokens, 'container')
+$-ws-button: map.get($-ws-tokens, 'button')
+$-ws-active: map.get($-ws-tokens, 'active')
+
+.ds-grid--shadows
+  display: grid
+  gap: .75rem
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr))
+
+.ds-shadow-card
+  background: rgba(0,0,0,.12)
+  border: 1px solid rgba(255,255,255,.03)
+  border-radius: .5rem
+  overflow: clip
+
+.ds-shadow-card__preview
+  height: 90px
+  background: map.get(f.$colors, 'forge-surface')
+  border-bottom: 1px solid rgba(0,0,0,.06)
+  display: grid
+  place-items: center
+  border-radius: .35rem .35rem 0 0
+
+.ds-shadow-card__hint
+  font-size: .6rem
+  color: rgba(255,255,255,.5)
+
+.ds-shadow-card__label
+  padding: .35rem .5rem .5rem
+  font-size: .65rem
+  color: rgba(255,255,255,.55)
+
+// apply actual shadows from the $shadow map
+.ds-shadow--card
+  box-shadow: map.get(f.$shadow, 'card')
+  background: rgba(0,0,0,.16)
+
+.ds-shadow--focus
+  box-shadow: map.get(f.$shadow, 'focus')
+  background: rgba(0,0,0,.16)
+
+.ds-shadow--glass
+  // glass shadow is an array in your file, so just pick the outer one
+  box-shadow: 0 8px 32px rgba(31, 38, 135, 0.162)
+
+.ds-shadow--forge-glow
+  box-shadow: map.get(f.$shadow, 'forge-glow')
+
+.ds-shadow--forge-elevated
+  box-shadow: map.get(f.$shadow, 'forge-elevated')
+
+.ds-shadow--forge-focus
+  box-shadow: map.get(f.$shadow, 'forge-focus')
+
+.ds-shadow--workspace-container
+  box-shadow: map.get($-ws-container, 'shadow')
+
+.ds-shadow--workspace-active
+  box-shadow: map.get($-ws-active, 'shadow')
+
+.ds-shadow--workspace-hover
+  $hover-token: map.get($-ws-active, 'hover')
+  @if $hover-token
+    box-shadow: map.get($hover-token, 'shadow')

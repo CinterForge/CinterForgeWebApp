@@ -1,0 +1,8 @@
+{{/* partial "icon.html" : expects name; returns inline SVG (safeHTML) */}}
+{{- $name := . | lower -}}
+{{- $path := printf "icons/%s.svg" $name -}}
+{{- with resources.Get $path -}}
+  {{ . | resources.Minify | safeHTML }}
+{{- else -}}
+  {{/* fallback: empty box */}}<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2" ry="2" fill="currentColor" opacity=".25"/></svg>
+{{- end -}}

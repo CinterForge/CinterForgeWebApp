@@ -1,0 +1,653 @@
+@use '../core/mixins'
+
+[data-popover="dropdown"]
+  // Component tokens consume semantic/reference roles when the dropdown is
+  // rendered inside the DS workspace, with legacy-safe fallbacks elsewhere.
+  --dropdown-gap: var(--ds-primitive-space-md, .25rem)
+  --dropdown-radius: var(--ds-primitive-radius-lg, 1rem)
+  --dropdown-border: var(--ui-border, rgba(255,255,255,.10))
+  --dropdown-surface: var(--ds-semantic-surface-panel, rgba(18,18,22,.96))
+  --dropdown-hover: var(--ds-component-dropdown-hover, rgba(255,255,255,.045))
+  --dropdown-active: var(--ds-component-dropdown-active, rgba(255,255,255,.08))
+  --dropdown-text: var(--ds-component-dropdown-text, rgba(255,255,255,1))
+  --dropdown-text-soft: var(--ds-component-dropdown-muted, rgba(255,255,255,.68))
+  --dropdown-separator: var(--ds-component-dropdown-separator, rgba(255,255,255,.08))
+  --dropdown-shadow: var(--ds-component-popover-shadow, 0 20px 60px rgba(0,0,0,.35))
+
+  --trigger-gap: var(--ds-component-dropdown-trigger-gap, .5rem)
+  --trigger-min-h: var(--ds-component-dropdown-trigger-min-height, 2.75rem)
+  --trigger-pad-x: var(--ds-component-dropdown-trigger-pad-x, .875rem)
+  --trigger-pad-y: var(--ds-component-dropdown-trigger-pad-y, .625rem)
+  --trigger-radius: var(--ds-component-dropdown-trigger-radius, 1rem)
+
+  --item-min-h: var(--ds-component-dropdown-item-min-height, 2.875rem)
+  --item-pad-x: .75rem
+  --item-pad-y: .625rem
+  --item-gap: var(--ds-component-dropdown-item-gap, .75rem)
+  --item-leading-size: 2rem
+  --item-trailing-gap: .375rem
+
+  --menu-shortcut-gap: .5rem
+  --menu-shortcut-pad-x: .5rem
+  --menu-shortcut-min-w: 2.25rem
+
+  --panel-offset-x: 0rem
+  --panel-offset-y: .5rem
+  --panel-min-inline-size: 14rem
+  --panel-max-inline-size: 30rem
+  --panel-max-block-size: calc(100vh - 6rem)
+
+  position: relative
+  display: inline-block
+  color: var(--dropdown-text)
+  color-scheme: dark
+
+  &[data-density="comfortable"]
+    --trigger-min-h: 3.125rem
+    --item-min-h: 3.25rem
+    --item-leading-size: 2.5rem
+
+  &[data-density="compact"]
+    --trigger-min-h: 2.375rem
+    --item-min-h: 2.375rem
+    --item-leading-size: 1.5rem
+
+  [data-role="input"]
+    position: absolute
+    inline-size: 1px
+    block-size: 1px
+    opacity: 0
+    pointer-events: none
+
+  [data-role="trigger"]
+    @include mixins.control-reset
+    appearance: none
+    -webkit-appearance: none
+    display: grid
+    grid-template-columns: auto minmax(0, 1fr) auto
+    align-items: center
+    justify-items: stretch
+    gap: var(--trigger-gap)
+    min-block-size: var(--trigger-min-h)
+    padding: var(--trigger-pad-y) var(--trigger-pad-x)
+    border: 1px solid var(--dropdown-border)
+    border-radius: var(--trigger-radius)
+    background: var(--dropdown-surface)
+    box-shadow: none
+    color: inherit
+    text-align: left
+    line-height: 1.2
+    cursor: pointer
+    text-decoration: none
+
+    &:focus-visible
+      outline: 2px solid var(--ds-semantic-focus-ring, rgba(120,180,255,.8))
+      outline-offset: 2px
+
+    &:not(:has([data-slot="leading"])):has([data-slot="trailing"])
+      grid-template-columns: minmax(0, 1fr) auto
+
+    &:has([data-slot="leading"]):not(:has([data-slot="trailing"]))
+      grid-template-columns: auto minmax(0, 1fr)
+
+    &:not(:has([data-slot="leading"])):not(:has([data-slot="trailing"]))
+      grid-template-columns: minmax(0, 1fr)
+
+  [data-role="trigger"][data-trigger="icon"]
+    grid-template-columns: 1fr
+    align-items: center
+    justify-items: center
+    inline-size: var(--trigger-min-h)
+    padding-inline: 0
+
+    [data-slot="label"],
+    [data-slot="trailing"]
+      display: none
+
+    [data-slot="leading"]
+      inline-size: calc(var(--trigger-min-h) - .5rem)
+      block-size: calc(var(--trigger-min-h) - .5rem)
+
+  [data-role="trigger"][data-trigger="text"]
+    grid-template-columns: minmax(0, 1fr)
+
+    [data-slot="leading"],
+    [data-slot="trailing"]
+      display: none
+
+  [data-role="trigger"] [data-slot="leading"],
+  [data-role="trigger"] [data-slot="trailing"]
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    flex-shrink: 0
+
+    svg,
+    img
+      display: block
+      inline-size: auto
+      block-size: auto
+      max-inline-size: 100%
+      max-block-size: 100%
+
+  [data-role="trigger"] [data-slot="trailing"]
+    justify-self: end
+    min-inline-size: max-content
+
+  [data-role="trigger"] [data-slot="label"]
+    display: grid
+    gap: .125rem
+    min-inline-size: 0
+
+  [data-slot="label-primary"]
+    display: block
+    min-inline-size: 0
+    white-space: nowrap
+    overflow: clip
+    text-overflow: ellipsis
+
+  [data-slot="label-meta"]
+    display: block
+    min-inline-size: 0
+    font-size: .8rem
+    color: var(--dropdown-text-soft)
+    white-space: nowrap
+    overflow: clip
+    text-overflow: ellipsis
+
+  [data-slot="shortcut"]
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    min-inline-size: var(--menu-shortcut-min-w)
+    padding: var(--ds-component-dropdown-shortcut-padding, .125rem var(--menu-shortcut-pad-x))
+    border: 1px solid rgba(255,255,255,.08)
+    border-radius: var(--ds-component-dropdown-shortcut-radius, .5rem)
+    font-size: .72rem
+    line-height: 1
+    letter-spacing: .04em
+    white-space: nowrap
+    color: var(--dropdown-text-soft)
+    background: rgba(255,255,255,.04)
+
+  &:has([data-role="panel"]:popover-open) [data-role="trigger"]
+    background: var(--dropdown-active)
+
+  [data-role="panel"]
+    display: none
+    margin: 0
+    padding: 0
+    border: 0
+    outline: 0
+    box-shadow: none
+    background: transparent
+    color-scheme: dark
+    color: inherit
+    inline-size: max(var(--panel-min-inline-size), min(var(--panel-max-inline-size), calc(100vw - 2rem)))
+    max-block-size: var(--panel-max-block-size)
+    transform: none
+
+    &:popover-open,
+    &[data-open="true"]
+      display: block
+
+  &[data-positioning="script"] [data-role="panel"]
+    position: fixed
+    inset: auto
+    margin: 0
+    transform: none
+    z-index: 2000
+
+  &[data-fallback="true"] [data-role="panel"]
+    position: absolute
+    inset-block-start: calc(100% + var(--panel-offset-y))
+    inset-inline-start: var(--panel-offset-x)
+    z-index: 2000
+
+  &[data-fallback="true"][data-popover-side="top"] [data-role="panel"]
+    inset-block-start: auto
+    inset-block-end: calc(100% + var(--panel-offset-y))
+
+  &[data-fallback="true"][data-popover-align="center"] [data-role="panel"]
+    inset-inline-start: 50%
+    transform: translateX(-50%)
+
+  &[data-fallback="true"][data-popover-align="end"] [data-role="panel"]
+    inset-inline-start: auto
+    inset-inline-end: var(--panel-offset-x)
+
+  [data-role="surface"]
+    display: grid
+    grid-template-rows: auto minmax(0, 1fr)
+    max-block-size: inherit
+    overflow: clip
+    border: 1px solid var(--dropdown-border)
+    border-radius: calc(var(--dropdown-radius) + .125rem)
+    background: var(--dropdown-surface)
+    box-shadow: var(--dropdown-shadow)
+    backdrop-filter: blur(20px)
+    text-align: left
+    isolation: isolate
+
+  [data-role="header"]
+    display: grid
+    gap: .125rem
+    padding: .75rem .875rem .5rem
+
+  [data-slot="header-title"]
+    font-weight: 600
+
+  [data-slot="header-info"]
+    font-size: .8rem
+    color: var(--dropdown-text-soft)
+
+  [data-role="list"],
+  [data-role="group-list"]
+    list-style: none
+    margin: 0
+    padding: 0
+    text-align: left
+
+  [data-role="list"]
+    display: grid
+    gap: var(--dropdown-gap)
+    justify-items: stretch
+    min-block-size: 0
+    max-block-size: 100%
+    overflow-y: auto
+    overscroll-behavior: contain
+    padding: .5rem
+
+  [data-role="group"]
+    display: grid
+    gap: .125rem
+
+  [data-role="label"]
+    padding: .5rem .75rem .25rem
+    font-size: .72rem
+    font-weight: 600
+    letter-spacing: .04em
+    text-transform: uppercase
+    color: var(--dropdown-text-soft)
+
+  [data-role="separator"]
+    block-size: 1px
+    margin: .375rem .5rem
+    background: var(--dropdown-separator)
+
+  [data-role="item"]
+    list-style: none
+
+  [data-role="option"]
+    @include mixins.control-reset
+    appearance: none
+    -webkit-appearance: none
+    position: relative
+    display: grid
+    grid-template-columns: auto minmax(0, 1fr) auto
+    align-items: center
+    gap: var(--item-gap)
+    inline-size: 100%
+    min-block-size: var(--item-min-h)
+    padding: var(--ds-component-dropdown-item-padding, var(--item-pad-y) var(--item-pad-x))
+    border: 0
+    border-radius: var(--dropdown-radius)
+    background: transparent
+    box-shadow: none
+    color: inherit
+    text-align: left
+    line-height: 1.2
+    text-decoration: none
+    cursor: pointer
+    overflow: clip
+    isolation: isolate
+
+    &:hover
+      background: var(--dropdown-hover)
+
+    &:focus-visible
+      outline: 2px solid rgba(120,180,255,.8)
+      outline-offset: -2px
+
+    &[data-state="disabled"],
+    &:disabled
+      opacity: .45
+      cursor: not-allowed
+
+    &[aria-selected="true"]
+      background: var(--dropdown-active)
+
+    &[data-static="true"]
+      cursor: default
+
+      &:hover
+        background: transparent
+
+      &:hover
+        background: transparent
+
+  [data-role="option"][data-layout="compact"]
+    --item-min-h: 2.375rem
+    --item-gap: .5rem
+
+  [data-role="option"][data-layout="entity"]
+    --item-leading-size: 2.25rem
+
+  &[data-leading-mode="collapse"] [data-role="option"][data-layout="entity"]:not(:has([data-slot="leading"] > *))
+    grid-template-columns: minmax(0, 1fr) auto
+
+    [data-slot="leading"]
+      display: none
+      inline-size: 0
+      block-size: 0
+
+  [data-role="option"][data-layout="profile"]
+    --item-leading-size: 2.5rem
+
+  [data-role="option"][data-layout="menu"]
+    --item-min-h: 2.625rem
+    --item-gap: .625rem
+    --item-leading-size: 1.125rem
+
+    [data-slot="center"]
+      display: flex
+      align-items: center
+      min-inline-size: 0
+
+    [data-slot="title"]
+      font-weight: 500
+
+    [data-slot="info"],
+    [data-slot="meta"],
+    [data-slot="eyebrow"]
+      display: none
+
+    [data-slot="trailing"]
+      gap: var(--menu-shortcut-gap)
+
+    [data-slot="leading"]
+      inline-size: var(--item-leading-size)
+      block-size: var(--item-leading-size)
+      border-radius: .375rem
+
+    [data-role="more"]
+      opacity: 1
+
+  [data-slot="background"],
+  [data-slot="progress"]
+    position: absolute
+    inset: 0
+    pointer-events: none
+
+  [data-slot="background"]
+    z-index: -2
+
+  [data-slot="progress"]
+    z-index: -1
+    inset-inline-end: auto
+    inline-size: 0%
+    background: linear-gradient(90deg, rgba(120,180,255,.16), rgba(120,255,200,.10))
+
+    @for $progress from 0 through 100
+      &[data-progress="#{$progress}"]
+        inline-size: #{$progress * 1%}
+
+  [data-slot="leading"]
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    inline-size: var(--item-leading-size)
+    block-size: var(--item-leading-size)
+    border-radius: .75rem
+    overflow: clip
+    flex-shrink: 0
+
+    img,
+    svg
+      inline-size: 100%
+      block-size: 100%
+      object-fit: cover
+
+  [data-slot="center"]
+    display: grid
+    align-content: center
+    justify-items: start
+    gap: .125rem
+    min-inline-size: 0
+    text-align: left
+
+  [data-slot="eyebrow"],
+  [data-slot="title"],
+  [data-slot="info"],
+  [data-slot="meta"]
+    display: block
+    min-inline-size: 0
+    overflow: clip
+    text-overflow: ellipsis
+
+  [data-slot="eyebrow"]
+    font-size: .72rem
+    color: var(--dropdown-text-soft)
+
+  [data-slot="title"]
+    font-weight: 600
+    white-space: nowrap
+
+  [data-slot="info"],
+  [data-slot="meta"]
+    font-size: .82rem
+    color: var(--dropdown-text-soft)
+    white-space: nowrap
+
+  [data-role="option"]:not([data-layout="rating"]) [data-slot="eyebrow"]:empty,
+  [data-slot="info"]:empty,
+  [data-slot="meta"]:empty,
+  [data-slot="leading"]:empty,
+  [data-slot="trailing"]:empty
+    display: none
+
+  [data-role="option"][data-wrap="true"] [data-slot="info"],
+  [data-role="option"][data-wrap="true"] [data-slot="meta"]
+    white-space: normal
+
+  [data-slot="trailing"]
+    display: inline-flex
+    align-items: center
+    justify-content: flex-end
+    gap: var(--item-trailing-gap)
+    min-inline-size: max-content
+
+  [data-role="more"]
+    opacity: 0
+    transition: opacity .16s ease
+
+  [data-role="option"]:hover [data-role="more"],
+  [data-role="option"]:focus-visible [data-role="more"]
+    opacity: 1
+
+  &.cinter-popover-dropdown--rich
+    display: block
+    inline-size: 100%
+    min-inline-size: 0
+    min-block-size: 42px
+    color: #fff
+
+    [data-role="trigger"],
+    [data-role="option"]
+      display: flex
+      align-items: center
+      justify-content: flex-start
+      inline-size: 100%
+      min-inline-size: 0
+      min-block-size: 46px
+      overflow: hidden
+      text-align: left
+      color: #fff
+      padding: 6px 8px
+      box-sizing: border-box
+
+    [data-role="option"]
+      white-space: normal
+
+    [data-role="panel"]
+      min-inline-size: 300px
+      max-inline-size: min(460px, calc(100vw - 32px))
+      max-block-size: min(560px, calc(100vh - 80px))
+      overflow: clip
+      text-align: left
+
+    [data-role="surface"]
+      max-block-size: inherit
+      overflow: clip
+
+    [data-role="list"]
+      list-style: none
+      margin: 0
+      padding: 6px
+      display: flex
+      flex-direction: column
+      gap: 4px
+      text-align: left
+      inline-size: 100%
+      box-sizing: border-box
+      overflow-y: auto
+      overflow-x: clip
+      overscroll-behavior: contain
+      overflow-anchor: none
+
+    [data-role="item"]
+      display: block
+      position: static
+      inset: auto
+      margin: 0
+      padding: 0
+      inline-size: 100%
+      translate: none
+      transform: none
+
+    > [data-role="trigger"] > [data-slot="leading"],
+    [data-role="option"] > [data-slot="leading"]
+      display: inline-flex
+      align-items: center
+      justify-content: center
+      flex: 0 0 32px
+      inline-size: 32px
+      block-size: 32px
+      min-inline-size: 32px
+      overflow: hidden
+      border-radius: 7px
+      margin-inline-end: 9px
+
+    [data-role="thumb"]
+      inline-size: 32px
+      block-size: 32px
+      border-radius: 7px
+
+    img[data-role="thumb"]
+      display: block
+      object-fit: cover
+
+      &.is-missing
+        display: none
+
+    span[data-role="thumb"]
+      display: inline-flex
+      align-items: center
+      justify-content: center
+      font-size: 11px
+      line-height: 1
+
+    > [data-role="trigger"] > [data-slot="center"],
+    [data-role="option"] > [data-slot="center"]
+      display: flex
+      flex-direction: column
+      align-items: flex-start
+      justify-content: center
+      flex: 1 1 auto
+      min-inline-size: 0
+      overflow: hidden
+      text-align: left
+      line-height: 1.18
+      color: #fff
+
+    [data-slot="label-primary"],
+    [data-slot="title"],
+    [data-slot="label-meta"],
+    [data-slot="info"]
+      display: block
+      inline-size: 100%
+      min-inline-size: 0
+      overflow: hidden
+      text-overflow: ellipsis
+      white-space: nowrap
+      text-align: left
+      color: #fff
+
+    [data-slot="label-meta"],
+    [data-slot="info"]
+      font-size: .85em
+      opacity: .75
+
+    .craftmaster-dimension-state-strip
+      display: inline-flex
+      flex-direction: column
+      align-items: center
+      justify-content: center
+      gap: 2px
+      flex: 0 0 8px
+      inline-size: 8px
+      min-inline-size: 8px
+      max-inline-size: 8px
+      margin: 0 0 0 8px
+      padding: 0
+      align-self: center
+      position: static
+      transform: none
+      box-sizing: border-box
+      overflow: visible
+
+    .craftmaster-dimension-state
+      display: inline-block
+      inline-size: 6px
+      block-size: 6px
+      min-inline-size: 6px
+      min-block-size: 6px
+      max-inline-size: 6px
+      max-block-size: 6px
+      border-radius: 50%
+      box-sizing: border-box
+      position: static
+      transform: none
+      margin: 0
+      vertical-align: middle
+      pointer-events: none
+      background: transparent
+      border: 1.25px solid #5aa7ff
+
+      &--nether
+        border-color: #ff5148
+
+      &--end
+        border-color: #b06cff
+
+      &--up_to_date
+        background: #5aa7ff
+        opacity: 1
+        box-shadow: 0 0 0 1px rgba(255,255,255,.08)
+
+        &.craftmaster-dimension-state--nether
+          background: #ff5148
+
+        &.craftmaster-dimension-state--end
+          background: #b06cff
+
+      &--dirty
+        background: transparent
+        opacity: 1
+        box-shadow: 0 0 0 1px rgba(255,255,255,.06)
+
+      &--missing
+        background: transparent
+        opacity: .22
+        filter: saturate(.45)
+        box-shadow: none

@@ -1,0 +1,163 @@
+{{- $ctx := . -}}
+{{- $root := $ctx -}}
+{{- with $ctx.config -}}
+  {{- $root = . -}}
+{{- end -}}
+
+{{- $type := or $ctx.type $root.type "dropdown" -}}
+{{- $variant := or $ctx.variant $root.variant "select" -}}
+{{- $density := or $ctx.density $root.density "default" -}}
+{{- $popoverMode := or $ctx.popover $root.popover "auto" -}}
+{{- $popoverSide := or $ctx.popoverSide $root.popoverSide "bottom" -}}
+{{- $popoverAlign := or $ctx.popoverAlign $root.popoverAlign "start" -}}
+{{- $trigger := or $ctx.trigger $root.trigger (dict) -}}
+{{- $groups := or $ctx.groups $root.groups -}}
+{{- $selectedValue := or $ctx.value $root.value -}}
+{{- $selectedTitle := or $ctx.selectedTitle $root.selectedTitle -}}
+{{- $header := or $ctx.header $root.header -}}
+{{- $includeHiddenInput := or (eq $variant "select") $ctx.includeHiddenInput $root.includeHiddenInput -}}
+{{- $idBase := urlize (or $ctx.name $root.name $ctx.label $root.label $variant "dropdown") -}}
+{{- $id := or $ctx.id $root.id (printf "popover-%s-%d" $idBase math.Counter) -}}
+{{- $triggerId := or $ctx.triggerId $root.triggerId (printf "%s-trigger" $id) -}}
+{{- $name := or $ctx.name $root.name $id -}}
+{{- $leadingMode := or $ctx.leadingMode $root.leadingMode -}}
+{{- $closeOnSelect := true -}}
+{{- if eq $variant "popover" -}}
+  {{- $closeOnSelect = false -}}
+{{- end -}}
+{{- if isset $root "closeOnSelect" -}}
+  {{- $closeOnSelect = $root.closeOnSelect -}}
+{{- end -}}
+{{- if isset $ctx "closeOnSelect" -}}
+  {{- $closeOnSelect = $ctx.closeOnSelect -}}
+{{- end -}}
+{{- $panelRole := "listbox" -}}
+{{- $ariaHasPopup := "listbox" -}}
+{{- if eq $variant "menu" -}}
+  {{- $panelRole = "menu" -}}
+  {{- $ariaHasPopup = "menu" -}}
+{{- else if eq $variant "popover" -}}
+  {{- $panelRole = "dialog" -}}
+  {{- $ariaHasPopup = "dialog" -}}
+{{- end -}}
+
+<div
+  data-popover="{{ $type }}"
+  data-variant="{{ $variant }}"
+  data-density="{{ $density }}"
+  data-popover-id="{{ $id }}"
+  data-trigger-id="{{ $triggerId }}"
+  data-popover-side="{{ $popoverSide }}"
+  data-popover-align="{{ $popoverAlign }}"
+  data-close-on-select="{{ if eq $closeOnSelect false }}false{{ else }}true{{ end }}"
+  {{ with $leadingMode }}data-leading-mode="{{ . }}"{{ end }}
+  {{ with $root.state }}data-state="{{ . }}"{{ end }}
+  {{ with $root.theme }}data-theme="{{ . }}"{{ end }}
+>
+  {{- if $includeHiddenInput -}}
+    <input
+      type="hidden"
+      name="{{ $name }}"
+      value="{{ $selectedValue }}"
+      data-role="input"
+    >
+  {{- end -}}
+
+  {{- partial "components/popover_dropdown/popover_dropdown_trigger.html" (dict
+    "root" $root
+    "id" $id
+    "triggerId" $triggerId
+    "ariaHasPopup" $ariaHasPopup
+    "trigger" $trigger
+    "selectedValue" $selectedValue
+    "selectedTitle" $selectedTitle
+  ) -}}
+
+  <div
+    id="{{ $id }}"
+    popover="{{ $popoverMode }}"
+    data-role="panel"
+    {{ if eq $variant "popover" }}role="{{ $panelRole }}"{{ end }}
+    aria-labelledby="{{ $triggerId }}"
+    data-popover-side="{{ $popoverSide }}"
+    data-popover-align="{{ $popoverAlign }}"
+    {{ if or (eq $variant "menu") (eq $variant "popover") }}
+      aria-label="{{ or $ctx.ariaLabel $root.ariaLabel $ctx.label $root.label $name }}"
+    {{ end }}
+  >
+    <div data-role="surface">
+      {{- with $header -}}
+        <div data-role="header">
+          {{ with .title }}<div data-slot="header-title">{{ . }}</div>{{ end }}
+          {{ with .info }}<div data-slot="header-info">{{ . }}</div>{{ end }}
+        </div>
+      {{- end -}}
+
+      {{- if eq $variant "popover" -}}
+        <ul
+          data-role="list"
+          role="list"
+          aria-label="{{ or $ctx.ariaLabel $root.ariaLabel $ctx.label $root.label $name }}"
+        >
+          {{- range $groups -}}
+            {{- partial "components/popover_dropdown/popover_dropdown_group.html" (dict
+              "root" $root
+              "group" .
+              "variant" $variant
+              "selectedValue" $selectedValue
+            ) -}}
+          {{- end -}}
+        </ul>
+      {{- else if eq $variant "menu" -}}
+        <ul
+          data-role="list"
+          role="{{ $panelRole }}"
+          aria-label="{{ or $ctx.ariaLabel $root.ariaLabel $ctx.label $root.label $name }}"
+        >
+          {{- range $groups -}}
+            {{- partial "components/popover_dropdown/popover_dropdown_group.html" (dict
+              "root" $root
+              "group" .
+              "variant" $variant
+              "selectedValue" $selectedValue
+            ) -}}
+          {{- end -}}
+        </ul>
+      {{- else -}}
+        <ul
+          data-role="list"
+          role="{{ $panelRole }}"
+          aria-label="{{ or $ctx.ariaLabel $root.ariaLabel $ctx.label $root.label $name }}"
+        >
+          {{- range $groups -}}
+            {{- partial "components/popover_dropdown/popover_dropdown_group.html" (dict
+              "root" $root
+              "group" .
+              "variant" $variant
+              "selectedValue" $selectedValue
+            ) -}}
+          {{- end -}}
+        </ul>
+      {{- end -}}
+    </div>
+  </div>
+
+  {{- if or $root.includeTemplate $root.template -}}
+    <template data-role="template" data-template="{{ or $root.template.name "option" }}">
+      <li data-role="item">
+        <button type="button" data-role="option" data-layout="menu">
+          <span data-slot="background"></span>
+          <span data-slot="progress"></span>
+          <span data-slot="leading"></span>
+          <span data-slot="center">
+            <span data-slot="eyebrow"></span>
+            <span data-slot="title"></span>
+            <span data-slot="info"></span>
+            <span data-slot="meta"></span>
+          </span>
+          <span data-slot="trailing"></span>
+        </button>
+      </li>
+    </template>
+  {{- end -}}
+</div>

@@ -1,0 +1,22 @@
+// =======================
+// Core variables & mixins
+// =======================
+@use 'core/variables'
+@use 'core/card-colors'
+@use 'core/fonts'
+@use 'core/mixins'
+@use 'core/reset'
+@use 'core/animation'
+@use 'core/tokens/reference'
+@use 'system'
+// =======================
+// Additional imports
+// =======================
+@use 'core/theme'
+@use 'overlays'
+@use 'properties'
+@use 'components'
+@use 'workspaces'
+
+// Pilot order for the DS workspace and dropdown migration.
+@layer reset, tokens, base, components, patterns, workspaces, overlays, utilities, overrides

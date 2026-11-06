@@ -1,0 +1,17 @@
+{
+  "components": {
+    "Bocfel": [
+      "Bocfel/asyncglk.js",
+      "Bocfel/bocfel.js",
+      "Bocfel/bocfel.wasm"
+    ],
+    "Colyseus": [
+      "Colyseus/colyseus.js"
+    ],
+    "Graphviz": [
+      "Graphviz/dist/viz.js",
+      "Graphviz/package.json"
+    ]
+  },
+  "schema": "cinterforge.external-frontend-libs.v1"
+}

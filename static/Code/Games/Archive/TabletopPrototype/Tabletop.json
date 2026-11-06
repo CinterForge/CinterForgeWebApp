@@ -1,0 +1,27 @@
+{
+	"properties": [],
+	"current": 0,
+	"onboarding": {
+		"version": "2026.03",
+		"steps": [
+			{
+				"id": "tabletop_intro",
+				"title": "Welcome to Tabletop",
+				"body": "This workspace is for developing a tabletop game using a to-be-defined model or engine. Use it to shape rules, entities, systems, and interaction patterns.",
+				"targetSelector": "[data-workspace-switcher]",
+				"placement": "bottom",
+				"templateStyle": "onboarding"
+			}
+		]
+	},
+	"tooltips": [
+		{
+			"id": "tabletop_workspace_toggle",
+			"title": "Switch Workspaces",
+			"body": "Use the workspace switcher to move between Collection, Cinter, Forge, Identifire, and more.",
+			"targetSelector": "[data-workspace-switcher]",
+			"placement": "bottom",
+			"templateStyle": "tooltip"
+		}
+	]
+}

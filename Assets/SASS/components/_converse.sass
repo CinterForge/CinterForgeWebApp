@@ -1,0 +1,65 @@
+// _converse.sass
+.converse
+  --x: 24px
+  --y: 24px
+  --w: 360px
+  --h: 420px
+  --z: 1000
+
+  background: var(--panel-bg, #111)
+  border: 1px solid var(--panel-border, #2a2a2a)
+  border-radius: 12px
+  box-shadow: 0 8px 28px rgba(0,0,0,.45)
+  display: flex
+  flex-direction: column
+  overflow: clip
+  &[data-mode='docked']
+    position: relative
+    inset: auto
+    width: 100%
+    height: auto
+    max-height: 40vh
+
+  &[data-mode='floating']
+    position: fixed
+    left: var(--x)
+    top: var(--y)
+    width: var(--w)
+    height: var(--h)
+    z-index: var(--z)
+    cursor: default
+
+  .converse__bar
+    display: flex
+    gap: .5rem
+    align-items: center
+    padding: .5rem .75rem
+    background: var(--panel-chrome, #181818)
+  .converse__spacer
+    flex: 1
+  .converse__body
+    display: flex
+    flex-direction: column
+    min-height: 0
+  .converse__scroll
+    overflow: auto
+    padding: .75rem
+    gap: .5rem
+    display: grid
+  .converse__input
+    display: flex
+    gap: .5rem
+    padding: .5rem .75rem
+    border-top: 1px solid var(--panel-border, #2a2a2a)
+    textarea
+      flex: 1
+      resize: vertical
+
+  // Resize + drag affordances only in floating mode
+  &[data-mode='floating'] .converse__resize-handle
+    position: absolute
+    right: 0
+    bottom: 0
+    width: 14px
+    height: 14px
+    cursor: nwse-resize

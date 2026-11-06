@@ -1,0 +1,27 @@
+# Published clients always request the site-relative API. The hosting
+# boundary forwards /api to the existing Namecheap WSGI function.
+webApiURL = "/api"
+# Local Hugo uses a separate Python process; these are transport settings,
+# not asset paths or identities. No per-machine source edits are required.
+localApiPort = 20380
+cloudApiURL = "https://cinterforge.com/api"
+globalStyle = ["main"]
+# Temporary legacy ui.js exclusion test. Restore "ui" if runtime verification
+# identifies a dynamic consumer.
+# globalJS = ["playSound", "soundManager", "treePanel", "animationManager", "ui", "finder", "fileBrowser", "viewportDiagnostics"]
+globalJS = ["playSound", "soundManager", "treePanel", "animationManager", "finder", "fileBrowser", "viewportDiagnostics"]
+# commented out: "propertiesHandle"
+
+isDebugEnabled = false
+
+
+# BackBlaze information for retrieving image shortcode
+dataHost = "https://f000.backblaze2.com/file/"
+dataBucket = ""
+dataBucketTest = "cinter-test"
+dataPath = "/images/"
+
+test_samplePath = "/Assets/Images/sample/"
+test_sampleImage = "BWRabbit.jpg"
+test_sampleVideo = "BWRabbit.mp4"
+test_sampleVideoVTT = "BWRabbit_en.vtt"

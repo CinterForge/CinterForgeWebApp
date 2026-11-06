@@ -1,0 +1,80 @@
+<article class="ds-example-card ds-architecture-reference" data-ds-subsection-content="diagnostics-architecture-overview">
+  <header><span class="ds-status ds-status--approved">Working reference</span><h3>CSS architecture</h3></header>
+  <p>Sass remains the executable authority while the DS workspace documents the migration toward explicit token roles, ownership, and cascade order.</p>
+  <div class="ds-architecture-flow" aria-label="Token hierarchy">
+    <span>Brand</span><span>Primitive</span><span>Semantic</span><span>Component</span><span>Workspace</span>
+  </div>
+  <ul class="ds-diagnostic-list">
+    <li><code>@layer</code> pilot: DS workspace and dropdown family.</li>
+    <li><code>@container</code> candidates: example cards, toolbars, drawers, and panels.</li>
+    <li>Legacy styles remain functional until active usage is verified.</li>
+  </ul>
+  <div class="ds-token-swatch-grid" aria-label="Token reference values">
+    <span><b>Brand</b><code>--ds-brand-action</code></span>
+    <span><b>Primitive</b><code>--ds-primitive-space-md</code></span>
+    <span><b>Semantic</b><code>--ds-semantic-surface-panel</code></span>
+    <span><b>Component</b><code>--ds-component-popover-background</code></span>
+    <span><b>Workspace</b><code>--ds-workspace-drawer-width</code></span>
+  </div>
+  <footer><code>content/DS/css-architecture.md</code><br><code>Assets/SASS/main.sass</code></footer>
+</article>
+
+<article class="ds-example-card" data-ds-subsection-content="diagnostics-dropdown-inventory">
+  <header><span class="ds-status ds-status--approved">Inventory</span><h3>Dropdown ownership map</h3></header>
+  <ul class="ds-diagnostic-list">
+    <li>Native form control: <code>select</code>, owned by browser semantics and system controls.</li>
+    <li>Disclosure: <code>details/summary</code>, owned by native disclosure behavior.</li>
+    <li>Shared custom dropdown: <code>popover_dropdown</code> partial, Sass, and <code>PopoverDropdown.js</code>.</li>
+    <li>Runtime UI: approved host populated by renderers such as <code>PanelRenderer</code> and <code>CollectionBrowser</code>.</li>
+    <li>Legacy comparison: Bootstrap and generic menu engines remain under audit.</li>
+  </ul>
+  <footer><code>Source and behavior metadata are shown in the Reference drawer.</code><br><code>layouts/partials/components/popover_dropdown/</code></footer>
+</article>
+
+<article class="ds-example-card" data-ds-subsection-content="diagnostics-dropdown-state-matrix">
+  <header><span class="ds-status ds-status--approved">Pilot checklist</span><h3>Dropdown state matrix</h3></header>
+  <div class="ds-state-matrix" role="table" aria-label="Dropdown state verification matrix">
+    <div class="ds-state-matrix__row ds-state-matrix__row--head" role="row">
+      <span role="columnheader">State</span><span role="columnheader">Native</span><span role="columnheader">Popover</span><span role="columnheader">Legacy</span>
+    </div>
+    <div class="ds-state-matrix__row" role="row"><span role="rowheader">Closed</span><span>✓</span><span>✓</span><span>✓</span></div>
+    <div class="ds-state-matrix__row" role="row"><span role="rowheader">Open / expanded</span><span>Browser</span><span>✓</span><span>Audit</span></div>
+    <div class="ds-state-matrix__row" role="row"><span role="rowheader">Focus visible</span><span>✓</span><span>✓</span><span>Audit</span></div>
+    <div class="ds-state-matrix__row" role="row"><span role="rowheader">Keyboard</span><span>Browser</span><span>Escape / arrows</span><span>Audit</span></div>
+    <div class="ds-state-matrix__row" role="row"><span role="rowheader">Dismissal</span><span>Browser</span><span>Outside / Escape</span><span>Audit</span></div>
+  </div>
+  <p class="ds-example-note">“Audit” means the active usage must be traced before migration or replacement.</p>
+  <footer><code>Native select / Popover Dropdown / legacy engines</code><br><code>Verify before changing production usage</code></footer>
+</article>
+
+<article class="ds-example-card" data-ds-subsection-content="diagnostics-keyboard-verification">
+  <header><span class="ds-status ds-status--experimental">Manual verification</span><h3>Dropdown keyboard contract</h3></header>
+  <p>Check each item after testing the corresponding live example. These checks are local to the DS workspace.</p>
+  <fieldset class="ds-keyboard-checklist" data-ds-keyboard-checklist>
+    <legend>Popover Dropdown verification</legend>
+    <label><input type="checkbox"> Trigger has an accessible name.</label>
+    <label><input type="checkbox"> Open state is exposed to assistive technology.</label>
+    <label><input type="checkbox"> Escape closes the popup and returns focus.</label>
+    <label><input type="checkbox"> Arrow keys move through selectable items.</label>
+    <label><input type="checkbox"> Disabled items cannot be selected.</label>
+    <label><input type="checkbox"> Outside dismissal does not trap focus.</label>
+    <output data-ds-keyboard-status>0 of 6 checks complete</output>
+  </fieldset>
+  <footer><code>Diagnostic only · verify menu, select, listbox, and popover variants</code></footer>
+</article>
+
+<article class="ds-example-card" data-ds-subsection-content="diagnostics-visual-qa">
+  <header><span class="ds-status ds-status--experimental">Visual QA</span><h3>Container and edge testing</h3></header>
+  <p>Use these fixed test containers to inspect wrapping, overflow, and responsive component decisions.</p>
+  <div class="ds-qa-stage" aria-label="Responsive container test stages">
+    <div class="ds-qa-stage__sample ds-qa-stage__sample--narrow"><b>Narrow</b><span>18rem container</span></div>
+    <div class="ds-qa-stage__sample ds-qa-stage__sample--medium"><b>Medium</b><span>32rem container</span></div>
+    <div class="ds-qa-stage__sample ds-qa-stage__sample--wide"><b>Wide</b><span>48rem container</span></div>
+  </div>
+  <div class="ds-qa-edge">
+    <span>Viewport-edge fixture</span>
+    {{ partial "components/popover_dropdown/popover_dropdown.html" (dict "config" hugo.Data.components.dropdowns.workspace_menu "id" "ds-qa-edge-menu") }}
+  </div>
+  <ul class="ds-diagnostic-list"><li>Check no clipping or horizontal overflow.</li><li>Check menu positioning near the edge.</li><li>Repeat with both DS drawers open and closed.</li></ul>
+  <footer><code>@container test surface</code><br><code>Popover edge-positioning fixture</code></footer>
+</article>

@@ -1,0 +1,73 @@
+@use 'sass:map'
+@use '../core/tokens/foundations' as f
+@use '../core/mixins'
+
+$-ws-tokens: f.$workspace-switcher
+$-ws-container: map.get($-ws-tokens, 'container')
+
+.ds-panel
+  background: rgba(0,0,0,.08)
+  border: 1px solid rgba(255,255,255,.04)
+  border-radius: .75rem
+  padding: 1rem
+  margin-bottom: 1.5rem
+
+.ds-panel__title
+  font-size: 1rem
+  font-weight: 600
+  margin-bottom: .75rem
+  color: map.get(f.$colors, 'forge-text')
+
+.ds-grid
+  display: grid
+  gap: .75rem
+
+.ds-grid--background-stacks
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr))
+
+.ds-bg-card
+  background: rgba(0,0,0,.25)
+  border: 1px solid rgba(255,255,255,.04)
+  border-radius: .5rem
+  overflow: clip
+  display: flex
+  flex-direction: column
+  gap: .35rem
+
+.ds-bg-card__preview
+  height: 110px
+  border-bottom: 1px solid rgba(0,0,0,.2)
+
+.ds-bg-card__label
+  padding: .35rem .5rem .5rem
+  font-size: .65rem
+  color: rgba(255,255,255,.55)
+  code
+    background: rgba(0,0,0,.12)
+    border-radius: 9999px
+    padding: .1rem .5rem
+
+// actual background-stack bindings
+.ds-bg--cosmic-sky
+  @include mixins.background-stack('cosmic-sky')
+
+.ds-bg--forge-ember
+  @include mixins.background-stack('forge-ember')
+
+.ds-bg--forge-neon
+  @include mixins.background-stack('forge-neon')
+
+.ds-bg--forge-steel
+  @include mixins.background-stack('forge-steel')
+
+.ds-bg--forge-core
+  @include mixins.background-stack('forge-core')
+
+.ds-bg--forge-ribbon
+  @include mixins.background-stack('forge-ribbon')
+
+.ds-bg--workspace-switcher
+  background: map.get($-ws-container, 'bg')
+  border: 1px solid map.get($-ws-container, 'border')
+  box-shadow: map.get($-ws-container, 'shadow')
+  backdrop-filter: blur(map.get($-ws-container, 'blur'))

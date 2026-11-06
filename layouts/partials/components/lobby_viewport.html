@@ -1,0 +1,72 @@
+{{/* CinterForge Lobby Viewport Purpose: The main rendering surface for the
+Lobby workspace. Integrates with existing Lobby.js drawer/panel logic.
+*/}}
+
+<div
+  class="lobby-viewport-container"
+  data-lobby-viewport
+  role="main"
+  aria-label="Lobby Game Board"
+>
+  <!-- 
+      THE GAME BOARD (The "Main Canvas")
+      This area expands/contracts based on the visibility of the Left/Right Panels.
+    -->
+  <div
+    class="lobby-canvas"
+    id="lobby-canvas"
+    data-zone="table-surface"
+    data-lobby-workspace="active"
+  >
+    <!-- 
+          ZONE: THE DECK (Hidden/Unplayed)
+          In the MVP, this is a visual area where cards reside before being drawn.
+        -->
+    <div
+      class="lobby-zone zone-deck"
+      data-zone="deck"
+      aria-label="Deck Area"
+    >
+      <!-- Cards will be injected here via CardsJS/StateEngine -->
+    </div>
+
+    <!-- 
+          ZONE: THE HAND (Player's active cards)
+        -->
+    <div
+      class="lobby-zone zone-hand"
+      data-zone="hand"
+      aria-label="Player Hand"
+    ></div>
+
+    <!-- 
+          ZONE: THE PLAY AREA (The Battlefield)
+        -->
+    <div
+      class="lobby-zone zone-play"
+      data-zone="play-area"
+      aria-label="Play Area"
+    ></div>
+
+    <!-- 
+          ZONE: THE DISCARD (Graveyard)
+        -->
+    <div
+      class="cards-discard-pile"
+      data-zone="discard"
+      aria-label="Discard Pile"
+    ></div>
+  </div>
+
+  <!-- 
+      OVERLAY UI (Non-intrusive HUD)
+      This sits on top of the canvas but doesn't block interaction.
+    -->
+  <div class="lobby-hud" aria-hidden="true">
+    <div class="hud-status-indicator">
+      <span classspan class="status-turn"
+        >Turn: <span id="hud-turn-count">1</span></span
+      >
+    </div>
+  </div>
+</div>

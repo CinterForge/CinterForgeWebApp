@@ -1,0 +1,100 @@
+{
+  "head": [
+    {
+      "value": "default",
+      "label": "AICTRL Full — Gold",
+      "title": "AICTRL Full (Gold)",
+      "descriptor": "Default template (Gold)",
+      "file": "Assets/Templates/AICTRL-Full-Gold/AICTRL-Full-Gold.psd"
+    }
+  ],
+  "groups": [
+    {
+      "name": "AICTRL Full",
+      "items": [
+        {
+          "value": "AICTRL-Full-Gold",
+          "label": "AICTRL Full — Gold",
+          "title": "AICTRL Full (Gold)",
+          "descriptor": "",
+          "file": "Assets/Templates/AICTRL-Full-Gold/AICTRL-Full-Gold.psd"
+        },
+        {
+          "value": "AICTRL-Full-Orange",
+          "label": "AICTRL Full — Orange",
+          "title": "AICTRL Full (Orange)",
+          "descriptor": "",
+          "file": "Assets/Templates/AICTRL-Full-Orange/AICTRL-Full-Orange.psd"
+        },
+        {
+          "value": "AICTRL-Full-Red",
+          "label": "AICTRL Full — Red",
+          "title": "AICTRL Full (Red)",
+          "descriptor": "",
+          "file": "Assets/Templates/AICTRL-Full-Red/AICTRL-Full-Red.psd"
+        },
+        {
+          "value": "AICTRL-Full-Silver",
+          "label": "AICTRL Full — Silver",
+          "title": "AICTRL Full (Silver)",
+          "descriptor": "",
+          "file": "Assets/Templates/AICTRL-Full-Silver/AICTRL-Full-Silver.psd"
+        },
+        {
+          "value": "AICTRL-Full-Peach",
+          "label": "AICTRL Full — Peach",
+          "title": "AICTRL Full (Peach)",
+          "descriptor": "",
+          "file": "Assets/Templates/AICTRL-Full-Peach/AICTRL-Full-Peach.psd"
+        },
+        {
+          "value": "AICTRL-Full-Yellow",
+          "label": "AICTRL Full — Yellow",
+          "title": "AICTRL Full (Yellow)",
+          "descriptor": "",
+          "file": "Assets/Templates/AICTRL-Full-Yellow/AICTRL-Full-Yellow.psd"
+        }
+      ]
+    },
+    {
+      "name": "TCG Templates",
+      "items": [
+        {
+          "value": "TCG-Creature",
+          "label": "TCG-Creature",
+          "title": "TCG-Creature",
+          "descriptor": "",
+          "file": "Assets/Templates/TCG-Creature/TCG-Creature.psd"
+        },
+        {
+          "value": "TCG-Magical Being",
+          "label": "TCG-Magical Being",
+          "title": "TCG-Magical Being",
+          "descriptor": "",
+          "file": "Assets/Templates/TCG-Being/TCG-Magical%20Being.psd"
+        },
+        {
+          "value": "TCG-Magical Item",
+          "label": "TCG-Magical Item",
+          "title": "TCG-Magical Item",
+          "descriptor": "",
+          "file": "Assets/Templates/TCG-Item/TCG-Magical%20Item.psd"
+        },
+        {
+          "value": "TCG-Place",
+          "label": "TCG-Place",
+          "title": "TCG-Place",
+          "descriptor": "",
+          "file": "Assets/Templates/TCG-Place/TCG-Place.psd"
+        },
+        {
+          "value": "TCG-Food",
+          "label": "TCG-Food",
+          "title": "TCG-Food",
+          "descriptor": "",
+          "file": "Assets/Templates/TCG-Food/TCG-Food.psd"
+        }
+      ]
+    }
+  ]
+}

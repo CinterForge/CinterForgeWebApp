@@ -1,0 +1,20 @@
+{{- /* Build an in-page <symbol> sprite from all assets/svg/*.svg.
+      Include once in base layout: {{ partial "elements/sprite.svg" . }} */ -}}
+{{- $icons := resources.Match "svg/*.svg" -}}
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  {{- range $icons }}
+    {{- /* Robust, folder-agnostic, safe symbol id */ -}}
+    {{- $base := path.Base .Name -}}
+    {{- $stem := replaceRE "\\.svg$" "" $base -}}
+    {{- $safe := lower (replaceRE "[^A-Za-z0-9_-]+" "-" $stem) -}}
+    {{- $id := printf "icon-%s" $safe -}}
+    {{- $raw := .Content -}}
+    {{- $body := replaceRE `(?s)^.*?<svg[^>]*>|</svg>.*$` "" $raw | safeHTML -}}
+    {{- /* Extract viewBox value correctly (capture group) */ -}}
+    {{- $vbMatch := findRESubmatch `viewBox="([^"]+)"` $raw -}}
+    {{- $viewBox := cond (gt (len $vbMatch) 0) (index (index $vbMatch 0) 1) "0 0 24 24" -}}
+    <symbol id="{{ $id }}" viewBox="{{ $viewBox }}">
+      {{ $body }}
+    </symbol>
+  {{- end }}
+</svg>

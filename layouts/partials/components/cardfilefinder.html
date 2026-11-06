@@ -1,0 +1,78 @@
+{{- $id := .id | default "" -}}
+{{- $scope := .scope | default "cards" -}}
+{{- $baseUrl := .baseUrl | default "" -}}
+{{- $baseUrls := .baseUrls | default slice -}}
+{{- $imageBase := .imageBase | default "" -}}
+{{- $enableAssets := .enableAssets | default false -}}
+{{- $searchPlaceholder := .searchPlaceholder | default "Search cards" -}}
+{{- $ariaLabelledby := .ariaLabelledby | default "promptcard-tab-browser" -}}
+{{- $searchId := .searchId -}}
+{{- if not $searchId -}}
+{{- if $id -}}
+{{- $searchId = (printf "%s-search-input" $id) -}}
+{{- else -}}
+{{- $searchId = "promptcard-search-input" -}}
+{{- end -}}
+{{- end -}}
+
+<div class="promptcard-panel__body"
+  data-cardfile
+  {{- if $id }} id="{{ $id }}"{{ end }}
+  data-cardfile-scope="{{ $scope }}"
+  {{- if $enableAssets }} data-cardfile-enable-assets="true"{{ end }}
+  {{- if $baseUrl }} data-cardfile-base-url="{{ $baseUrl }}"{{ end }}
+  {{- if $imageBase }} data-cardfile-image-base="{{ $imageBase }}"{{ end }}
+  {{- if gt (len $baseUrls) 0 }} data-cardfile-base-urls="{{ delimit $baseUrls "," }}"{{ end }}>
+
+  <section class="promptcard-view promptcard-view--browser" aria-labelledby="{{ $ariaLabelledby }}">
+
+    {{/* <form class="promptcard-search" role="search">
+      <label class="u-visually-hidden" for="{{ $searchId }}">Search cards</label>
+      <span class="promptcard-search__icon promptcard-icon promptcard-icon--search" aria-hidden="true"></span>
+      <input id="{{ $searchId }}" class="promptcard-search__field" type="search" name="query"
+        placeholder="{{ $searchPlaceholder }}" autocomplete="off" spellcheck="false" />
+    </form> */}}
+
+    <section class="promptcard-gallery" aria-label="Recent media" data-cardfile-gallery>
+
+      <header class="promptcard-gallery__header">
+        <span class="promptcard-gallery__title" data-cardfile-gallery-title>—</span>
+        <span class="promptcard-gallery__meta" data-cardfile-gallery-meta>No items</span>
+      </header>
+
+      <section class="collection-story-surface" data-story-gallery-surface hidden aria-live="polite">
+        <header class="collection-story-surface__header">
+          <h1 class="collection-story-surface__title" data-story-gallery-title>Stories</h1>
+          <p class="collection-story-surface__description" data-story-gallery-description></p>
+        </header>
+        <nav class="collection-story-surface__categories" aria-label="Story categories" data-story-gallery-categories></nav>
+        <section class="collection-story-hero" data-story-gallery-hero></section>
+      </section>
+
+      <div class="promptcard-gallery__grid" role="list" data-cardfile-gallery-grid></div>
+      <div class="promptcard-gallery__empty" role="banner" data-cardfile-empty>
+        <div class="banner-wrapper-offset" data-animation="slideInUp" data-anim-delay="62">
+          <svg aria-hidden="true" class="icon icon--missingcards"><use href="#icon-missingcards" /></svg>
+          <h3>No cards found</h3>
+          <p>
+            You can add cards to CinterForge by
+            {{/* importing scans in
+            <a href="#"
+              class="promptcard-gallery__link"
+              name="workspace-nav"
+              data-workspace-target="Identifire"
+              onclick="return Cinter.HandleCommand(this)">Digitise</a>,
+            or */}}
+            creating new cards in
+            <a href="#"
+              class="promptcard-gallery__link"
+              name="collection-control-new"
+              data-action="new-control-card"
+              onclick="return Cinter.HandleCommand(this)">Forge</a>.
+          </p>
+        </div>
+      </div>
+
+    </section>
+  </section>
+</div>

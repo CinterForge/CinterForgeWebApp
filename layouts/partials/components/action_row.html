@@ -1,0 +1,90 @@
+{{/*
+  action_row.html — Shared row anatomy primitive.
+
+  This partial owns ONLY the internal structure of a single-row item:
+    background layer, progress bar, leading slot, center text stack, trailing slot.
+
+  It does NOT own wrapper semantics (dropdown option, sidebar row, tree node).
+  Wrapper-level attributes (data-role, ARIA roles, popover behavior) belong in
+  the calling partial that wraps this component.
+
+  Parameters:
+    layout   — "menu" | "compact" | "entity" (default "menu")
+    progress — numeric progress value (optional)
+    leading  — media dict or checkbox dict (optional)
+    eyebrow  — optional parent/category text (optional)
+    title    — primary row label (required)
+    info     — optional descriptive context (optional)
+    meta     — optional count/value/secondary text (optional)
+    shortcut — optional keyboard shortcut hint (optional)
+    trailing — slice of trailing items: rating, more, or media dicts (optional)
+*/}}
+
+{{ $layout := or .layout "menu" }}
+{{ $progress := .progress }}
+{{ $leading := .leading }}
+{{ $eyebrow := .eyebrow }}
+{{ $title := .title | default "Untitled" }}
+{{ $info := .info }}
+{{ $meta := .meta }}
+{{ $shortcut := .shortcut }}
+{{ $trailing := .trailing }}
+
+<span data-slot="background"></span>
+
+{{ with $progress }}
+<span data-slot="progress" data-progress="{{ . }}"></span>
+{{ else }}
+<span data-slot="progress"></span>
+{{ end }}
+
+{{/* ---- Leading slot: icon, thumbnail, checkbox, status glyph ---- */}}
+<span data-slot="leading">
+  {{ if $leading }}
+    {{ if eq $leading.type "checkbox" }}
+      <input
+        type="checkbox"
+        tabindex="-1"
+        aria-hidden="true"
+        {{ if $leading.checked }}checked{{ end }}
+      >
+    {{ else }}
+      {{ partial "components/popover_dropdown/popover_dropdown_media.html" (dict "media" $leading) }}
+    {{ end }}
+  {{ end }}
+</span>
+
+{{/* ---- Center slot: text stack with eyebrow, title, info, meta ---- */}}
+<span data-slot="center">
+  {{ with $eyebrow }}
+    <span data-slot="eyebrow">{{ . }}</span>
+  {{ end }}
+
+  <span data-slot="title">{{ $title }}</span>
+
+  {{ with $info }}
+    <span data-slot="info">{{ . }}</span>
+  {{ end }}
+
+  {{ with $meta }}
+    <span data-slot="meta">{{ . }}</span>
+  {{ end }}
+</span>
+
+{{/* ---- Trailing slot: shortcut, badges, more-actions, media accessories ---- */}}
+<span data-slot="trailing">
+  {{ with $shortcut }}
+    <span data-slot="shortcut" aria-hidden="true">{{ . }}</span>
+  {{ end }}
+  {{ range $trailing }}
+    {{ if eq .type "rating" }}
+      <span data-rating="{{ .value }}" aria-label="Rated {{ .value }} stars">
+        {{ range seq .value }}★{{ end }}
+      </span>
+    {{ else if eq .type "more" }}
+      <span data-role="more" aria-hidden="true">⋯</span>
+    {{ else }}
+      {{ partial "components/popover_dropdown/popover_dropdown_media.html" (dict "media" .) }}
+    {{ end }}
+  {{ end }}
+</span>

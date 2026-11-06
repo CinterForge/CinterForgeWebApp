@@ -1,0 +1,55 @@
+{{- /* Inline SVG icon
+    layouts/partials/elements/icon.html
+    
+    This partial loads an SVG icon from the "assets/icons" directory and inlines it.
+    It allows adding optional classes and titles for accessibility.
+    This is useful for icons that need to be styled with CSS or require accessibility features.
+    Note: For decorative icons, it's recommended to use aria-hidden="true" to hide them from screen readers.
+    Note: The implementation uses the sprite.html partial to create a sprite icon.
+    
+    Parameters:
+      - name (string, required): The name of the icon file (without .svg extension).
+      - class (string, optional): Additional CSS classes to apply to the SVG element.
+      - title (string, optional): Title for accessibility. If provided, aria-hidden will be false.
+      - hidden (bool, optional): If true, sets aria-hidden="true". Defaults to true if no title is provided.
+    Example usage:
+    
+    1. Basic usage (no class, no title) (to deprecate?):
+      {{ partial "elements/icon.html" (dict "name" "download") }}
+      {{ partial "elements/icon.html" (dict "name" "download" "class" "text-accent" "title" "Download") }}
+
+    2. Recommended to define icons in a sprite file and use like this:
+       <svg class="icon" width="18" height="18" aria-hidden="true" focusable="false">
+         <use href="#icon-shuffle"></use>
+       </svg>
+
+    3. Recommended to use with a button:
+     <button data-toolbar-button class="sprite-button" data-toggle="left" aria-controls="left-drawer" data-controls-drawer="left-drawer" aria-expanded="true" onclick="">
+       {{ partial "sprite.html" (dict "name" "shuffle" "title" "Random Toggle") }}
+     </button>
+
+    Note: Ensure that the SVG files in the "assets/icons" directory do not contain any scripts or external references for security reasons.
+    Note: We use partials/loaders/styleLoader.html to load the SVG files as resources.
+
+*/ -}}
+{{- $name    := .name -}}
+{{- $class   := .class | default "" -}}
+{{- $title   := .title -}}
+{{- $hidden  := .hidden | default (not $title) -}}
+
+{{- $res := resources.Get (printf "icons/%s.svg" $name) -}}
+{{- if not $res -}}
+  {{- errorf "elements/icon.html: icons/%s.svg not found" $name -}}
+{{- end -}}
+
+{{- $raw     := $res.Content -}}
+{{- $inner   := replaceRE `(?s)^.*?<svg[^>]*>|</svg>.*$` "" $raw | safeHTML -}}
+{{- $vbMatch := findRE `viewBox="([^"]+)` $raw -}}
+{{- $viewBox := cond (gt (len $vbMatch) 0) (index (index $vbMatch 0) 1) "0 0 24 24" -}}
+
+<svg class="icon {{ $class }}"
+     {{ if $hidden }}aria-hidden="true"{{ else }}role="img"{{ end }}
+     width="1em" height="1em" viewBox="{{ $viewBox }}" fill="currentColor">
+  {{- if $title }}<title>{{ $title }}</title>{{ end -}}
+  {{ $inner }}
+</svg>

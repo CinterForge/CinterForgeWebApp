@@ -1,0 +1,421 @@
+<div id="WorkspaceUI" class="app-shell app-shell-compact">
+  <div class="cinter-workspace">
+    <div id="cinter-wrapper" class="ws-cinter ws--no-footer __ws--no-toolbar" data-ui="mac" data-cinter>
+
+      <header class="ws-cinter__toolbar" role="toolbar"></header>
+
+      <!-- ** –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– ** -->
+      <!-- ** LEFT PANEL -- Promt Settings and SourceImage Area ** -->
+      <!-- ** –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– ** -->
+	      <aside id="left-drawer" class="ws-cinter__left cinter-drawer" data-drawer="left" data-drawer-id="left-drawer" data-animation="slideInLeft" data-anim-when="once"
+	        data-anim-duration="750" data-anim-delay="250">
+	        <header class="cinter-drawer__header">
+						<h2 data-context-label></h2>
+	          <div class="panel-label">Conversations</div>
+	          <div class="cinter-drawer__actions">
+	            <button name="new-chat" type="button" class="cinter-drawer__primary-action" data-action="new-chat"
+	              onclick="return Cinter.HandleCommand(this)">New Chat</button>
+	          </div>
+	        </header>
+
+	        <div class="cinter-drawer__body">
+	        <details id="cinter-panel-current" data-component="panel" data-workspace="cinter" data-panel name="cinter-panel-current" open>
+          <summary
+            data-panel-summary
+            class="cinter-panel__summary"
+            title="Current Conversation: active chat card"
+          >
+            <span class="cinter-panel__summary-title">Current Conversation</span>
+            <span class="cinter-panel__summary-meta">
+              <button
+                type="button"
+                class="cinter-panel__summary-action sprite-button"
+                data-toolbar-button
+                data-button
+                name="new-chat"
+                data-variant="secondary"
+                data-action="new-chat"
+                aria-label="New Conversation"
+                title="New Conversation"
+                onclick="event.preventDefault(); event.stopPropagation(); return Cinter.HandleCommand(this);"
+              >
+                {{ partial "sprite.html" (dict "name" "plus" "title" "New Conversation") }}
+              </button>
+              <span class="cinter-panel__chevron" aria-label="Toggle" aria-hidden="true">▶</span>
+            </span>
+          </summary>
+	          <div data-panel-content data-panel-controls>
+	            <div id="cinter-current-conversation" class="cinter-sample-list cinter-sample-list--current" aria-label="Current conversation card">
+	              <ul class="cinter-sample-list__rows">
+	                <li class="cinter-sample-list__item">
+	                  <button type="button" class="cinter-sample-list__button is-active" data-action="current-conversation-card" aria-current="true" onclick="return Cinter.HandleCommand(this);">
+	                    <span class="cinter-sample-list__title">New Conversation</span>
+	                    <span class="cinter-sample-list__meta">Start a fresh chat card</span>
+	                    <span class="cinter-sample-list__footer">
+	                      <span class="cinter-sample-list__tag">New</span>
+	                      <span class="cinter-sample-list__model">SmolLM3</span>
+	                    </span>
+	                  </button>
+	                </li>
+              </ul>
+            </div>
+          </div>
+        </details>
+
+        <details id="cinter-panel-interactive-fiction" data-component="panel" data-workspace="cinter" data-panel name="cinter-panel-interactive-fiction" open>
+          <summary data-panel-summary class="cinter-panel__summary" title="Play Z-machine Interactive Fiction inside the current Cinter conversation">
+            <span class="cinter-panel__summary-title">Interactive Fiction</span>
+            <span class="cinter-panel__summary-meta">
+              <span id="cinter-if-status" class="cinter-sample-list__tag">Ready</span>
+              <span class="cinter-panel__chevron" aria-label="Toggle" aria-hidden="true">▶</span>
+            </span>
+          </summary>
+          <div data-panel-content data-panel-controls>
+            <div id="cinter-if-stories" class="cinter-sample-list" aria-label="Interactive Fiction stories">
+              <label class="cinter-field">
+                <span class="cinter-field__label">Story</span>
+                <select id="cinter-if-story-select" class="style-select" aria-label="Interactive Fiction story">
+                  <option value="" disabled selected>Loading stories…</option>
+                </select>
+              </label>
+              <button id="cinter-if-toggle" type="button" class="cinter-button" data-action="interactive-fiction-toggle" aria-pressed="false" onclick="return Cinter.HandleCommand(this);">Start Story</button>
+              <div class="cinter-sample-list__meta">Story commands use the normal Cinter prompt. Progress autosaves after every command.</div>
+            </div>
+          </div>
+        </details>
+
+        <details id="cinter-panel-recent" data-component="panel" data-workspace="cinter" data-panel name="cinter-panel-recent" open>
+          <summary
+            data-panel-summary
+            class="cinter-panel__summary"
+            title="Conversations: view and start chats"
+          >
+            <span class="cinter-panel__summary-title">Recent</span>
+            <span class="cinter-panel__summary-meta">
+              <span class="cinter-panel__chevron" aria-label="Toggle" aria-hidden="true">▶</span>
+            </span>
+          </summary>
+          <div data-panel-content data-panel-controls>
+	            <div id="cinter-sample-conversations" class="cinter-sample-list cinter-sample-list--conversations" aria-label="Saved conversation samples"></div>
+	          </div>
+	        </details>
+	        </div>
+	      </aside>
+
+      <!-- ** –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– ** -->
+      <!-- ** CENTER PANEL -- Promt Settings and SourceImage Area ** -->
+      <!-- ** –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– ** -->
+      <main class="ws-cinter__canvas" data-layout-no-prompt data-animation="zoomIn" data-anim-when="once"
+        data-anim-duration="1000" data-anim-delay="0">
+        <!-- Canvas Toolbar -->
+        <div class="canvas-toolbar" data-cinter-toolbar>
+          <div class="toolbar-left">
+            <button data-toolbar-button class="sprite-button" data-toggle="left" aria-controls="left-drawer" data-controls-drawer="left-drawer"
+              aria-expanded="true" onclick="">
+              {{ partial "sprite.html" (dict "name" "sidebarSquaresLeft" "title" "Show/Hide left panel") }}
+            </button>
+            {{/* <button class="properties-handle" data-toggle="left" aria-controls="left-drawer"
+              aria-expanded="true">Generate</button> */}}
+          </div>
+          <div class="toolbar-center">
+          </div>
+          <div class="toolbar-right">
+            <button data-toolbar-button class="sprite-button" data-toggle="right" aria-controls="right-drawer" data-controls-drawer="right-drawer"
+              aria-expanded="true" onclick="">
+              {{ partial "sprite.html" (dict "name" "sidebarSquaresRight" "title" "Show/Hide right panel") }}
+            </button>
+          </div>
+        </div>
+
+        <div class="canvas-view" data-cinter-view>
+          <div class="cinter-chat">
+            <div id="cinter-output" aria-label="Conversation output"></div>
+
+            <template id="cinter-message-actions-assistant-template">
+              <button type="button" class="cinter-message__action sprite-button" data-toolbar-button data-action="vote-up" aria-label="Good response" title="Good response">
+                {{ partial "sprite.html" (dict "name" "thumbUp" "title" "Good response") }}
+              </button>
+              <button type="button" class="cinter-message__action sprite-button" data-toolbar-button data-action="vote-down" aria-label="Bad response" title="Bad response">
+                {{ partial "sprite.html" (dict "name" "thumbDown" "title" "Bad response") }}
+              </button>
+              <button type="button" class="cinter-message__action sprite-button" data-toolbar-button data-action="copy-message" aria-label="Copy message" title="Copy message">
+                {{ partial "sprite.html" (dict "name" "copy" "title" "Copy message") }}
+              </button>
+              <button type="button" class="cinter-message__action sprite-button" data-toolbar-button data-action="regenerate-response" aria-label="Regenerate response" title="Regenerate response">
+                {{ partial "sprite.html" (dict "name" "regenerate" "title" "Regenerate response") }}
+              </button>
+              <button type="button" class="cinter-message__action sprite-button" data-toolbar-button data-action="split-conversation" aria-label="Split conversation" title="Split conversation">
+                {{ partial "sprite.html" (dict "name" "splitConversation" "title" "Split conversation") }}
+              </button>
+            </template>
+
+            <template id="cinter-message-actions-user-template">
+              <button type="button" class="cinter-message__action sprite-button" data-toolbar-button data-action="copy-message" aria-label="Copy message" title="Copy message">
+                {{ partial "sprite.html" (dict "name" "copy" "title" "Copy message") }}
+              </button>
+              <button type="button" class="cinter-message__action sprite-button" data-toolbar-button data-action="edit-message" aria-label="Edit message" title="Edit message">
+                {{ partial "sprite.html" (dict "name" "pencil" "title" "Edit message") }}
+              </button>
+              <button type="button" class="cinter-message__action sprite-button" data-toolbar-button data-action="split-conversation" aria-label="Split conversation" title="Split conversation">
+                {{ partial "sprite.html" (dict "name" "splitConversation" "title" "Split conversation") }}
+              </button>
+            </template>
+
+            <div class="cinter-inputbar">
+              <textarea id="cinter-input" rows="1" placeholder="Type here…"></textarea>
+
+              <div id="cinter-send-form">
+                <button id="cinter-send" type="button" class="cinter-send" data-variant="prompt-submit"
+                  onclick="event.preventDefault(); event.stopPropagation(); Cinter.HandleCommand(this); return false;">
+                  {{ partial "sprite.html" (dict "name" "arrowshapeUpFill" "title" "Send") }}
+                </button>
+
+              </div>
+
+
+            </div>
+          </div>
+        </div>
+
+      </main>
+
+      <!-- ** –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– ** -->
+      <!-- ** RIGHT PANEL -- Promt Settings and SourceImage Area ** -->
+      <!-- ** –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– ** -->
+	      <aside id="right-drawer" class="ws-cinter__right cinter-drawer" data-drawer="right" data-drawer-id="right-drawer" data-animation="slideInRight" data-anim-when="once"
+	        data-anim-duration="750" data-anim-delay="250">
+	        <header class="cinter-drawer__header">
+	          <div class="panel-label">Generated Media</div>
+	          <div class="cinter-drawer__actions">
+	            <button
+	              type="button"
+	              class="cinter-panel__summary-action sprite-button"
+	              data-toolbar-button
+	              data-button
+	              name="add-chat-document"
+	              data-variant="secondary"
+	              data-action="add-chat-document"
+	              aria-label="Add document"
+	              title="Add document"
+	              onclick="event.preventDefault(); event.stopPropagation(); return Cinter.HandleCommand(this);"
+	            >
+	              {{ partial "sprite.html" (dict "name" "upload" "title" "Add document") }}
+	            </button>
+	          </div>
+	        </header>
+
+	        <div class="cinter-drawer__body">
+	          <details id="cinter-panel-dropzone" data-component="panel" data-workspace="cinter" data-panel name="cinter-panel-dropzone" open>
+	            <summary
+	              data-panel-summary
+	              class="cinter-panel__summary"
+	              title="Add documents to the current chat"
+	            >
+	              <span class="cinter-panel__summary-title">Add to Chat</span>
+	              <span class="cinter-panel__summary-meta">
+	                <span class="cinter-panel__chevron" aria-label="Toggle" aria-hidden="true">▶</span>
+	              </span>
+	            </summary>
+	            <div data-panel-content data-panel-controls>
+	              <button type="button" class="cinter-dropzone" data-action="add-chat-document" onclick="return Cinter.HandleCommand(this);">
+	                <span class="cinter-dropzone__icon" aria-hidden="true">
+	                  {{ partial "sprite.html" (dict "name" "upload" "title" "Add document") }}
+	                </span>
+	                <span class="cinter-dropzone__title">Drop files here</span>
+	                <span class="cinter-dropzone__meta">Documents, images, JSON, Markdown</span>
+	              </button>
+	            </div>
+	          </details>
+
+	          <details id="cinter-panel-knowledge-packs" data-component="panel" data-workspace="cinter" data-panel name="cinter-panel-knowledge-packs" open>
+	            <summary
+	              data-panel-summary
+	              class="cinter-panel__summary"
+	              title="Create and manage Cinter assistants and knowledge binders"
+	            >
+		              <span class="cinter-panel__summary-title">Knowledge Binder</span>
+	              <span class="cinter-panel__summary-meta">
+	                <span class="cinter-panel__chevron" aria-label="Toggle" aria-hidden="true">▶</span>
+	              </span>
+	            </summary>
+	            <div data-panel-content data-panel-controls>
+	              <div class="cinter-pack-builder" data-cinter-pack-builder>
+	                <details class="cinter-pack-builder__section" open>
+	                  <summary class="cinter-pack-builder__summary">
+	                    <span>Identity</span>
+	                    <span class="cinter-pack-builder__meta">Draft</span>
+	                  </summary>
+	                  <div class="cinter-pack-builder__body">
+	                    <label class="cinter-field">
+	                      <span class="cinter-field__label">Pack Name</span>
+	                      <input type="text" name="knowledge-pack-name" data-action="knowledge-pack-name" placeholder="Minecraft City Planner" onchange="return Cinter.HandleCommand(this);">
+	                    </label>
+	                    <label class="cinter-field">
+	                      <span class="cinter-field__label">Subject</span>
+	                      <input type="text" name="knowledge-pack-subject" data-action="knowledge-pack-subject" placeholder="Game design, deck building, story planning" onchange="return Cinter.HandleCommand(this);">
+	                    </label>
+	                    <label class="cinter-field">
+	                      <span class="cinter-field__label">Purpose</span>
+	                      <textarea name="knowledge-pack-purpose" rows="3" data-action="knowledge-pack-purpose" placeholder="What this assistant should help with" onchange="return Cinter.HandleCommand(this);"></textarea>
+	                    </label>
+	                  </div>
+	                </details>
+
+	                <details class="cinter-pack-builder__section" open>
+	                  <summary class="cinter-pack-builder__summary">
+	                    <span>Sources</span>
+	                    <span class="cinter-pack-builder__meta">Cards + files</span>
+	                  </summary>
+	                  <div class="cinter-pack-builder__body">
+	                    <button type="button" class="cinter-dropzone cinter-dropzone--compact" data-action="add-knowledge-pack-source" onclick="return Cinter.HandleCommand(this);">
+	                      <span class="cinter-dropzone__icon" aria-hidden="true">
+	                        {{ partial "sprite.html" (dict "name" "upload" "title" "Add source") }}
+	                      </span>
+	                      <span class="cinter-dropzone__title">Add source material</span>
+	                      <span class="cinter-dropzone__meta">Cards, PDFs, docs, sheets, images, audio, video</span>
+	                    </button>
+	                  </div>
+	                </details>
+
+	                <details class="cinter-pack-builder__section">
+	                  <summary class="cinter-pack-builder__summary">
+	                    <span>Retrieval</span>
+	                    <span class="cinter-pack-builder__meta">RAG</span>
+	                  </summary>
+	                  <div class="cinter-pack-builder__body">
+	                    <label class="cinter-field">
+	                      <span class="cinter-field__label">Chunking</span>
+	                      <select name="knowledge-pack-chunking" class="style-select" data-action="knowledge-pack-chunking" onchange="return Cinter.HandleCommand(this);">
+	                        <option value="balanced">Balanced</option>
+	                        <option value="small">Small chunks</option>
+	                        <option value="large">Large chunks</option>
+	                        <option value="semantic">Semantic sections</option>
+	                      </select>
+	                    </label>
+	                    <label class="cinter-field cinter-field--inline">
+	                      <span class="cinter-field__label">Citations</span>
+	                      <input type="checkbox" name="knowledge-pack-citations" data-action="knowledge-pack-citations" checked onchange="return Cinter.HandleCommand(this);">
+	                    </label>
+	                    <label class="cinter-field cinter-field--inline">
+	                      <span class="cinter-field__label">Refresh automatically</span>
+	                      <input type="checkbox" name="knowledge-pack-refresh" data-action="knowledge-pack-refresh" onchange="return Cinter.HandleCommand(this);">
+	                    </label>
+	                  </div>
+	                </details>
+
+	                <details class="cinter-pack-builder__section">
+	                  <summary class="cinter-pack-builder__summary">
+	                    <span>Assistant</span>
+	                    <span class="cinter-pack-builder__meta">Behavior</span>
+	                  </summary>
+	                  <div class="cinter-pack-builder__body">
+	                    <label class="cinter-field">
+	                      <span class="cinter-field__label">Assistant Type</span>
+	                      <select name="knowledge-pack-assistant-type" class="style-select" data-action="knowledge-pack-assistant-type" onchange="return Cinter.HandleCommand(this);">
+	                        <option value="cinter-assistant">Cinter Assistant</option>
+	                        <option value="rag-only">Knowledge Pack Only</option>
+	                        <option value="project-agent">Project Agent</option>
+	                        <option value="forge-controller">Forge Controller</option>
+	                      </select>
+	                    </label>
+	                    <label class="cinter-field">
+	                      <span class="cinter-field__label">Default Model</span>
+	                      <select name="knowledge-pack-model" class="style-select" data-action="knowledge-pack-model" onchange="return Cinter.HandleCommand(this);">
+	                        <option value="smollm3">SmolLM3</option>
+	                        <option value="smollm3-lite">SmolLM3 Lite</option>
+	                        <option value="local-default">Local Default</option>
+	                      </select>
+	                    </label>
+	                    <label class="cinter-field">
+	                      <span class="cinter-field__label">System Notes</span>
+	                      <textarea name="knowledge-pack-system-notes" rows="3" data-action="knowledge-pack-system-notes" placeholder="Tone, boundaries, tools, and agent handoffs" onchange="return Cinter.HandleCommand(this);"></textarea>
+	                    </label>
+	                  </div>
+	                </details>
+
+	                <details class="cinter-pack-builder__section">
+	                  <summary class="cinter-pack-builder__summary">
+	                    <span>Lifecycle</span>
+	                    <span class="cinter-pack-builder__meta">Save</span>
+	                  </summary>
+	                  <div class="cinter-pack-builder__body">
+	                    <div class="cinter-action-row">
+	                      <button type="button" class="cinter-action-button" data-action="save-knowledge-pack" onclick="return Cinter.HandleCommand(this);">Save Draft</button>
+	                      <button type="button" class="cinter-action-button" data-action="build-knowledge-pack" onclick="return Cinter.HandleCommand(this);">Build Index</button>
+	                    </div>
+	                    <div class="cinter-action-row">
+	                      <button type="button" class="cinter-action-button" data-action="publish-knowledge-pack" onclick="return Cinter.HandleCommand(this);">Publish</button>
+	                      <button type="button" class="cinter-action-button cinter-action-button--danger" data-action="delete-knowledge-pack" onclick="return Cinter.HandleCommand(this);">Delete</button>
+	                    </div>
+	                  </div>
+	                </details>
+	              </div>
+	            </div>
+	          </details>
+
+	          <details id="cinter-panel-generated-media" data-component="panel" data-workspace="cinter" data-panel name="cinter-panel-generated-media" open>
+	            <summary
+	              data-panel-summary
+	              class="cinter-panel__summary"
+	              title="Generated media from the current conversation"
+	            >
+	              <span class="cinter-panel__summary-title">Generated Media</span>
+	              <span class="cinter-panel__summary-meta">
+	                <button
+	                  type="button"
+	                  class="cinter-panel__summary-action sprite-button"
+	                  data-toolbar-button
+	                  data-button
+	                  name="refresh-generated-media"
+	                  data-variant="secondary"
+	                  data-action="refresh-generated-media"
+	                  aria-label="Refresh Generated Media"
+	                  title="Refresh Generated Media"
+	                  onclick="event.preventDefault(); event.stopPropagation(); return Cinter.HandleCommand(this);"
+	                >
+	                  {{ partial "sprite.html" (dict "name" "resetCamera" "title" "Refresh Generated Media") }}
+	                </button>
+	                <span class="cinter-panel__chevron" aria-label="Toggle" aria-hidden="true">▶</span>
+	              </span>
+	            </summary>
+	            <div data-panel-content data-panel-controls>
+	              <div id="cinter-sample-assets" class="cinter-sample-list cinter-sample-list--assets" aria-label="Generated media samples"></div>
+	            </div>
+	          </details>
+
+            <details>
+              <summary
+                data-panel-summary
+	              class="cinter-panel__summary"
+	              title="Generated media from the current conversation"
+              >
+              <span class="cinter-panel__summary-title">Dynamic Content</span>
+              <span class="cinter-panel__summary-meta">
+                <span class="cinter-panel__chevron" aria-label="Toggle" aria-hidden="true">▶</span>
+              </span>
+              </summary>
+            </details>
+            <div id="cinter-right-controls"></div>
+	        </div>
+
+	        <footer class="cinter-drawer__footer">
+	          <span>Media attaches to the current conversation card.</span>
+	        </footer>
+	      </aside>
+
+      <section id="bottom-drawer" class="ws__bottom bottom-drawer" data-drawer="bottom" data-drawer-id="bottom-drawer" aria-hidden="true"></section>
+    </div>
+  </div>
+</div>
+
+{{/* <!-- Your app already loads Cinter + workspace dispatcher; we only include the workspace JS -->
+<script src="/Code/Cinter/Communications/CinterAIContracts.js"></script>
+<script src="./Code/Workspaces/Cinter/Cinter.js"></script>
+<script>
+  // Boot: build right panel + example chat for the default selected option
+  window.addEventListener("DOMContentLoaded", () => {
+    if (window.CinterWorkspace && window.CinterWorkspace.InitFromCatalog) {
+      window.CinterWorkspace.InitFromCatalog();
+    }
+  });
+</script> */}}

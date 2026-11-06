@@ -1,0 +1,81 @@
+{{ with .media }}
+  {{ $media := . }}
+  {{ $type := or $media.type "icon" }}
+
+  {{ if eq $type "image" }}
+    <img
+      src="{{ $media.src }}"
+      {{ with $media.alt }}alt="{{ . }}"{{ else }}alt=""{{ end }}
+      {{ with $media.width }}width="{{ . }}"{{ end }}
+      {{ with $media.height }}height="{{ . }}"{{ end }}
+      {{ with $media.loading }}loading="{{ . }}"{{ end }}
+    >
+
+  {{ else }}
+    {{ if eq $type "emoji" }}
+      <span aria-hidden="true">{{ $media.value }}</span>
+
+    {{ else }}
+      {{ if eq $type "text" }}
+        <span>{{ $media.value }}</span>
+
+      {{ else }}
+        {{ if eq $type "svg" }}
+          {{ with or $media.name $media.sprite }}
+            {{ partial "sprite.html" (dict
+              "name" .
+              "class" (or $media.class "")
+              "title" $media.title
+              "hidden" $media.hidden
+              "width" (or $media.width "18")
+              "height" (or $media.height "18")
+            ) }}
+          {{ else }}
+          {{ with $media.inline }}
+            {{ . | safeHTML }}
+          {{ else }}
+            {{ with $media.symbol }}
+              <svg aria-hidden="true">
+                <use href="#{{ . }}"></use>
+              </svg>
+            {{ else }}
+              {{ with $media.value }}
+                <span aria-hidden="true">{{ . }}</span>
+              {{ end }}
+            {{ end }}
+          {{ end }}
+          {{ end }}
+
+        {{ else }}
+          {{ if eq $type "icon" }}
+            {{ with or $media.name $media.sprite }}
+              {{ partial "sprite.html" (dict
+                "name" .
+                "class" (or $media.class "")
+                "title" $media.title
+                "hidden" $media.hidden
+                "width" (or $media.width "18")
+                "height" (or $media.height "18")
+              ) }}
+            {{ else }}
+              {{ with $media.symbol }}
+                <svg aria-hidden="true">
+                  <use href="#{{ . }}"></use>
+                </svg>
+              {{ else }}
+                {{ with $media.value }}
+                  <span aria-hidden="true">{{ . }}</span>
+                {{ end }}
+              {{ end }}
+            {{ end }}
+
+          {{ else }}
+            {{ with $media.value }}
+              <span aria-hidden="true">{{ . }}</span>
+            {{ end }}
+          {{ end }}
+        {{ end }}
+      {{ end }}
+    {{ end }}
+  {{ end }}
+{{ end }}

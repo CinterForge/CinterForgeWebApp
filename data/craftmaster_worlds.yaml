@@ -1,0 +1,34 @@
+id: craftmaster-world-picker
+name: craftmaster_worlds
+type: dropdown
+variant: select
+label: Choose World
+selectedTitle: Loading worlds
+popoverSide: bottom
+popoverAlign: start
+includeHiddenInput: true
+includeTemplate: true
+
+trigger:
+  variant: inline
+  ariaLabel: Choose a Minecraft world
+  label:
+    primary: Loading worlds
+    meta: CraftMaster saves
+  trailing:
+    type: icon
+    value: ⌄
+
+header:
+  title: Minecraft Saves
+  info: Choose a world map
+
+groups:
+  - label: Worlds
+    name: worlds
+    items:
+      - value: ""
+        layout: entity
+        title: Loading worlds...
+        info: Checking local saves
+        static: true

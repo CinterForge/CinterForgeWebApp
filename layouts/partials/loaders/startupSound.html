@@ -1,0 +1,11 @@
+<script>
+  window.onload = () => {
+    console.log('[SoundManager] window.onload fired – waiting to play startup sound');
+
+    setTimeout(() => {
+      sound.resumeContext(); // ensure audio context is active
+      console.log('[SoundManager] Playing "startup" sound');
+      sound.play('startup');
+    }, 300); // adjust delay as needed (e.g., 300–500ms)
+  };
+</script>

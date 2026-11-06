@@ -1,0 +1,61 @@
+/* Help Button Overlay */
+#HelpButton, [data-component="help-button"]
+  display: block
+  position: absolute
+  top: 1rem
+  bottom: auto
+  left: auto
+  right: 1.5rem
+  height: auto
+  width: auto
+  z-index: 5000
+
+  button
+    appearance: none
+    -webkit-appearance: none
+    border: 1px solid rgba(255,255,255,.16)
+    border-radius: 9999px
+    padding: 0
+    margin: 0
+    background: rgba(255,255,255,.08)
+    cursor: pointer
+    display: inline-grid
+    place-items: center
+    inline-size: 40px
+    block-size: 40px
+    color: rgba(255,255,255,.92)
+    transition: transform .3s ease-in-out, background-color .2s ease-in-out, color .2s ease-in-out, box-shadow .2s ease-in-out
+
+    &:hover
+      transform: scale(1.2)
+      color: var(--ui-accent, #7ac5ff)
+      background: rgba(255,255,255,.14)
+      box-shadow: 0 0 10px rgba(122,197,255,.35)
+
+    &:focus-visible
+      outline-offset: 4px
+
+  .icon
+    display: block
+    width: 32px
+    height: 32px
+
+  @media (max-width: 768px)
+    right: 1rem
+
+    button
+      inline-size: 32px
+      block-size: 32px
+
+    .icon
+      width: 24px
+      height: 24px
+
+// /* Help Button Overlay */
+// #HelpButton
+//   position: absolute
+//   bottom: 0.5rem
+//   z-index: 4010
+//   height: auto
+//   width: auto
+//   right: 0.5rem

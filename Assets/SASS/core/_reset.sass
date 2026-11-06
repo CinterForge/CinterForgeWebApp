@@ -1,0 +1,60 @@
+// Modern HTML5 Reset – Minimalist & Practical (2025) – SASS syntax
+
+// 0. Set base box model
+*, *::before, *::after
+  box-sizing: border-box
+
+// 1. Base Settings (& Font smoothing for better anti-aliasing on macOS and WebKit)
+html
+  height: 100vh
+  width: 100vw
+  margin: 0
+  padding: 0
+  overflow: clip
+  text-rendering: optimizeSpeed
+  line-height: 1.5
+
+  -webkit-font-smoothing: antialiased
+  -moz-osx-font-smoothing: grayscale
+
+// 2. Remove default margins
+body, h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd
+  margin: 0
+  text-wrap: balance
+
+// 3. Remove list styles on ul, ol
+ul[role='list'], ol[role='list'], ul, ol
+  list-style: none
+  padding: 0
+  margin: 0
+
+// 4. Set core body defaults
+body
+  min-height: 100vh
+  text-rendering: optimizeSpeed
+  line-height: 1.5
+
+// 5. A elements that don't have a class get default styling
+a:not([class])
+  text-decoration-skip-ink: auto
+  color: inherit
+
+// 6. Make images easier to work with
+img, picture
+  max-width: 100%
+  display: block
+
+// 7. Inherit fonts for form elements
+input, button, textarea, select
+  font: inherit
+
+// 8. Remove animations and transitions for users who prefer reduced motion
+@media (prefers-reduced-motion: reduce)
+  html:focus-within
+    scroll-behavior: auto
+
+  *, *::before, *::after
+    animation-duration: 0.01ms !important
+    animation-iteration-count: 1 !important
+    transition-duration: 0.01ms !important
+    scroll-behavior: auto !important

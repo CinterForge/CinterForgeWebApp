@@ -1,0 +1,23 @@
+<h2>Select Dropdown</h2>
+{{ partial "components/popover_dropdown/popover_dropdown.html" (dict
+  "config" hugo.Data.components.dropdowns.character_picker
+  "id" "test-character-select"
+) }}
+
+<h2>Listbox Dropdown</h2>
+{{ partial "components/popover_dropdown/popover_dropdown.html" (dict
+  "config" hugo.Data.components.dropdowns.character_listbox
+  "id" "test-character-listbox"
+) }}
+
+<h2>Menu Dropdown</h2>
+{{ partial "components/popover_dropdown/popover_dropdown.html" (dict
+  "config" hugo.Data.components.dropdowns.workspace_menu
+  "id" "test-workspace-menu"
+) }}
+
+<h2>Popover Dropdown</h2>
+{{ partial "components/popover_dropdown/popover_dropdown.html" (dict
+  "config" hugo.Data.components.dropdowns.character_popover
+  "id" "test-character-popover"
+) }}

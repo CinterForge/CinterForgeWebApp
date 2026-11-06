@@ -1,0 +1,20 @@
+title = "Market"
+
+[[groups]]
+title = "Market"
+header = true
+
+  [[groups.items]]
+  title = "Collectibles"
+  href  = "/market/collectibles"
+  icon  = "tag"
+
+  [[groups.items]]
+  title = "eBay Listings"
+  href  = "/market/ebay"
+  icon  = "link"
+
+  [[groups.items]]
+  title = "Currency"
+  href  = "/market/currency"
+  icon  = "banknote"

@@ -1,0 +1,67 @@
+{
+	"types": [
+		{
+			"name": "Magic: The Gathering",
+			"publisher_code": "WIZCST",
+			"type_code": "WIZCST"
+		},
+		{
+			"name": "YuGiOh!",
+			"publisher_code": "KONAMI",
+			"type_code": "KONAMI"
+		},
+		{
+			"name": "Pokemon",
+			"publisher_code": "POKEMN",
+			"type_code": "POKEMN"
+		}
+	],
+	"current": 1,
+	"onboarding": {
+		"version": "2025.03",
+		"steps": [
+			{
+				"id": "mosaic_intro",
+				"title": "Mosaic Overview",
+				"body": "Visualize large collections by theme, color, or AI similarity directly in the mosaic canvas.",
+				"targetSelector": "#MosaicCanvas",
+				"placement": "right",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "mosaic_filters",
+				"title": "Facet Filters",
+				"body": "Use filters to refine the mosaic by period, medium, or project tags.",
+				"targetSelector": "[data-panel=\"mosaic-filters\"]",
+				"placement": "left",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "mosaic_inspector",
+				"title": "Item Inspector",
+				"body": "Select any tile to open details, view variations, or launch AI-assisted curation.",
+				"targetSelector": "[data-panel=\"mosaic-inspector\"]",
+				"placement": "top",
+				"templateStyle": "onboarding"
+			}
+		]
+	},
+	"tooltips": [
+		{
+			"id": "mosaic_zoom",
+			"title": "Zoom Mosaic",
+			"body": "Use pinch, scroll, or the zoom controls to change perspective.",
+			"targetSelector": "[data-tooltip=\"mosaic-zoom\"]",
+			"placement": "left",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "mosaic_layout",
+			"title": "Layout Modes",
+			"body": "Switch between AI clustering, grid, and timeline layouts.",
+			"targetSelector": "[data-tooltip=\"mosaic-layout\"]",
+			"placement": "bottom",
+			"templateStyle": "tooltip"
+		}
+	]
+}

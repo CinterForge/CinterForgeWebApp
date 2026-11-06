@@ -1,0 +1,3 @@
+{{/*  Shortcode to download images from   */}}
+{{/*  Example: {{< b2img "UCI" "ext" "Card Name or other Alt Text" >}}  */}}
+<img src="{{ .Site.Params.dataHost }}{{ .Site.Params.dataBucketTest }}{{ .Site.Params.dataPath }}{{ .Get 0 }}.{{ .Get 1 }}" alt="{{ .Get 2 }}">

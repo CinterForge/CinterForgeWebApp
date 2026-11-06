@@ -1,0 +1,1029 @@
+@use 'sass:map'
+
+@use '../core/mixins' as mix
+@use '../core/variables' as vars
+
+// UXP Plugin Styles
+// Note: The following CSS variables are provided by the UXP host application (e.g., Photoshop, Illustrator, etc.)
+$uxp-text-color: --uxp-host-text-color
+$uxp-text-color-secondary: --uxp-host-text-color-secondary
+$uxp-link-text-color: --uxp-host-link-text-color
+$uxp-link-hover-text-color: --uxp-host-link-hover-text-color
+
+$uxp-label-text-color: --uxp-host-label-text-color
+
+$uxp-widget-hover-text-color: --uxp-host-widget-hover-text-color
+
+$uxp-background-color: --uxp-host-background-color
+$uxp-widget-hover-background-color: --uxp-host-widget-hover-background-color
+$uxp-border-color: --uxp-host-border-color
+$uxp-widget-hover-border-color: --uxp-host-widget-hover-border-color
+
+$uxp-font-size: --uxp-host-font-size
+$uxp-font-size-smaller: --uxp-host-font-size-smaller
+$uxp-font-size-larger: --uxp-host-font-size-larger
+
+// Plugin-PS-specific design tokens and variables
+$-psp-space-xs: map.get(vars.$space, 'xs') // 4px
+$-psp-space-sm: map.get(vars.$space, 'sm') // 8px
+$-psp-space-md: map.get(vars.$space, 'md') // 12px
+$-psp-space-lg: map.get(vars.$space, 'lg') // 16px
+
+$-psp-radius-sm: map.get(vars.$radius, 'sm') // 4px
+$-psp-radius-md: map.get(vars.$radius, 'md') // 8px
+$-psp-radius-lg: map.get(vars.$radius, 'lg') // 12px
+
+$-psp-color-text: #f2f2f2
+$-psp-color-muted: #b3b6bc
+$-psp-color-icon: rgba(255, 255, 255, .78)
+$-psp-border-soft: rgba(0, 0, 0, .35)
+$-psp-border: rgba(0, 0, 0, .55)
+$-psp-border-strong: rgba(0, 0, 0, .7)
+$-psp-border-focus: rgba(86, 150, 255, .75)
+
+$-psp-panel-bg: #535353 // linear-gradient(180deg, #4c5056 0%, #2f3237 42%, #27292e 100%)
+$-psp-panel-surface: #3a3d43
+$-psp-panel-surface-alt: #303237
+$-psp-panel-header-bg: linear-gradient(180deg, #5b6066 0%, #3d4045 100%)
+$-psp-panel-footer-bg: #2c2e33
+$-psp-shadow-panel: 0 0 0 1px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .05)
+
+$-psp-preview-gradient: linear-gradient(180deg, #61656a 0%, #2d2f34 100%)
+$-psp-button-bg: #4b4e53
+$-psp-button-bg-hover: #5a5d63
+$-psp-button-bg-active: #3f4146
+$-psp-button-border: rgba(0, 0, 0, .7)
+$-psp-button-shadow: inset 0 1px 0 rgba(255, 255, 255, .12)
+
+$-psp-field-bg: #454545 // #3c3f44
+$-psp-field-border: #656565 // rgba(0, 0, 0, .6)
+$-psp-field-border-strong: rgba(0, 0, 0, .75)
+
+
+// typography.sass — Longhand version for UXP/Spectrum-aligned type
+
+// 1) Base variables
+:root
+  --ci-font-family: "Adobe Clean", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif
+
+.ws-plugin
+  font-family: var(--ci-font-family)
+  font-size: var(--uxp-host-font-size)
+  color: var(--uxp-host-text-color)
+  background-color: var(--uxp-host-background-color)
+
+// 2) Ratio and tokens
+$ratio: 1.125
+
+$fs-100: 1rem
+$fs-200: calc($fs-100 * $ratio)
+$fs-300: calc($fs-200 * $ratio)
+$fs-400: calc($fs-300 * $ratio)
+$fs-500: calc($fs-400 * $ratio)
+$fs-600: calc($fs-500 * $ratio)
+$fs-700: calc($fs-600 * $ratio)
+
+$fs-75:  calc($fs-100 / $ratio)
+$fs-50:  calc($fs-75  / $ratio)
+
+$lh-tight: 1.2
+$lh-default: 1.35
+$lh-comfy: 1.5
+
+$weight-regular: 400
+$weight-medium: 500
+$weight-bold: 700
+$weight-black: 900
+
+// 3) Semantic aliases
+$font-body: $fs-100
+$font-body-sm: $fs-75
+$font-body-lg: $fs-200
+
+$font-heading-xs: $fs-300
+$font-heading-sm: $fs-400
+$font-heading-md: $fs-500
+$font-heading-lg: $fs-600
+$font-heading-xl: $fs-700
+
+// 4) Longhand mix
+@mixin type($size, $weight: $weight-regular, $lineHeight: $lh-default, $letterSpacing: normal)
+  font-size: $size
+  font-weight: $weight
+  line-height: $lineHeight
+  letter-spacing: $letterSpacing
+
+@mixin body
+  @include type($font-body, $weight-regular, $lh-default, normal)
+
+@mixin body-sm
+  @include type($font-body-sm, $weight-regular, $lh-default, normal)
+
+@mixin body-lg
+  @include type($font-body-lg, $weight-regular, $lh-default, normal)
+
+@mixin h1
+  @include type($font-heading-xl, $weight-bold, $lh-tight, normal)
+
+@mixin h2
+  @include type($font-heading-lg, $weight-bold, $lh-tight, normal)
+
+@mixin h3
+  @include type($font-heading-md, $weight-medium, $lh-tight, normal)
+
+@mixin h4
+  @include type($font-heading-sm, $weight-medium, $lh-tight, normal)
+
+@mixin h5
+  @include type($font-heading-xs, $weight-medium, $lh-tight, normal)
+
+
+
+%plugin-tab-active
+  background: linear-gradient(180deg, rgba(103, 105, 111, .95) 0%, rgba(76, 78, 84, .95) 100%)
+  border-color: $-psp-border
+  color: $-psp-color-text
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14)
+
+
+
+
+// 5) Example usage in your panel
+.ws-plugin .title
+  @include h2
+.ws-plugin .section-head
+  @include h4
+.ws-plugin .body
+  @include body
+.ws-plugin .caption
+  @include type($fs-75, $weight-regular, $lh-default, normal)
+
+body[data-workspace='Plugin']
+  // General styles for UXP plugin workspaces
+  margin: 0
+  padding: 0
+  box-sizing: border-box
+  height: auto
+  min-width: 231px
+  max-width: 668px
+  // display: flex
+  align-items: stretch
+  // justify-content: center
+  background-color: $uxp-background-color
+  background: $-psp-panel-bg
+  color: $uxp-text-color
+  font-family: var(--ci-font-family)
+  font-size: var(--uxp-host-font-size)
+  line-height: 1.4
+  -webkit-font-smoothing: antialiased
+  -moz-osx-font-smoothing: grayscale
+
+[data-plugin-ps]
+  // Styles specific to the Photoshop plugin UI
+  font-family: 'Adobe Clean', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'
+  height: inherit
+  width: inherit
+
+  .text-selector
+    @include h3
+
+  .text-label
+    @include h4
+
+  .text-tokens
+    @include h5
+
+[data-ui='ps']
+  background-color: $uxp-background-color
+
+  .ws-plugin
+    min-width: 231px
+    width: inherit
+    // min-height: 100%
+    display: grid
+    grid-template-columns: 1fr
+    grid-template-rows: 1fr
+    background: transparent
+    margin-inline: auto
+
+  .ws-plugin__canvas
+    // display: flex
+    // align-items: flex-start
+    // justify-content: center
+    padding: 0
+    color: $-psp-color-text
+    text-align: left
+    font-family: inherit
+
+  .u-visually-hidden
+    position: absolute
+    width: 1px
+    height: 1px
+    padding: 0
+    margin: -1px
+    overflow: clip
+    clip: rect(0, 0, 0, 0)
+    white-space: nowrap
+    border: 0
+
+  .plugin-panel
+    position: relative
+    display: flex
+    flex-direction: column
+    gap: $-psp-space-sm
+    width: 100%
+    min-width: 231px
+    padding: 0  
+    border-radius: 0 // $-psp-radius-lg
+    background: $-psp-panel-bg
+    color: $-psp-color-text
+    box-shadow: $-psp-shadow-panel
+    border: 1px solid $-psp-border
+    font-size: .75rem
+    letter-spacing: .01em
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .8)
+    overflow-x: hidden
+    overflow-y: auto
+    flex: 1
+    min-height: 0
+
+    &[data-plugin-view='prompt']
+      .plugin-tab[data-view-target='prompt']
+        @extend %plugin-tab-active
+
+    &[data-plugin-view='prompt']
+      .plugin-view--browser
+        display: none
+      .plugin-view--prompt
+        display: flex
+        @include mix.respond('small')
+          flex-direction: row
+
+
+    &[data-plugin-view='browser']
+      .plugin-tab[data-view-target='browser']
+        @extend %plugin-tab-active
+
+  .plugin-panel__header
+    display: flex
+    align-items: center
+    justify-content: space-between
+    padding: $-psp-space-sm $-psp-space-md
+    border-radius: calc($-psp-radius-lg - $-psp-space-xs)
+    background: $-psp-panel-header-bg
+    border: 1px solid $-psp-border-strong
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 1px 0 rgba(0, 0, 0, .85)
+    text-transform: none
+    font-weight: 600
+
+  .plugin-panel__identity
+    display: inline-flex
+    align-items: center
+    gap: $-psp-space-sm
+    font-size: .75rem
+    font-weight: 600
+    letter-spacing: .02em
+    text-transform: none
+    color: rgba($-psp-color-text, .9)
+
+  .plugin-panel__glyph
+    width: 1.25rem
+    height: 1.25rem
+    border-radius: map.get(vars.$radius, 'sm')
+    background: linear-gradient(180deg, rgba(84, 88, 94, .8) 0%, rgba(58, 60, 66, .8) 100%)
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, .35), inset 0 -1px 1px rgba(0, 0, 0, .55), 0 0 0 1px rgba(0, 0, 0, .7)
+
+  .plugin-panel__title
+    display: inline-flex
+    align-items: center
+    gap: $-psp-space-xs
+    font-size: .82rem
+    text-transform: none
+    letter-spacing: .01em
+
+  .plugin-panel__window-controls
+    display: inline-flex
+    align-items: center
+    gap: $-psp-space-xs
+
+    .plugin-icon-button
+      width: 1.5rem
+      height: 1.5rem
+      border-radius: $-psp-radius-sm
+
+      &:hover
+        background: $-psp-button-bg-hover
+        border-color: $-psp-border-strong
+        // color: $-psp-color-text
+      // background: linear-gradient(180deg, #4c5055 0%, #2f3136 100%)
+      // border-color: rgba(0, 0, 0, .8)
+      // box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1)
+
+  .plugin-panel__tabs
+    display: flex
+    flex-flow: row nowrap
+    align-items: center
+    gap: $-psp-space-sm
+    padding: 0 // $-psp-space-sm
+    // border-radius: $-psp-radius-md
+    overflow: clip
+    // border-bottom: 1px solid $-psp-border
+    // box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08)
+
+  .plugin-tab-group
+    display: flex
+    flex-flow: row nowrap
+    align-items: center
+
+  .plugin-tab-label
+    padding-left: $-psp-space-xs
+    font: 0.5em
+    font-weight: 600
+    letter-spacing: .02em
+    // text-transform: uppercase
+
+  .plugin-tab
+    @include mix.control-reset
+    display: flex
+    align-items: center
+    justify-content: center
+    gap: $-psp-space-xs
+    padding: 7px 10px
+    border: 0
+    background: linear-gradient(180deg, #3f4248 0%, #2b2d32 100%)
+    color: rgba($-psp-color-text, .8)
+    transition: background-color 160ms ease, color 160ms ease
+
+    &:not(:last-child)
+      border-right: 1px solid rgba(0, 0, 0, .65)
+
+    &:hover
+      background: linear-gradient(180deg, #4b4f55 0%, #34363b 100%)
+      color: $-psp-color-text
+
+    &.is-active
+      @extend %plugin-tab-active
+
+  .plugin-tab__label
+    font-size: .72rem
+    font-weight: 600
+    letter-spacing: .02em
+    text-transform: uppercase
+
+  .plugin-panel__body
+    position: relative
+    padding: 0 // $-psp-space-sm $-psp-space-md
+    display: flex
+    flex-direction: column
+    gap: $-psp-space-sm
+    
+  .plugin-view
+    display: none
+    flex-direction: column
+    gap: $-psp-space-xs
+    flex: none
+    overflow: clip
+
+    &.is-active
+      display: flex
+
+  .plugin-view--browser
+    overflow-y: auto
+    padding-bottom: $-psp-space-sm
+
+  .plugin-view--prompt
+    overflow-y: auto
+    // padding-bottom: $-psp-space-sm
+    align-items: flex-start
+
+  .plugin-search
+    position: relative
+    display: flex
+    align-items: center
+    border-radius: $-psp-radius-md
+    border: 1px solid $-psp-field-border
+    background: $-psp-field-bg
+    padding-inline: $-psp-space-sm
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04)
+
+  .plugin-search__field
+    @include mix.control-reset
+    cursor: text
+    color: $-psp-color-text
+    flex: 1 1 auto
+    padding: 9px $-psp-space-xs
+    font-size: .8rem
+    letter-spacing: .01em
+
+  .plugin-search__field::placeholder
+    color: rgba($-psp-color-muted, .7)
+
+  .plugin-search__icon
+    margin-right: $-psp-space-xs
+    color: $-psp-color-icon
+
+  .plugin-gallery
+    display: flex
+    flex-direction: column
+    gap: $-psp-space-sm
+
+  .plugin-gallery__header
+    display: flex
+    align-items: baseline
+    justify-content: space-between
+    font-size: .7rem
+    color: rgba($-psp-color-muted, .9)
+    text-transform: uppercase
+
+  .plugin-gallery__grid
+    display: grid
+    grid-template-columns: repeat(3, minmax(0, 1fr))
+    gap: $-psp-space-xs
+
+  .plugin-card
+    display: flex
+    flex-direction: column
+    gap: $-psp-space-xs
+    padding: $-psp-space-xs
+    border-radius: map.get(vars.$radius, 'md')
+    background: rgba(255, 255, 255, .03)
+    border: 1px solid $-psp-border
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03)
+
+  .plugin-card__thumbnail
+    width: 100%
+    aspect-ratio: 5 / 7
+    border-radius: calc(map.get(vars.$radius, 'md') - 2px)
+    background: linear-gradient(180deg, rgba(80, 84, 96, .55) 0%, rgba(34, 38, 48, .9) 100%)
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, .4)
+
+  .plugin-card__title
+    font-size: .7rem
+    font-weight: 600
+    color: rgba($-psp-color-text, .85)
+    text-align: center
+
+  .plugin-tree
+    display: flex
+    flex-direction: column
+    gap: $-psp-space-sm
+
+  .plugin-tree__heading
+    font-size: .72rem
+    text-transform: uppercase
+    color: rgba($-psp-color-muted, .88)
+    letter-spacing: .08em
+
+  .plugin-tree__list,
+  .plugin-tree__children
+    list-style: none
+    margin: 0
+    padding: 0
+
+  .plugin-tree__item
+    display: block
+    padding-block: 2px
+
+  .plugin-tree__toggle
+    @include mix.control-reset
+    width: 100%
+    display: flex
+    align-items: center
+    justify-content: space-between
+    padding: 7px 10px
+    border-radius: map.get(vars.$radius, 'md')
+    background: rgba(255, 255, 255, 0.03)
+    border: 1px solid $-psp-border
+    font-size: .78rem
+    color: rgba($-psp-color-text, .85)
+    text-align: left
+
+  .plugin-tree__item.is-open > .plugin-tree__children
+    margin-top: 4px
+    padding-left: $-psp-space-md
+    border-left: 1px solid $-psp-border
+    display: grid
+    gap: 2px
+
+  .plugin-tree__leaf
+    display: flex
+    align-items: center
+    gap: $-psp-space-xs
+    padding: 6px $-psp-space-sm
+    border-radius: map.get(vars.$radius, 'md')
+    color: rgba($-psp-color-text, .78)
+
+  .plugin-tree__leaf.is-selected
+    background: rgba(255, 255, 255, .12)
+    color: $-psp-color-text
+
+  .plugin-prompt__preview
+    width: calc(100% - (#{$-psp-space-xs} * 2))
+    margin: 0 $-psp-space-xs $-psp-space-xs
+    aspect-ratio: 5 / 7
+    border-radius: $-psp-radius-lg
+    background: $-psp-preview-gradient
+    box-shadow: inset 0 18px 32px rgba(0, 0, 0, .45), inset 0 -12px 28px rgba(0, 0, 0, .32), 0 1px 0 rgba(255, 255, 255, .08), 0 0 0 1px rgba(0, 0, 0, .9)
+    border: 0
+    position: relative
+    overflow: clip
+    // margin-bottom: $-psp-space-xs
+
+    // Scale the generated image to fill the preview area width, sit at top, and keep aspect ratio
+    [data-gen-output-image]
+      position: absolute
+      top: 0
+      left: 0
+      right: 0
+      display: block
+      width: 100%
+      height: auto
+      z-index: 1
+      border-radius: inherit
+      box-shadow: none
+
+    // Overlay exactly tracks the container and stays above the base image
+    .plugin-overlay-image,
+    [data-gen-output-overlay]
+      position: absolute
+      top: 0
+      left: 0
+      right: 0
+      display: block
+      width: 100%
+      height: auto
+      object-fit: contain
+      object-position: center
+      z-index: 2
+      pointer-events: none
+      user-select: none
+      border-radius: inherit
+      box-shadow: none
+
+  .plugin-prompt__settings
+    width: 100%  
+
+  .plugin-prompt__actions
+    display: grid
+    grid-template-columns: 1fr auto
+    align-items: center
+    gap: $-psp-space-sm
+    margin: $-psp-space-xs
+    // padding-bottom: $-psp-space-xs
+    position: relative
+    // border-bottom: 1px solid $-psp-border-strong
+
+
+
+    &::before
+      content: ''
+      position: absolute
+      top: calc(-1 * $-psp-space-sm + 2px)
+      left: 0
+      right: 0
+      height: 1px
+      background: rgba(0, 0, 0, .85)
+      box-shadow: 0 1px 0 rgba(255, 255, 255, .12)
+
+    .plugin-icon-button
+      width: 1.5rem
+      height: 1.5rem
+
+  .plugin-button
+    @include mix.control-reset
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    padding: $-psp-space-xs $-psp-space-sm
+    border-radius: $-psp-radius-sm
+    font-size: .71rem
+    font-weight: 500
+    // text-transform: uppercase
+    letter-spacing: .08em
+    background: $-psp-button-bg
+    border: 1px solid $-psp-field-border // $-psp-button-border
+    box-shadow: $-psp-button-shadow
+    color: $-psp-color-text
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .8)
+
+    &:hover
+      background: $-psp-button-bg-hover
+      border-color: $-psp-button-border
+
+    &:active
+      background: $-psp-button-bg-active
+      box-shadow: inset 0 1px 0 rgba(0, 0, 0, .35)
+
+  .plugin-button--primary
+    flex: 1 1 auto
+    text-align: center
+    letter-spacing: .12em
+    width: 100%
+    background: $-psp-field-bg // linear-gradient(180deg, rgba(118, 121, 128, .95) 0%, rgba(73, 76, 83, .98) 52%, rgba(58, 60, 66, .98) 100%)
+    border-color: $-psp-field-border // rgba(0, 0, 0, .85)
+
+  .plugin-icon-button
+    @include mix.control-reset
+    width: 1.5rem
+    height: 1.5rem
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    border-radius: $-psp-radius-sm
+    // border: 1px solid $-psp-border
+    // background: $-psp-button-bg
+    color: $-psp-color-icon
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease
+
+  .plugin-icon-button:hover
+    background: $-psp-button-bg-hover
+    border-color: $-psp-border-strong
+    color: $-psp-color-text
+
+  .plugin-icon-button:active
+    background: $-psp-button-bg-active
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, .35)
+
+  .plugin-icon
+    display: inline-block
+    width: 1rem
+    height: 1rem
+    background: currentColor
+    mask-repeat: no-repeat
+    mask-position: center
+    mask-size: contain
+    opacity: .86
+
+  .plugin-icon--collapse
+    mask-image: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"%3E%3Cpath d="M8 3l5 5H3z"/%3E%3C/svg%3E')
+
+  .plugin-icon--menu
+    mask-image: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor"%3E%3Cpath d="M2 4h12v1.5H2zm0 3.5h12V9H2zm0 3.5h12V12H2z"/%3E%3C/svg%3E')
+
+  .plugin-icon--folder
+    mask-image: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"%3E%3Cpath d="M4 6h6l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/%3E%3C/svg%3E')
+
+  .plugin-icon--card
+    mask-image: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"%3E%3Cpath d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm2 4v10h8V7H8z"/%3E%3C/svg%3E')
+
+  .plugin-icon--search
+    mask-image: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"%3E%3Cpath d="M10 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm9.707 12.293l-2.828 2.828-3.536-3.535 2.828-2.829z"/%3E%3C/svg%3E')
+
+  .plugin-icon--shuffle
+    mask-image: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"%3E%3Cpath d="M17 3l4 4-4 4V8h-1.586l-3.707 3.707-1.414-1.414L14.586 6H17V3zm0 10l4 4-4 4v-3h-1.586l-3.707-3.707 1.414-1.414L15.414 17H17v-4zm-8.707-1.293L4 16H1v-2h2.586l3.707-3.707z"/%3E%3C/svg%3E')
+
+  .plugin-icon--duplicate
+    mask-image: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"%3E%3Cpath d="M7 7h10v10H7V7zm-3 3h2v10h10v2H4V10zm6-8h12v12h-2V5H10z"/%3E%3C/svg%3E')
+
+  .plugin-icon--export
+    mask-image: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"%3E%3Cpath d="M12 3l5 5h-3v6h-4V8H7l5-5zm-9 16h18v2H3z"/%3E%3C/svg%3E')
+
+  .plugin-icon--delete
+    mask-image: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"%3E%3Cpath d="M7 21a2 2 0 0 1-2-2V7h14v12a2 2 0 0 1-2 2H7zm3-9v6h2v-6h-2zm4 0v6h2v-6h-2zM5 4h14v2H5V4zm4-3h6l1 1h4v2H4V2h4z"/%3E%3C/svg%3E')
+
+  .plugin-accordion
+    // border-radius: 0 $-psp-radius-md
+    border-top: 1px solid $-psp-border
+    padding-top: $-psp-space-xs
+    // background: $-psp-panel-surface
+    overflow-x: hidden
+    overflow-y: auto
+    // box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03)
+
+    &::before
+      content: ''
+      position: relative
+      top: calc(-1 * $-psp-space-sm + 2px)
+      left: 0
+      right: 0
+      height: 1px
+      background: rgba(0, 0, 0, .85)
+      box-shadow: 0 1px 0 rgba(255, 255, 255, .12)
+
+
+  .plugin-accordion__summary
+    cursor: pointer
+    padding: $-psp-space-xs  
+    font-size: .70rem
+    font-weight: 700
+    letter-spacing: .04em
+    // text-transform: uppercase
+    color: rgba($-psp-color-text, .82)
+    // background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 100%)
+    position: relative
+    // border-bottom: 1px solid rgba(0, 0, 0, .85)
+
+  //   &::after
+  //     content: ''
+  //     position: absolute
+  //     right: $-psp-space-sm
+  //     top: 50%
+  //     width: .65rem
+  //     height: .65rem
+  //     border: 1px solid rgba($-psp-color-text, .45)
+  //     border-left: 0
+  //     border-top: 0
+  //     transform: translateY(-60%) rotate(45deg)
+  //     transition: transform 160ms ease
+
+  // .plugin-accordion[open] > .plugin-accordion__summary::after
+  //   transform: translateY(-40%) rotate(225deg)
+
+  .plugin-form
+    display: grid
+    gap: $-psp-space-sm
+    padding: $-psp-space-sm $-psp-space-sm $-psp-space-sm $-psp-space-xs
+
+  .plugin-form__field
+    display: grid
+    grid-template-columns: minmax(0, 48px) 1fr
+    column-gap: $-psp-space-sm
+    row-gap: 4px
+    font-size: .69rem
+    align-items: center
+
+  .plugin-form__field-wide
+    display: grid
+    grid-template-columns: minmax(0, 48px) 1fr auto
+    column-gap: $-psp-space-sm
+    row-gap: 4px
+    font-size: .69rem
+    align-items: center
+
+  .plugin-form__label
+    grid-column: 1
+    color: rgba($-psp-color-muted, .92)
+    font-weight: 500
+    letter-spacing: .02em
+    text-transform: none
+    text-align: right
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .85)
+
+    &::after
+      content: ':'
+      margin-left: 2px
+    &.top-aligned
+      align-self: start
+      margin-top: 4px
+
+  .plugin-tokens__label
+    font-size: 0.69rem
+    // text-transform: uppercase
+    letter-spacing: .04em
+    color: rgba($-psp-color-muted, .88)
+    // margin-bottom: $-psp-space-xs
+
+    .promptTokens,
+    .avoidTokens,
+    .styleTokens
+      color: rgba($-psp-color-muted, 1)
+    .totalTokens
+      color: #fff
+
+    .promptTokens,
+    .avoidTokens,
+    .styleTokens,
+    .totalTokens
+      font-size: 0.56rem
+      font-weight: 400
+
+      & .tokenWarning
+        color: #f59918
+      & .tokenLimit
+        color: #d20000
+
+
+  .plugin-form__control,
+  .plugin-control-cluster,
+  .plugin-toggle
+    grid-column: 2
+
+  .plugin-form__control
+    width: 100%
+    background: $-psp-field-bg
+    border: 1px solid $-psp-field-border
+    border-radius: $-psp-radius-sm
+    color: $-psp-color-text
+    font: inherit
+    font-size: .69rem
+    padding: $-psp-space-xs $-psp-space-xs
+    resize: none
+    appearance: none
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), inset 0 -1px 0 rgba(0, 0, 0, .65)
+    transition: border-color 140ms ease, box-shadow 140ms ease
+
+    &:focus
+      border-color: rgba(124, 178, 255, .9)
+      box-shadow: 0 0 0 1px rgba(124, 178, 255, .4)
+
+    &::placeholder
+      color: rgba($-psp-color-muted, .75)
+
+  select.plugin-form__control
+    background-image: $-psp-field-bg, url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="%23d7d9de"%3E%3Cpath d="M4 6l4 4 4-4H4z"/%3E%3C/svg%3E') // linear-gradient(180deg, rgba(255, 255, 255, .12) 0%, rgba(0, 0, 0, .2) 100%)
+    background-repeat: no-repeat, no-repeat
+    background-position: center, right 6px center
+    background-size: auto, 10px
+    padding-right: 19px
+
+  /* Remove native number input spinners for Photoshop-style look */
+  input[type='number'].plugin-form__control
+    appearance: textfield
+    -moz-appearance: textfield
+    -webkit-appearance: textfield
+
+    &::-webkit-outer-spin-button,
+    &::-webkit-inner-spin-button
+      -moz-appearance: textfield
+      -webkit-appearance: none
+      appearance: none
+      margin: 0
+
+  input[type='color'].plugin-form__control
+    padding: 0 // 2px
+    height: 22px
+    width: 32px
+    border-radius: 0 // $-psp-radius-sm
+    background: none
+    box-shadow: none
+
+  .plugin-form__control--multiline
+    min-height: 120px
+    line-height: 1.35
+    align-self: stretch
+
+  .plugin-form__control--multiline-compact
+    min-height: 64px
+    line-height: 1.35
+    align-self: stretch
+
+  .plugin-form__group
+    display: grid
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+    gap: $-psp-space-sm
+    align-items: start
+
+  .plugin-form__group-wide
+    display: grid
+    grid-template-columns: minmax(0, 1fr) auto
+    gap: $-psp-space-sm
+    align-items: start
+
+  .plugin-control-cluster
+    display: grid
+    grid-template-columns: minmax(0, 1fr) auto
+    gap: $-psp-space-sm
+    align-items: center
+
+  .plugin-checkbox
+    display: inline-flex
+    align-items: center
+    gap: 6px
+    font-size: .72rem
+    color: rgba($-psp-color-muted, .9)
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .7)
+
+  .plugin-checkbox__input
+    width: 14px
+    height: 14px
+    margin: 0
+    appearance: none
+    border: 1px solid $-psp-border
+    border-radius: 2px
+    background: linear-gradient(180deg, #2d2f34 0%, #1f2024 100%)
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08)
+
+    &::after
+      content: ''
+      display: none
+      width: 6px
+      height: 6px
+      margin: 3px auto 0
+      border-radius: 1px
+      background: #0f1a2f
+
+    &:checked
+      background: linear-gradient(180deg, #7da2ff 0%, #4c6fd8 100%)
+      border-color: rgba(84, 132, 255, .85)
+      &::after
+        display: block
+
+  .plugin-checkbox__label
+    color: rgba($-psp-color-muted, .9)
+    font-weight: 500
+
+  .plugin-toggle
+    display: inline-flex
+    align-items: center
+    gap: $-psp-space-xs
+    font-size: .75rem
+    color: rgba($-psp-color-muted, .95)
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .75)
+    justify-self: start
+
+  .plugin-toggle__input
+    position: absolute
+    opacity: 0
+
+  .plugin-toggle__track
+    position: relative
+    width: 38px
+    height: 18px
+    border-radius: 999px
+    background: linear-gradient(180deg, rgba(72, 76, 83, .9) 0%, rgba(41, 43, 47, .95) 100%)
+    border: 1px solid $-psp-border
+    transition: background-color 160ms ease, border-color 160ms ease
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), inset 0 -1px 0 rgba(0, 0, 0, .55)
+
+  .plugin-toggle__track::after
+    content: ''
+    position: absolute
+    top: 50%
+    left: 3px
+    width: 12px
+    height: 12px
+    border-radius: 50%
+    background: $-psp-color-text
+    transform: translateY(-50%)
+    transition: transform 160ms ease
+
+  .plugin-toggle__input:checked + .plugin-toggle__track
+    background: linear-gradient(180deg, rgba(123, 176, 255, .82) 0%, rgba(74, 119, 210, .95) 100%)
+    border-color: rgba(103, 160, 255, .8)
+
+  .plugin-toggle__input:checked + .plugin-toggle__track::after
+    transform: translate(18px, -50%)
+
+  .plugin-toggle__label
+    color: rgba($-psp-color-text, .85)
+    font-weight: 600
+
+  .plugin-panel__footer
+    display: flex
+    align-items: center
+    justify-content: flex-end
+    padding: $-psp-space-xs $-psp-space-sm
+    // border-radius: calc($-psp-radius-lg - $-psp-space-xs)
+    background: $-psp-panel-bg // $-psp-panel-footer-bg
+    border-top: 1px solid $-psp-border-strong
+    // box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 -1px 0 rgba(0, 0, 0, .85)
+
+    .plugin-icon-button
+      width: 1.75rem
+      height: 1.75rem
+
+  .plugin-footer__cluster
+    display: inline-flex
+    align-items: center
+    gap: $-psp-space-xs
+
+  .plugin-footer__resize
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    width: 100%
+
+  .plugin-footer__handle
+    display: inline-block
+    width: 36px
+    height: 4px
+    border-radius: 999px
+    background: linear-gradient(180deg, rgba(255, 255, 255, .38) 0%, rgba(142, 145, 151, .4) 50%, rgba(54, 56, 60, .6) 100%)
+    box-shadow: inset 0 1px 0 rgba(0, 0, 0, .6)
+
+
+// Note: Overrides
+/* Make the theme wrapper stretch */
+sp-theme
+  display: block
+  height: 100%
+
+// /* Ensure the workspace chain passes height and allows scrolling child to shrink */
+// .ws-plugin, .ws-plugin__canvas, .plugin-panel
+//   height: 100%
+//   min-height: 0
+
+// /* Panel is a non-scrolling flex column */
+// .plugin-panel
+//   display: flex
+//   flex-direction: column
+//   overflow: clip   // IMPORTANT: no scrolling here
+//   /* keep your existing gap, padding, etc. */
+
+// /* Header & footer sit above/below */
+// .plugin-panel__header, .plugin-panel__footer
+//   flex: 0 0 auto
+
+// /* The body is the ONLY scroll container */
+// .plugin-panel__body
+//   flex: 1 1 auto
+//   min-height: 0      // allows it to shrink and scroll instead of pushing footer off
+//   overflow-y: auto
+//   overflow-x: hidden
+
+// /* Don’t create a nested scroller in the view */
+// .plugin-view,
+// .plugin-view--prompt,
+// .plugin-view--browser
+//   overflow: visible   // or remove any overflow-y on these if present

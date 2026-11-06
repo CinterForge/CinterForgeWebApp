@@ -1,0 +1,104 @@
+{
+  "square": {
+    "icon": "groupSquareFill",
+    "ratios": [
+      {
+        "ratio": "1:1",
+        "icon": "aspectSquare",
+        "usage": "Square format — print art, greeting cards, icons, Instagram posts (e.g. 1080×1080)",
+        "available": true,
+        "default": true
+      }
+    ]
+  },
+
+  "landscape": {
+    "icon": "groupLandscapeFill",
+    "ratios": [
+      {
+        "ratio": "3:2",
+        "icon": "aspect3x2",
+        "usage": "Photo and general design ratio — posters, web, slides (e.g. 1920×1280)",
+        "available": true
+      },
+      {
+        "ratio": "7:5",
+        "icon": "aspect7x5",
+        "usage": "Slightly wider print ratio — posters, framing (e.g. 2100×1500)",
+        "available": true
+      },
+      {
+        "ratio": "16:10",
+        "icon": "aspect16x10",
+        "usage": "Laptop and productivity monitors (MacBook, displays) — e.g. 2560×1600",
+        "available": true
+      },
+      {
+        "ratio": "16:9",
+        "icon": "aspect16x9",
+        "usage": "HD and 4K video, widescreen monitors, web and motion design (e.g. 1920×1080)",
+        "available": true
+      }
+    ]
+  },
+
+  "portrait": {
+    "icon": "groupPortraitFill",
+    "ratios": [
+      {
+        "ratio": "4:5",
+        "icon": "aspect4x5",
+        "usage": "Portrait prints and Instagram feed size (e.g. 1080×1350)",
+        "available": true
+      },
+      {
+        "ratio": "5:7",
+        "icon": "aspect5x7",
+        "usage": "Standard TCG and sports trading cards, greeting cards (e.g. 750×1050)",
+        "available": true
+      },
+      {
+        "ratio": "3:4",
+        "icon": "aspect3x4",
+        "usage": "Photo prints, stationery, smaller posters (e.g. 1200×1600)",
+        "available": true
+      },
+      {
+        "ratio": "11:8.5",
+        "icon": "aspectLetter",
+        "usage": "US Letter ratio — flyers, brochures (e.g. 2550×3300 pixels at 300dpi)",
+        "available": true
+      }
+    ]
+  },
+
+  "ultrawide": {
+    "icon": "groupUltrawideFill",
+    "ratios": [
+      {
+        "ratio": "21:9",
+        "icon": "aspectUltrawide",
+        "usage": "Cinematic layouts, widescreen web headers (e.g. 3440×1440)",
+        "available": true
+      },
+      {
+        "ratio": "32:9",
+        "icon": "aspectSuperultrawide",
+        "usage": "Dual-monitor ultrawide format (e.g. 5120×1440)",
+        "available": true
+      }
+    ]
+  },
+
+  "vertical": {
+    "icon": "groupVerticalFill",
+    "ratios": [
+      {
+        "ratio": "9:16",
+        "icon": "aspect9x16",
+        "usage": "Vertical mobile ratio — Instagram Reels, TikTok, Stories (e.g. 1080×1920)",
+        "available": true
+      }
+    ]
+  }
+}

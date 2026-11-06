@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "buckets": [
+    {
+      "key": "core",
+      "name": "Core",
+      "plugins": [
+        {
+          "id": "Chat",
+          "name": "Example Chat",
+          "description": "Text chat (optional image input).",
+          "version": "0.1",
+          "json": "chat.json",
+          "python": "chat.py",
+          "default": true,
+          "available": true,
+          "updatable": false
+        },
+        {
+          "id": "ImageGen",
+          "name": "Example Image Generation",
+          "description": "Image generation (optional image input)",
+          "version": "0.1",
+          "json": "imagegen.json",
+          "python": "imagegen.py",
+          "default": true,
+          "available": true,
+          "updatable": false
+        }
+      ]
+    }
+  ]
+}

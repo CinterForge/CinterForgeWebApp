@@ -1,0 +1,210 @@
+<section class="ds-catalog-panel" data-ds-panel="foundations" aria-label="Foundations">
+  <div class="ds-catalog-panel__examples">
+    {{ partial "ds/foundations.html" . }}
+    <div data-ds-subsection-content="foundations-background-stacks" data-ds-source="Assets/SASS/core/tokens/_foundations.sass · $background-stacks" data-ds-consumers="Forge; Brewery; DS; workspace shells" data-ds-behavior="Named layered backgrounds establish workspace atmosphere.">{{ partial "components/ds_backgroundStacks.html" . }}</div>
+    <div data-ds-subsection-content="foundations-glass-surfaces" data-ds-source="Assets/SASS/core/tokens/_foundations.sass · $glass-surfaces" data-ds-consumers="Panels; workspace shells; switcher; overlays" data-ds-behavior="Material treatment combines translucency, blur, border, radius, and depth.">{{ partial "components/ds_glassSurfaces.html" . }}</div>
+    <div data-ds-subsection-content="foundations-shadows" data-ds-source="Assets/SASS/core/tokens/_foundations.sass · $shadow" data-ds-consumers="Cards; glass surfaces; workspace switcher; overlays" data-ds-behavior="Shadow roles communicate elevation and focus.">{{ partial "components/ds_shadows.html" . }}</div>
+    <div data-ds-subsection-content="foundations-component-surfaces" data-ds-source="Assets/SASS/core/tokens/_foundations.sass · $component-surfaces and $workspace-switcher" data-ds-consumers="Drop uploader; workspace switcher; shared controls" data-ds-behavior="Component surfaces combine semantic color, border, and elevation roles.">{{ partial "components/ds_componentSurfaces.html" . }}</div>
+    <div data-ds-subsection-content="foundations-typography" data-ds-source="Assets/SASS/core/tokens/_foundations.sass · $cf-fs-* and Assets/SASS/components/_ds_typography.sass" data-ds-consumers="System/base text; workspace labels; headings; diagnostics" data-ds-behavior="Use the type scale and role before adding local values.">{{ partial "components/ds_typography.html" . }}</div>
+    <article class="ds-example-card ds-example-card--rights" data-ds-subsection-content="foundations-rights-categories" data-ds-source="content/DS/css-architecture.md · Collection rights/license convention" data-ds-behavior="Normalized rights metadata drives status color, explanatory text, filtering, and reuse eligibility.">
+      <header><span class="ds-status ds-status--approved">Policy reference</span><h3>Rights categories &amp; status colors</h3></header>
+      <p>Color communicates the reuse policy category; it does not replace the license name or its obligations.</p>
+      <div class="ds-rights-list" role="list" aria-label="Rights category examples">
+        <div class="ds-rights-row" role="listitem"><span class="ds-rights-chip ds-rights-chip--open">CC0 / Public Domain</span><span>Unrestricted</span><small>Commercial use and modification generally allowed.</small></div>
+        <div class="ds-rights-row" role="listitem"><span class="ds-rights-chip ds-rights-chip--permissive">BSD-2-Clause</span><span>Permissive attribution</span><small>Commercial use allowed; preserve notices and disclaimer.</small></div>
+        <div class="ds-rights-row" role="listitem"><span class="ds-rights-chip ds-rights-chip--conditional">CC BY-NC 4.0</span><span>Conditional use</span><small>Noncommercial restriction requires review before reuse.</small></div>
+        <div class="ds-rights-row" role="listitem"><span class="ds-rights-chip ds-rights-chip--review">Unknown / Other</span><span>Review required</span><small>Do not expose for reuse until rights are verified.</small></div>
+      </div>
+      <p class="ds-example-note">The chip carries the short label. A Helper tooltip or rich popover carries the complete rights wording. Rights remain a dedicated field separate from <code>story_info</code>.</p>
+      <footer><code>rights.category + rights.commercialUse + rights.attribution + rights.reviewRequired</code></footer>
+    </article>
+  </div>
+</section>
+
+<section class="ds-catalog-panel" data-ds-panel="primitives" aria-labelledby="ds-primitives-title" hidden>
+  <div class="ds-catalog-panel__header">
+    <p class="ds-eyebrow">Primitives / Menus and overlays</p>
+    <h2 id="ds-primitives-title">Dropdown &amp; overlay comparison</h2>
+    <p>Compare the production Popover Dropdown with the app-managed HelperOverlay. Native controls and disclosure remain separate semantic patterns.</p>
+  </div>
+
+  <div class="ds-example-grid">
+    <article class="ds-example-card" data-ds-subsection-content="primitives-menus" data-ds-source="layouts/partials/components/popover_dropdown/popover_dropdown.html · Assets/SASS/components/_popover_dropdown.sass · static/Code/Components/PopoverDropdown.js" data-ds-behavior="Popover API menu; Escape and outside dismissal; action semantics">
+      <header><span class="ds-status ds-status--approved">Approved candidate</span><h3>Popover menu</h3></header>
+      <p>Command and action choices. Uses the shared menu variant.</p>
+      {{ partial "components/popover_dropdown/popover_dropdown.html" (dict "config" hugo.Data.components.dropdowns.workspace_menu "id" "ds-workspace-menu") }}
+      <footer><code>variant: menu</code><br><code>data/components/dropdowns/workspace_menu.yaml</code></footer>
+    </article>
+
+    <article class="ds-example-card" data-ds-subsection-content="primitives-selects" data-ds-source="layouts/partials/components/popover_dropdown/popover_dropdown.html · Assets/SASS/components/_popover_dropdown.sass · static/Code/Components/PopoverDropdown.js" data-ds-behavior="Custom selection; selected and disabled states; keyboard contract requires verification">
+      <header><span class="ds-status ds-status--approved">Approved candidate</span><h3>Custom select</h3></header>
+      <p>Rich selection with media, metadata, progress, and disabled options.</p>
+      {{ partial "components/popover_dropdown/popover_dropdown.html" (dict "config" hugo.Data.components.dropdowns.character_picker "id" "ds-character-picker") }}
+      <footer><code>variant: select</code><br><code>data/components/dropdowns/character_picker.yaml</code></footer>
+    </article>
+
+    <article class="ds-example-card" data-ds-subsection-content="primitives-listbox" data-ds-source="layouts/partials/components/popover_dropdown/popover_dropdown.html · Assets/SASS/components/_popover_dropdown.sass · static/Code/Components/PopoverDropdown.js" data-ds-behavior="Listbox semantics; selection without native form submission; keyboard contract requires verification">
+      <header><span class="ds-status ds-status--experimental">Experimental</span><h3>Listbox</h3></header>
+      <p>Selection semantics without a form submission field.</p>
+      {{ partial "components/popover_dropdown/popover_dropdown.html" (dict "config" hugo.Data.components.dropdowns.character_listbox "id" "ds-character-listbox") }}
+      <footer><code>variant: listbox</code><br><code>data/components/dropdowns/character_listbox.yaml</code></footer>
+    </article>
+
+    <article class="ds-example-card" data-ds-subsection-content="primitives-popovers" data-ds-source="layouts/partials/components/popover_dropdown/popover_dropdown.html · Assets/SASS/components/_popover_dropdown.sass · static/Code/Components/PopoverDropdown.js" data-ds-behavior="Informational content; non-command popover; dismissal and focus return require verification">
+      <header><span class="ds-status ds-status--approved">Approved candidate</span><h3>Rich popover</h3></header>
+      <p>Contextual information that is not a command menu.</p>
+      {{ partial "components/popover_dropdown/popover_dropdown.html" (dict "config" hugo.Data.components.dropdowns.character_popover "id" "ds-character-popover") }}
+      <footer><code>variant: popover</code><br><code>data/components/dropdowns/character_popover.yaml</code></footer>
+    </article>
+
+    <article class="ds-example-card" data-ds-subsection-content="primitives-helper-tooltip" data-ds-source="static/Code/Components/HelperOverlay.js · layouts/partials/overlays/helper.html · static/Code/Workspaces/DS/DS.json" data-ds-behavior="Metadata-driven hover and focus tooltip; delayed display; respects the existing tooltip-enabled setting">
+      <header><span class="ds-status ds-status--approved">Approved candidate</span><h3>Helper tooltip</h3></header>
+      <p>Short, non-interactive assistance from the custom app-managed overlay; this is not the native Popover API.</p>
+      <button type="button" class="ds-demo-button" data-ds-helper-tooltip>Hover or focus for help</button>
+      <footer><code>trigger: hover + focus</code><br><code>HelperOverlay metadata</code></footer>
+    </article>
+
+    <article class="ds-example-card" data-ds-subsection-content="primitives-rights-popover" data-ds-source="layouts/partials/components/popover_dropdown/ · Assets/SASS/components/_popover_dropdown.sass · static/Code/Components/PopoverDropdown.js" data-ds-behavior="Native Popover API with existing fallback; click trigger; outside-click and Escape dismissal; focus returns to the trigger">
+      <header><span class="ds-status ds-status--approved">Approved candidate</span><h3>Rights information popover</h3></header>
+      <p>Rich, clickable contextual content for a Library license/rights chip.</p>
+      {{ partial "components/popover_dropdown/popover_dropdown.html" (dict "config" hugo.Data.components.dropdowns.story_rights_popover "id" "ds-story-rights-popover") }}
+      <footer><code>trigger: click</code><br><code>data/components/dropdowns/story_rights_popover.yaml</code></footer>
+    </article>
+
+    <article class="ds-example-card" data-ds-subsection-content="primitives-native-selects" data-ds-source="Native HTML select · Assets/SASS/system/_controls.sass" data-ds-behavior="Browser-owned form control; native keyboard, focus, and option semantics">
+      <header><span class="ds-status ds-status--native">Native</span><h3>Native select</h3></header>
+      <p>Use for ordinary form selection, sorting, filtering, and simple workspace fields.</p>
+      <label class="ds-native-control">Sort cards
+        <select aria-label="Sort cards">
+          <option>Date</option>
+          <option>Name</option>
+          <option>Type</option>
+          <option>Size</option>
+        </select>
+      </label>
+      <footer><code>&lt;select&gt;</code><br><code>Assets/SASS/system/_controls.sass</code></footer>
+    </article>
+
+    <article class="ds-example-card" data-ds-subsection-content="primitives-disclosure-panels">
+      <header><span class="ds-status ds-status--native">Native</span><h3>Disclosure</h3></header>
+      <p>Use for panels, accordions, and sections—not option menus.</p>
+      <details class="ds-disclosure-example">
+        <summary>Show panel content</summary>
+        <p>This is a disclosure panel using native <code>details/summary</code> behavior.</p>
+      </details>
+      <footer><code>&lt;details&gt; / &lt;summary&gt;</code><br><code>layouts/partials/components/panel.html</code></footer>
+    </article>
+
+    <article class="ds-example-card ds-example-card--wide ds-example-card--comparison-guide" data-ds-subsection-content="primitives-overlay-comparison">
+      <header><span class="ds-status ds-status--approved">Selection guide</span><h3>Dropdown &amp; overlay comparison</h3></header>
+      <div class="ds-comparison-table" role="table" aria-label="Dropdown and overlay comparison">
+        <div role="row"><b>Concern</b><b>Helper tooltip</b><b>Rich information popover</b></div>
+        <div role="row"><span>Trigger</span><span>Hover and keyboard focus</span><span>Click or keyboard activation</span></div>
+        <div role="row"><span>Interaction model</span><span>Short, non-interactive explanation</span><span>Longer contextual or interactive information</span></div>
+        <div role="row"><span>Dismissal</span><span>Pointer leave or focus loss; delayed display</span><span>Escape, outside click, or toggle</span></div>
+        <div role="row"><span>Keyboard/focus</span><span>Focus invokes the tooltip</span><span>Focus returns to the trigger</span></div>
+        <div role="row"><span>Positioning/anchoring</span><span>HelperOverlay placement</span><span>Native Popover API path with fallback</span></div>
+        <div role="row"><span>Accessibility</span><span>Metadata-backed named help</span><span>Labeled trigger and dialog semantics</span></div>
+        <div role="row"><span>Recommended use</span><span>Concise help for controls and labels</span><span>Rights, license, and contextual detail</span></div>
+        <div role="row"><span>Implementation source</span><code>HelperOverlay.js · overlays/helper.html · DS.json</code><code>PopoverDropdown.js · popover_dropdown/ · _popover_dropdown.sass</code></div>
+      </div>
+      <p class="ds-example-note">Native HTML <code>title</code> tooltips are browser-owned, inconsistently styleable, and not approved for new Design System UI.</p>
+      <p class="ds-example-note">Collection convention: category chips and matching Library selectors share color, border, and text treatment. Rights are a dedicated semantic field separate from <code>story_info</code>; short labels stay in chips and complete wording belongs in a Helper tooltip or rich popover.</p>
+      <footer><code>Choose HelperOverlay for concise help; choose CinterPopoverDropdown for rich or actionable detail.</code></footer>
+    </article>
+  </div>
+</section>
+
+<section class="ds-catalog-panel" data-ds-panel="components" aria-labelledby="ds-components-title" hidden>
+  <div class="ds-catalog-panel__header"><p class="ds-eyebrow">Components</p><h2 id="ds-components-title">Composition components</h2><p>Components are larger reusable structures composed from the primitives documented above.</p></div>
+  <div class="ds-example-grid">
+    <article class="ds-example-card" data-ds-subsection-content="components-panels">
+      <header><span class="ds-status ds-status--approved">Approved structure</span><h3>Panel</h3></header>
+      <p>Native disclosure panel with shared workspace hooks and consistent content anatomy.</p>
+      {{ partial "components/panel.html" (dict "workspace" "ds" "component" "panel" "instance" "component-demo" "summary" "Example panel" "summaryTitle" "Reusable panel component" "open" true "bodyHtml" "<p>This panel is rendered by the shared panel partial.</p>") }}
+      <footer><code>layouts/partials/components/panel.html</code><br><code>Assets/SASS/components/_panel.sass</code></footer>
+    </article>
+
+    <article class="ds-example-card" data-ds-subsection-content="components-toolbars">
+      <header><span class="ds-status ds-status--approved">Approved structure</span><h3>Toolbar</h3></header>
+      <p>Toolbar composition keeps navigation, primary actions, and drawer controls in explicit groups.</p>
+      <div class="ds-toolbar-demo" role="toolbar" aria-label="Example toolbar">
+        <div><button type="button" class="ds-demo-button">Back</button><button type="button" class="ds-demo-button">New</button></div>
+        <div><button type="button" class="ds-demo-button ds-demo-button--primary">Save</button></div>
+      </div>
+      <footer><code>toolbar shell: workspace Sass base</code><br><code>role="toolbar" + labeled groups</code></footer>
+    </article>
+
+    <article class="ds-example-card" data-ds-subsection-content="components-drawers">
+      <header><span class="ds-status ds-status--approved">Approved structure</span><h3>Drawer composition</h3></header>
+      <p>Drawers use a header, scrollable body, and optional footer inside the shared workspace grid.</p>
+      <div class="ds-drawer-demo"><div class="ds-drawer-demo__header">Drawer header</div><div class="ds-drawer-demo__body">Scrollable drawer content</div><div class="ds-drawer-demo__footer">Optional footer</div></div>
+      <footer><code>data-drawer="left|right"</code><br><code>Assets/SASS/workspaces/_base.sass</code></footer>
+    </article>
+  </div>
+</section>
+
+<section class="ds-catalog-panel" data-ds-panel="patterns" aria-labelledby="ds-patterns-title" hidden>
+  <div class="ds-catalog-panel__header"><p class="ds-eyebrow">Patterns</p><h2 id="ds-patterns-title">Composition patterns</h2><p>Patterns describe how approved primitives and components work together in actual workspace contexts.</p></div>
+  <div class="ds-example-grid">
+    <article class="ds-example-card" data-ds-subsection-content="patterns-form-composition"><header><span class="ds-status ds-status--approved">Approved pattern</span><h3>Form composition</h3></header><label class="ds-native-control">Template<select><option>Control card</option><option>Conversation card</option></select></label><label class="ds-native-control">Description<input class="ds-demo-input" type="text" value="A documented form field"></label><button type="button" class="ds-demo-button ds-demo-button--primary">Apply</button><footer><code>native form controls + action</code></footer></article>
+    <article class="ds-example-card" data-ds-subsection-content="patterns-toolbar-composition"><header><span class="ds-status ds-status--approved">Approved pattern</span><h3>Toolbar with menu</h3></header><div class="ds-toolbar-demo"><div><span class="ds-demo-label">Workspace</span></div>{{ partial "components/popover_dropdown/popover_dropdown.html" (dict "config" hugo.Data.components.dropdowns.workspace_menu "id" "ds-pattern-workspace-menu") }}</div><footer><code>toolbar + Popover Dropdown menu</code></footer></article>
+  </div>
+</section>
+
+<section class="ds-catalog-panel" data-ds-panel="diagnostics" aria-labelledby="ds-diagnostics-title" hidden>
+  <div class="ds-catalog-panel__header"><p class="ds-eyebrow">Diagnostics</p><h2 id="ds-diagnostics-title">Behavior and implementation checks</h2><p>Use this area to verify interaction contracts before a pattern is approved or migrated.</p></div>
+  <div class="ds-example-grid">
+    {{ partial "ds/architecture.html" . }}
+    <article class="ds-example-card" data-ds-subsection-content="diagnostics-keyboard-behavior">
+      <header><span class="ds-status ds-status--approved">Verified contract</span><h3>Keyboard and drawer behavior</h3></header>
+      <ul class="ds-diagnostic-list">
+        <li><kbd>[</kbd> toggles the active workspace left drawer.</li>
+        <li><kbd>]</kbd> toggles the active workspace right drawer.</li>
+        <li>Drawer buttons expose <code>aria-expanded</code>.</li>
+        <li>Hidden drawers expose <code>aria-hidden="true"</code>.</li>
+        <li>Menu and listbox patterns must document Escape and arrow-key behavior.</li>
+      </ul>
+      <footer><code>KeybindingManager.js</code><br><code>DS.js: GetKeybindingContext / HandleCommand</code></footer>
+    </article>
+
+    <article class="ds-example-card" data-ds-subsection-content="diagnostics-focus-and-accessibility">
+      <header><span class="ds-status ds-status--experimental">Workbench</span><h3>Focus and accessibility</h3></header>
+      <div class="ds-focus-demo" tabindex="0">Focus this example to inspect the visible focus treatment.</div>
+      <ul class="ds-diagnostic-list">
+        <li>Every trigger has an accessible name.</li>
+        <li>Open state is communicated to assistive technology.</li>
+        <li>Selection state is separate from open state.</li>
+      </ul>
+      <footer><code>Focus-visible and ARIA review surface</code></footer>
+    </article>
+
+    <article class="ds-example-card" data-ds-subsection-content="diagnostics-responsive-behavior">
+      <header><span class="ds-status ds-status--experimental">Workbench</span><h3>Responsive behavior</h3></header>
+      <div class="ds-responsive-demo"><span>Panel</span><span>Canvas</span><span>Panel</span></div>
+      <p>Resize the application viewport and confirm that drawers collapse without clipping menus, forms, or popovers.</p>
+      <footer><code>workspace grid + drawer modifiers</code><br><code>Assets/SASS/workspaces/_base.sass</code></footer>
+    </article>
+
+    <article class="ds-example-card" data-ds-subsection-content="diagnostics-runtime-ui">
+      <header><span class="ds-status ds-status--approved">Implementation rule</span><h3>Runtime-generated UI</h3></header>
+      <p>Generated content should populate an approved host component rather than create a new interaction engine.</p>
+      <div class="ds-runtime-demo"><span data-ds-runtime-state="empty">Host ready for runtime content</span></div>
+      <ul class="ds-diagnostic-list"><li>Shell owns semantics and state hooks.</li><li>Renderer owns data and item creation.</li><li>Runtime content preserves the host keyboard model.</li></ul>
+      <footer><code>CollectionBrowser / PanelRenderer / PopoverDropdown</code></footer>
+    </article>
+
+    <article class="ds-example-card ds-example-card--wide" data-ds-subsection-content="diagnostics-legacy-comparisons">
+      <header><span class="ds-status ds-status--legacy">Legacy comparison</span><h3>Migration candidates</h3></header>
+      <div class="ds-legacy-table" role="table" aria-label="Legacy dropdown migration metadata">
+        <div class="ds-legacy-table__row ds-legacy-table__row--head" role="row"><span role="columnheader">Implementation</span><span role="columnheader">Owner/source</span><span role="columnheader">Replacement/status</span></div>
+        <div class="ds-legacy-table__row" role="row"><span role="rowheader">Bootstrap dropdown</span><span><code>Assets/JS/bootstrap.js</code></span><span>Popover menu · Usage audit</span></div>
+        <div class="ds-legacy-table__row" role="row"><span role="rowheader">Generic menu engine</span><span><code>Assets/JS/ui.js</code></span><span>Popover menu · Usage audit</span></div>
+        <div class="ds-legacy-table__row" role="row"><span role="rowheader">Account menu</span><span><code>userMenu.html</code></span><span>Popover menu · Adapter candidate</span></div>
+        <div class="ds-legacy-table__row" role="row"><span role="rowheader">Metadata popover</span><span><code>CardPopover.js</code></span><span>Informational popover · Compare behavior</span></div>
+      </div>
+      <p>Legacy does not mean remove immediately; trace active usage before consolidating.</p>
+      <footer><code>status: audit required</code></footer>
+    </article>
+  </div>
+</section>

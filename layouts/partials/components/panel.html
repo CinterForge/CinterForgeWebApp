@@ -1,0 +1,92 @@
+{{- /*
+Reusable panel section partial.
+
+Usage:
+  {{ partial "components/panel.html" (dict
+    "workspace" "cinter"
+    "component" "panel"
+    "instance" "recent"
+    "id" "cinter-panel-recent"
+    "name" "example_section"
+    "summary" "Section Title"
+    "summaryTitle" "Optional tooltip title"
+    "open" true
+    "detailsClass" "custom-details-class"
+    "summaryClass" "custom-summary-class"
+    "contentClass" "custom-content-class"
+    "contentMode" "controls"
+    "bodyHtml" "<p>Body content</p>"
+  ) }}
+
+Optional body/footer partial render:
+  "bodyPartial" "path/to/partial.html"
+  "bodyContext" .
+  "footerHtml" "<div>Footer</div>"
+  "footerPartial" "path/to/partial.html"
+  "footerContext" .
+
+Notes:
+  - Emits panel-first `data-panel*` hooks for current styling/behavior parity.
+  - contentMode:
+      "controls" -> data-panel-controls
+      "module"   -> data-panel-module
+*/ -}}
+
+{{- $ctx := . -}}
+{{- $root := $ctx -}}
+{{- with $ctx.config -}}
+  {{- $root = . -}}
+{{- end -}}
+
+{{- $summary := or $ctx.summary $root.summary "Section" -}}
+{{- $summaryTitle := or $ctx.summaryTitle $root.summaryTitle $summary -}}
+{{- $nameBase := urlize (or $ctx.name $root.name $summary "section") -}}
+{{- $workspace := urlize (or $ctx.workspace $root.workspace "global") -}}
+{{- $component := urlize (or $ctx.component $root.component "panel") -}}
+{{- $instance := urlize (or $ctx.instance $root.instance $nameBase) -}}
+{{- $id := or $ctx.id $root.id (printf "%s-%s-%s" $workspace $component $instance) -}}
+{{- $name := or $ctx.name $root.name $id -}}
+
+{{- $detailsClass := or $ctx.detailsClass $root.detailsClass "" -}}
+{{- $summaryClass := or $ctx.summaryClass $root.summaryClass "" -}}
+{{- $contentClass := or $ctx.contentClass $root.contentClass "" -}}
+{{- $footerClass := or $ctx.footerClass $root.footerClass "" -}}
+
+{{- $contentMode := or $ctx.contentMode $root.contentMode "controls" -}}
+{{- $bodyHtml := or $ctx.bodyHtml $root.bodyHtml "" -}}
+{{- $bodyPartial := or $ctx.bodyPartial $root.bodyPartial "" -}}
+{{- $bodyContext := or $ctx.bodyContext $root.bodyContext $ctx -}}
+
+{{- $footerHtml := or $ctx.footerHtml $root.footerHtml "" -}}
+{{- $footerPartial := or $ctx.footerPartial $root.footerPartial "" -}}
+{{- $footerContext := or $ctx.footerContext $root.footerContext $ctx -}}
+
+{{- $open := false -}}
+{{- if isset $root "open" -}}
+  {{- $open = $root.open -}}
+{{- end -}}
+{{- if isset $ctx "open" -}}
+  {{- $open = $ctx.open -}}
+{{- end -}}
+
+<details id="{{ $id }}" data-component="{{ $component }}" data-workspace="{{ $workspace }}" data-panel{{ if ne $component "panel" }} {{ printf "data-%s" $component | safeHTMLAttr }}{{ end }} name="{{ $name }}"{{ if $detailsClass }} class="{{ $detailsClass }}"{{ end }}{{ if $open }} open{{ end }}>
+  <summary data-panel-summary{{ if ne $component "panel" }} {{ printf "data-%s-summary" $component | safeHTMLAttr }}{{ end }} title="{{ $summaryTitle }}"{{ if $summaryClass }} class="{{ $summaryClass }}"{{ end }}>{{ $summary }}</summary>
+
+  <div data-panel-content{{ if ne $component "panel" }} {{ printf "data-%s-content" $component | safeHTMLAttr }}{{ end }}{{ if eq $contentMode "module" }} data-panel-module{{ if ne $component "panel" }} {{ printf "data-%s-module" $component | safeHTMLAttr }}{{ end }}{{ else }} data-panel-controls{{ if ne $component "panel" }} {{ printf "data-%s-controls" $component | safeHTMLAttr }}{{ end }}{{ end }}{{ if $contentClass }} class="{{ $contentClass }}"{{ end }}>
+    {{- if $bodyPartial -}}
+      {{- partial $bodyPartial $bodyContext -}}
+    {{- else -}}
+      {{- $bodyHtml | safeHTML -}}
+    {{- end -}}
+  </div>
+
+  {{- if or $footerHtml $footerPartial -}}
+    <div data-panel-footer{{ if ne $component "panel" }} {{ printf "data-%s-footer" $component | safeHTMLAttr }}{{ end }} data-panel-content{{ if ne $component "panel" }} {{ printf "data-%s-content" $component | safeHTMLAttr }}{{ end }} data-panel-controls{{ if ne $component "panel" }} {{ printf "data-%s-controls" $component | safeHTMLAttr }}{{ end }}{{ if $footerClass }} class="{{ $footerClass }}"{{ end }}>
+      {{- if $footerPartial -}}
+        {{- partial $footerPartial $footerContext -}}
+      {{- else -}}
+        {{- $footerHtml | safeHTML -}}
+      {{- end -}}
+    </div>
+  {{- end -}}
+</details>

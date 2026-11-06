@@ -1,0 +1,1432 @@
+@use 'sass:color'
+@use 'sass:list'
+// @use 'sass:map'
+@use 'sass:math'
+
+@use '../core/mixins'
+@use './tokens' as ws
+
+// ====================================================================
+// Workspace tokens (local aliases for shared design tokens)
+// ====================================================================
+$ws-viewar-panel-width: ws.$layout-panel-width
+$ws-viewar-left-w: $ws-viewar-panel-width // 280px
+$ws-viewar-right-w: $ws-viewar-panel-width
+$ws-viewar-bottom-h: ws.$layout-bottom-height
+$ws-viewar-sheet-h: clamp(220px, 38vh, 420px)
+$ws-viewar-gap: ws.$layout-gap
+$ws-viewar-tools-h: 64px // ws.$layout-toolbar-height
+$ws-viewar-prompt-h: 160px
+$ws-viewar-canvas-max-height: 700px
+$ws-viewar-output-max-height: 700px
+
+$ws-viewar-panel-radius: ws.$radius-lg
+$ws-viewar-panel-padding: calc($ws-viewar-gap * 2)
+$ws-viewar-panel-surface: hsla(220, 8%, 8%, 0.162)
+$ws-viewar-panel-glass-key: 'panel'
+$ws-viewar-panel-divider: 1px solid hsl(0 0% 100% / 0.08)
+$ws-viewar-bottom-glass-key: 'panel-strong'
+
+$ws-viewar-toolbar-bg: hsla(220, 10%, 12%, 0.162)
+$ws-viewar-toolbar-divider: 1px solid hsl(0 0% 100% / 0.08)
+
+$ws-viewar-prompt-surface: hsla(220, 6.1%, 33.93%, 0.8)
+$ws-viewar-prompt-border: 1px solid hsl(0 0% 62% / 0.62)
+$ws-viewar-highlight-color: rgba(204, 204, 204, 0.62)
+
+$ws-viewar-shell-bottom-offset: 32px
+
+// ====================================================================
+// Shared mixins
+// ====================================================================
+@mixin ws-viewar-panel($border: null, $padding: $ws-viewar-panel-padding, $overflow: auto, $glass: $ws-viewar-panel-glass-key, $surface: $ws-viewar-panel-surface)
+  @include mixins.glass($glass)
+  pointer-events: auto
+  background: $surface
+  border-radius: $ws-viewar-panel-radius
+  padding: $padding
+  min-width: 0
+  min-height: 0
+  overflow: $overflow
+
+  @if $border == left
+    border-left: $ws-viewar-panel-divider
+  @else if $border == right
+    border-right: $ws-viewar-panel-divider
+  @else if $border == top
+    border-top: $ws-viewar-panel-divider
+
+@mixin ws-viewar-inline-button
+  @include mixins.control-reset
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  cursor: pointer
+
+@mixin ws-viewar-canvas-view
+  grid-area: canvas-view
+  height: min(100%, $ws-viewar-canvas-max-height)
+  max-height: $ws-viewar-canvas-max-height
+  width: 100%
+  display: flex
+  justify-content: center
+  align-items: center
+  gap: $ws-viewar-gap
+  overflow: visible // hidden
+  position: relative
+  z-index: 186
+
+  & [data-viewar-output-image],
+  & img[data-viewar-output-image]
+    display: block
+    width: auto // min(100%, 512px)
+    height: auto // min(100%, 700px) // auto
+    max-height: 700px
+    border-radius: ws.radius('lg')
+    background-color: rgba(33, 33, 33, 0.8)
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4)
+    object-fit: cover
+    object-position: center
+
+// Accent colors base (adapt for highlights, hovers, etc.)
+// #F26520 
+// #EF5927
+// #E16F37 // probably most accurate
+// ====================================================================
+// Workspace layout
+// ====================================================================
+
+// body#mainBody[data-workspace="ViewAR"]
+//   background: white
+//   overflow: clip
+
+
+
+#workspace.ViewAR .viewar-workspace,
+.viewar-workspace
+  height: 100%
+
+#mainBody[data-workspace="ViewAR"] [data-workspace-switcher]
+  display: none !important
+
+#mainBody[data-workspace="ViewAR"] #ProfileButton,
+#mainBody[data-workspace="ViewAR"] #ProfileIdentity,
+#mainBody[data-workspace="ViewAR"] #CinterButton,
+#mainBody[data-workspace="ViewAR"] #HelpButton,
+#mainBody[data-workspace="ViewAR"] #status
+  display: none !important
+
+#workspace.ViewAR .app-shell-mobile
+  height: calc(100% - $ws-viewar-shell-bottom-offset)
+  padding: 0
+  margin: 0
+  @include mixins.background-stack('forge-ribbon')
+
+// Fix: display: absolute → position: absolute
+.viewar-workspace #viewar-panel-1,
+.viewar-workspace #viewar-wrapper
+  height: 100%
+  padding: 0
+  margin: 0
+  min-height: 762px
+
+  // Note: From Splash overlay
+  // background-color: rgba(0, 0, 0, 1)
+  // background-image: url("../Assets/Images/StartupSplash.png")
+  background-repeat: no-repeat
+  background-position: center center
+  background-attachment: fixed
+  background-size: cover
+  @include mixins.background-stack('forge-core')
+
+.ws-viewar
+  display: block
+  position: relative
+  height: 100%
+  width: 100%
+  overflow: clip
+
+  // ----- Left Panel ------------------------------------------------
+  &__left
+    @include ws-viewar-panel($border: right, $padding: 0, $overflow: clip)
+    position: absolute
+    top: 0
+    left: 0
+    bottom: 0
+    width: min(100vw, 420px) // min(92vw, $ws-viewar-left-w)
+    transform: translateX(0)
+    transition: transform 220ms ease
+    display: flex
+    flex-direction: column
+    z-index: 220
+
+    .drawer-left__top
+      flex: 0 0 auto
+      padding: ws.$space-sm ws.$space-sm 0 ws.$space-sm
+      display: flex
+      align-items: center
+      justify-content: space-between
+      gap: ws.$space-sm
+
+      .drawer-left__close
+        @include ws-viewar-inline-button
+        color: #999
+      .panel-label
+        margin-bottom: 0
+
+    .drawer-left__bottom
+      flex: 1 1 auto
+      padding: 0 ws.$space-sm ws.$space-sm ws.$space-sm
+      min-height: 0
+      overflow: visible
+      display: flex
+      flex-direction: column
+      gap: ws.$space-sm
+
+      > details[data-panel]
+        display: block
+        min-height: 0
+        overflow: visible
+
+        > summary[data-panel-summary]
+          flex: 0 0 auto
+
+      // Keep folders natural-sized and avoid clipping the dropdown panel.
+      > details[name="viewar-folders"]
+        flex: 0 0 auto
+        overflow: visible
+        position: relative
+        z-index: 6
+
+        > [data-panel-content]
+          overflow: visible
+
+      // Cards section owns the remaining height and provides the main scroll area.
+      > details[name="cardfile"]
+        flex: 1 1 auto
+        min-height: 0
+        position: relative
+        z-index: 1
+
+        // Scroll contract (ViewAR card catalog):
+        // - [data-panel-content][data-panel-module] must be constrained to panel height and clip overflow.
+        // - .promptcard-gallery__grid is the single vertical scroll owner for cards.
+        // - Keep intermediate wrappers as overflow:hidden + min-height:0 so the visible window clips correctly.
+        &[open]
+          display: flex
+          flex-direction: column
+          min-height: 0
+          overflow: clip
+
+          > [data-panel-content]
+            display: flex
+            flex-direction: column
+            flex: 1 1 0%
+            min-height: 0
+            overflow: clip
+
+            &[data-panel-module]
+              height: 100%
+              max-height: 100%
+              min-height: 0
+              overflow: clip
+
+            > .promptcard-panel__body
+              display: flex
+              flex-direction: column
+              flex: 1 1 0%
+              height: 100%
+              min-height: 0
+              overflow: clip
+
+              .promptcard-view--browser
+                display: flex
+                flex-direction: column
+                flex: 1 1 0%
+                height: 100%
+                min-height: 0
+                overflow: clip
+                padding-bottom: 0
+
+                .promptcard-gallery
+                  display: grid
+                  grid-template-rows: auto minmax(0, 1fr)
+                  height: 100%
+                  min-height: 0
+                  flex: 1 1 auto
+
+                .promptcard-gallery__grid
+                  height: 100%
+                  min-height: 0
+                  overflow-y: auto
+                  overflow-x: hidden
+                  overscroll-behavior: contain
+                  -webkit-overflow-scrolling: touch
+
+  // ----- Right Panel -----------------------------------------------
+  &__right
+    @include ws-viewar-panel($border: left, $padding: 0, $overflow: clip)
+    position: absolute
+    top: 0
+    right: 0
+    bottom: 0
+    width: min(100vw, 420px)
+    transform: translateX(0)
+    transition: transform 220ms ease
+    display: flex
+    flex-direction: column
+    z-index: 210
+
+    .drawer-right__top
+      flex: 0 0 auto
+      padding: ws.$space-sm ws.$space-sm 0 ws.$space-sm
+      display: flex
+      align-items: center
+      justify-content: space-between
+      gap: ws.$space-sm
+
+      .drawer-right__close
+        @include ws-viewar-inline-button
+        color: #999
+      .panel-label
+        margin-bottom: 0
+
+    .drawer-right__bottom
+      flex: 1 1 auto
+      padding: 0 ws.$space-sm ws.$space-sm ws.$space-sm
+      min-height: 0
+      overflow-y: auto
+      overscroll-behavior: contain
+      display: flex
+      flex-direction: column
+      gap: ws.$space-sm
+
+      > details[data-panel]
+        display: block
+        min-height: 0
+
+  // ----- Bottom Sheet -----------------------------------------------
+  &__sheet
+    @include ws-viewar-panel($border: top, $padding: 0, $overflow: clip)
+    position: absolute
+    left: 0
+    right: 0
+    top: $ws-viewar-tools-h
+    bottom: 0
+    transform: translateY(0)
+    transition: none
+    display: flex
+    flex-direction: column
+    // z-index: 230
+
+    .drawer-sheet__grab
+      width: 56px
+      height: 5px
+      margin: ws.$space-sm auto ws.$space-xs
+      border-radius: 9999px
+      background: hsla(0, 0%, 100%, .24)
+
+    .drawer-sheet__top
+      flex: 0 0 auto
+      padding: 0 ws.$space-sm ws.$space-xs ws.$space-sm
+      display: flex
+      align-items: center
+      justify-content: space-between
+      gap: ws.$space-sm
+
+      .drawer-sheet__close
+        @include ws-viewar-inline-button
+        color: #999
+
+      .panel-label
+        margin-bottom: 0
+
+    .drawer-sheet__body
+      flex: 1 1 0%
+      min-height: 0
+      // Keep sheet body fixed; card browser owns vertical scrolling.
+      overflow: clip
+      padding: 0 ws.$space-sm 0
+      display: grid
+      grid-template-rows: auto auto minmax(0, 1fr)
+      gap: ws.$space-sm
+
+      > details[data-panel]
+        display: block
+        min-height: 0
+
+      > details[name="viewar-library"],
+      > details[name="viewar-folders"]
+        min-height: 0
+        max-height: max-content
+        overflow: visible
+        position: relative
+        z-index: 6
+
+        > [data-panel-content]
+          overflow: visible
+
+      > details[name="cardfile"]
+        min-height: 0
+        position: relative
+        z-index: 1
+        pointer-events: auto
+
+        &[open]
+          display: grid
+          grid-template-rows: auto minmax(0, 1fr)
+          min-height: 0
+          overflow: clip
+          pointer-events: auto
+
+          > [data-panel-content]
+            display: flex
+            flex-direction: column
+            flex: 1 1 auto
+            min-height: 0
+            overflow: clip
+            margin: 0 !important
+            padding: 0 !important
+            animation: none !important
+            transform: none !important
+            pointer-events: auto
+
+            &[data-panel-module]
+              min-height: 0
+              // Debug path: move scroll ownership up one level from gallery grid.
+              overflow-y: auto !important
+              overflow-x: hidden
+              overscroll-behavior: contain
+              -webkit-overflow-scrolling: touch
+              pointer-events: auto
+
+            > .promptcard-panel__body
+              display: flex
+              flex-direction: column
+              flex: 1 1 auto
+              min-height: 0
+              overflow: visible
+              gap: 0
+              pointer-events: auto
+
+              .promptcard-view
+                flex: 1 1 auto
+                min-height: 0
+                overflow: visible
+
+              .promptcard-view--browser
+                display: flex
+                flex-direction: column
+                flex: 1 1 auto
+                min-height: 0
+                overflow: visible !important
+                padding-bottom: 0
+                pointer-events: auto
+
+                .promptcard-gallery
+                  display: flex
+                  flex-direction: column
+                  min-height: 0
+                  flex: 1 1 auto
+                  overflow: visible
+
+                .promptcard-gallery__header
+                  flex: 0 0 auto
+
+                .promptcard-gallery__grid
+                  flex: 0 0 auto
+                  min-height: auto
+                  max-height: none
+                  height: auto
+                  align-items: start
+                  align-content: start
+                  grid-auto-rows: max-content
+                  overflow: visible !important
+                  padding-bottom: ws.$space-sm
+                  pointer-events: auto
+
+                  .promptcard-card
+                    height: auto !important
+                    min-height: 0
+                    align-self: start
+
+      // ViewAR sheet cardfile: neutralize global panel content sizing/animation
+      // so the card grid viewport matches its visible bounds.
+      > details[name="cardfile"] > [data-panel-content]
+        margin: 0 !important
+        padding: 0 !important
+        animation: none !important
+        transform: none !important
+
+      .sheet-table
+        display: grid
+        gap: ws.$space-xs
+
+      .sheet-row
+        @include ws-viewar-inline-button
+        width: 100%
+        justify-content: space-between
+        border: 1px solid hsl(0 0% 100% / .08)
+        background: hsla(220, 8%, 16%, 0.22)
+        border-radius: ws.$radius-md
+        padding: .66rem .75rem
+        color: rgba(255,255,255,.86)
+        text-align: left
+        font-size: .84rem
+
+        .sheet-row__meta
+          color: rgba(255,255,255,.62)
+          font-size: .76rem
+
+        &:hover
+          background: hsla(220, 8%, 16%, 0.32)
+          border-color: hsl(0 0% 100% / .14)
+
+  .panel-list
+    margin: 0
+    padding: 0
+    list-style: none
+    display: grid
+    gap: ws.$space-xs
+
+    li
+      padding: ws.$space-xs ws.$space-sm
+      border-radius: ws.$radius-md
+      border: 1px solid hsl(0 0% 100% / .08)
+      background: hsla(220, 8%, 16%, 0.18)
+      color: rgba(255,255,255,.82)
+      font-size: .8rem
+
+  // ----- Canvas ----------------------------------------------------
+  &__canvas
+    @include ws-viewar-panel($padding: $ws-viewar-gap, $overflow: visible)
+    min-width: 0
+    min-height: 0
+    outline: 1px solid hsl(0 0% 100% / 0.06)
+
+    display: grid
+    height: 100%
+    width: 100%
+    gap: $ws-viewar-gap
+    grid-template-columns: 1fr
+    grid-template-rows: $ws-viewar-tools-h 1fr $ws-viewar-prompt-h
+    grid-template-areas: "canvas-toolbar" "canvas-view" "canvas-prompt"
+    z-index: 140
+
+    &--no-prompt
+      grid-template-rows: $ws-viewar-tools-h 1fr 0
+      grid-template-areas: "canvas-toolbar" "canvas-view" "."
+
+      .canvas-prompt, [data-viewar-prompt]
+        display: none
+
+  // optional: card sizing (skip if you already set .card-view sizes above) Note: Move to variables
+  $output-height: 440px
+  $output-width: 316px
+  $output-aspect: math.div(63, 88)
+
+  .canvas-toolbar, [data-viewar-toolbar]
+    grid-area: canvas-toolbar
+    // min-height: 56px
+    background: linear-gradient(90deg, transparent 0%, hsla(220, 8%, 16%, 0.18) 50%, transparent 100%)
+    width: 100%
+    display: grid
+    grid-template-columns: 1fr auto 1fr
+    align-items: center
+    gap: $ws-viewar-gap
+    padding: 0 $ws-viewar-gap
+
+    z-index: 190
+
+    .toolbar-left
+      justify-self: start
+      display: inline-flex
+      align-items: center
+      gap: $ws-viewar-gap
+
+    .toolbar-center
+      justify-self: center
+      display: inline-flex
+      align-items: center
+      gap: $ws-viewar-gap
+
+      .icon-button-group
+        display: inline-flex
+        align-items: center
+        gap: ws.$space-xs
+        height: 40px
+        padding: ws.$space-xs
+        border-radius: 9999px
+        background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.02))
+        border: 1px solid hsla(0,0%,100%,.06)
+        box-shadow: inset 0 1px 0 hsla(0,0%,100%,.02)
+        /* no hover visual change for the group itself */
+        &:hover
+          content: ""
+          /* intentionally empty to avoid hover effect */
+
+        button.icon-btn
+          @include ws-viewar-inline-button
+          border: none
+          background: transparent
+          width: 32px
+          height: 32px
+          padding: .02rem
+          display: inline-grid
+          place-items: center
+          border-radius: 9999px
+          color: #ddd
+          cursor: pointer
+          transition: none /* no hover animation for group items by request */
+
+          &:hover
+            background: hsla(220, 8%, 16%, 0.32)
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.672), 0 4px 12px rgba(0, 0, 0, .32)
+            color: #fff
+            & svg
+              transform: scale(1.1)
+
+    .toolbar-right
+      justify-self: end
+      display: inline-flex
+      align-items: center
+      gap: $ws-viewar-gap
+
+    // Match Forge/Cinter/Lobby panel-toggle button look.
+    [data-toolbar-button].sprite-button
+      background: transparent
+      border: 1px solid hsl(0 0% 100% / .16)
+      border-radius: 9999px
+      display: inline-flex
+      align-items: center
+      justify-content: center
+      width: 32px
+      height: 32px
+      padding: 0
+      line-height: 1
+      color: #ddd
+      box-shadow: inset 0 1px 0 hsl(0 0% 100% / .02)
+      transition: background-color 162ms ease-in-out, transform 162ms ease-in-out, box-shadow 162ms ease-in-out, color 162ms ease-in-out
+
+      .icon
+        width: 1.1rem
+        height: 1.1rem
+        fill: currentColor
+        transition: transform 162ms ease-in-out
+
+      &:hover,
+      &:focus-visible
+        background: hsla(220, 8%, 16%, 0.32)
+        color: #fff
+        outline: none
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.672), 0 4px 12px rgba(0, 0, 0, .32)
+
+        .icon
+          transform: scale(1.08)
+
+    // visual toggle feedback for panel handles
+    button[aria-expanded]
+      transition: opacity 160ms ease, filter 160ms ease
+    button[aria-expanded="false"]
+      opacity: .65
+      filter: saturate(.7)
+
+  .canvas-view
+    @include ws-viewar-canvas-view
+
+  [data-viewar-view]
+    @include ws-viewar-canvas-view
+
+  #ViewARCanvasViewer
+    width: min(100%, 720px)
+    max-height: 100%
+    aspect-ratio: 9 / 16
+    border-radius: ws.$radius-lg
+    background: transparent
+    border: 1px solid hsl(0 0% 100% / 0.08)
+    position: relative
+    overflow: clip
+    display: grid
+    place-items: center
+
+    #renderCanvasViewAR
+      width: 100%
+      height: 100%
+      display: block
+      background: transparent
+
+    [data-viewar-output-image]
+      position: absolute
+      inset: 0
+      width: 100%
+      height: 100%
+      object-fit: contain
+      background: transparent
+
+  .canvas-prompt, [data-viewar-prompt]
+    grid-area: canvas-prompt
+    width: 100%
+    // min-height: 88px
+    padding: 0 $ws-viewar-gap
+
+    display: flex
+    align-items: center
+    justify-content: center
+    gap: $ws-viewar-gap
+
+    z-index: 188
+
+    .prompt-panel
+      border-radius: ws.$radius-md
+      display: flex
+      flex-direction: column
+      flex-wrap: nowrap
+      align-items: center
+      justify-content: center
+      gap: $ws-viewar-gap
+      width: 100%
+      max-width: 800px
+      padding: $ws-viewar-gap
+      // background-color: hsla(220, 8%, 16%, 0.18)
+      background: $ws-viewar-prompt-surface
+      box-shadow: 0 4px 16px rgba(0, 0, 0, .32)
+      border: $ws-viewar-prompt-border
+      border-radius: calc($ws-viewar-gap * 2)
+
+      &__top
+        height: ws.$space-2xl
+        border-top-left-radius: ws.$radius-md
+        border-top-right-radius: ws.$radius-md
+        // background: hsla(220, 8%, 16%, 0.18)
+        width: 100%
+        padding: 0 ws.$space-sm
+        display: flex
+        align-items: center
+        justify-content: space-between
+
+        .prompt-top__left
+          display: inline-flex
+          align-items: center
+          gap: ws.$space-sm
+
+          label
+            font-weight: 600
+
+        .prompt-top__center
+          flex: 1
+          display: flex
+          justify-content: center
+          align-items: center
+
+          .prompt-stats
+            display: inline-flex
+            align-items: center
+            gap: ws.$space-sm
+            color: $ws-viewar-highlight-color
+            font-size: 0.75rem
+
+            &__sep
+              opacity: 0.6
+
+        .prompt-top__right
+          display: inline-flex
+          align-items: center
+          gap: 1rem
+
+          .prompt-action
+            @include ws-viewar-inline-button
+            display: inline-grid
+            place-items: center
+            padding: 0.125rem
+            border-radius: 9999px
+            background: transparent
+            border: 1px solid hsla(0,0%,100%,0.06)
+            box-shadow: inset 0 1px 0 hsla(0,0%,100%,0.02)
+            color: $ws-viewar-highlight-color
+            transition: none // no hover effect for now
+
+            svg.icon,
+            svg.icon use
+              width: 16px !important
+              height: 16px !important
+              display: block
+              overflow: visible
+              vector-effect: non-scaling-stroke
+              // fallback shadow in case sprite filters don't apply
+              // filter: drop-shadow(0 1px 2px rgba(0,0,0,0.55))
+              transition: transform 180ms ease
+
+            // // ensure the <use> element doesn't block sizing
+            // svg.icon use
+            //   display: block
+            //   overflow: visible
+            //   transition: transform 180ms ease
+
+            &:hover
+              background: hsla(220, 8%, 16%, 0.32)
+              box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.672), 0 4px 12px rgba(0, 0, 0, .32)
+              color: #fff
+              & svg
+                transform: scale(1.1)
+
+      &__bottom
+        height: 2.5rem
+        border-bottom-left-radius: ws.$radius-md
+        border-bottom-right-radius: ws.$radius-md
+        // background: hsla(220, 8%, 16%, 0.18)
+        width: 100%
+        padding: 0 ws.$space-sm
+        display: flex
+        align-items: center
+        justify-content: flex-end
+
+    form
+      display: flex
+      align-items: center
+      justify-content: center
+      gap: $ws-viewar-gap
+      width: 100%
+      height: 136px
+      flex-flow: column nowrap
+
+      // fixed label on the left
+      > label
+        flex: 0 0 auto
+        white-space: nowrap
+
+      [for="prompt-textarea-input"]
+        font-weight: 600
+        font-size: .75rem
+        color: $ws-viewar-highlight-color
+        // text-align: left
+
+      // flexible prompt area in the middle
+      > .prompt-input
+        flex: 1 1 auto
+        min-width: 0
+        width: 100%
+
+        textarea
+          display: block
+          width: 100%
+          max-width: 100%
+          height: 100%
+          min-width: 0
+          min-height: 0
+          font-size: 1rem
+          text-align: left
+          box-sizing: border-box
+          field-sizing: content
+          background: transparent
+          border: none
+          box-shadow: none
+          color: rgba(255, 255, 255, 0.62)
+          resize: none
+          padding-top: 0
+          padding-right: 1rem
+          text-wrap: auto
+
+      // submit on the far right
+      > button
+        flex: 0 0 auto
+        margin-left: auto
+
+  > .prompt-submit
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    gap: ws.$space-xs
+    position: relative
+    min-width: 110px
+    font-weight: 600
+    padding: 0 ws.$space-sm
+    line-height: 1.2
+    background-image: linear-gradient(120deg, rgba(78, 115, 255, .35) 0%, rgba(124, 178, 255, .35) 50%, rgba(78, 115, 255, .35) 100%)
+    background-size: 220% 100%
+    background-position: 0% 50%
+    color: #fff
+    transition: background-position 180ms ease, box-shadow 180ms ease, color 120ms ease, filter 120ms ease
+
+    &:hover:not(.is-busy)
+      background-position: 100% 50%
+      box-shadow: 0 0 0 1px rgba(124, 178, 255, .25), 0 6px 16px rgba(0, 0, 0, .25)
+
+      &.is-busy
+        color: transparent
+        background-image: linear-gradient(120deg, rgba(78, 115, 255, .95) 0%, rgba(124, 178, 255, .95) 50%, rgba(78, 115, 255, .95) 100%)
+        background-size: 220% 100%
+        animation: viewar-progress 1.6s linear infinite
+        box-shadow: 0 0 0 1px rgba(124, 178, 255, .45), 0 6px 16px rgba(0, 0, 0, .35)
+        pointer-events: none
+
+        &::after
+          content: attr(data-label-busy)
+          position: absolute
+          inset: 0
+          display: grid
+          place-items: center
+          color: #fff
+          letter-spacing: .05em
+
+        &:hover::after
+          content: attr(data-label-hover)
+
+        &:hover
+          background-position: 100% 50%
+
+  .output-view
+    // border-radius: 1rem
+    // background-color: rgba(33, 33, 33, 1)
+    // box-shadow: 0 2px 4px rgba(0, 0, 0, 0.38), 0 2px 16px rgba(0, 0, 0, 0.38)
+
+    & [data-viewar-output-image]
+      display: block
+      width: 100% // min(100%, 512px)
+      max-width: 100%
+      max-height: $ws-viewar-output-max-height
+      // aspect-ratio: 1 / 1
+      height: auto
+      border-radius: ws.radius('lg')
+      background-color: rgba(33, 33, 33, .8)
+      box-shadow: 0 2px 6px rgba(0, 0, 0, .4)
+      object-fit: cover
+      // &:not([src]), &[src=""]
+      //   display: none
+
+// Export menu
+.export-menu
+  position: relative
+  display: inline-block
+
+  summary.icon-button
+    @include ws-viewar-inline-button
+    background: transparent
+    border-radius: .375rem
+    padding: .375rem
+    display: inline-grid
+    place-items: center
+
+  &__panel
+    // position: absolute
+    // right: 0
+    // top: 100%
+    // margin-top: .5rem
+    // min-width: 180px
+    // background: linear-gradient(180deg, rgba(0,0,0,0.68), rgba(0,0,0,0.60))
+    // border: 1px solid hsla(0,0%,100%,0.04)
+    // box-shadow: 0 8px 24px rgba(0,0,0,0.5)
+    // border-radius: .5rem
+    // padding: .25rem
+    // z-index: 9999
+    // display: flex
+    // flex-direction: column
+    // gap: .25rem
+    position: absolute
+    left: 50%
+    transform: translateX(-50%)
+    top: 100%
+    margin-top: ws.$space-sm
+    right: auto
+    min-width: 180px
+    background: linear-gradient(180deg, rgba(0,0,0,0.68), rgba(0,0,0,0.60))
+    border: 1px solid hsla(0,0%,100%,0.04)
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5)
+    border-radius: ws.$radius-md
+    padding: ws.$space-xs
+    z-index: 9999
+    display: flex
+    flex-direction: column
+    gap: ws.$space-xs
+    
+    &--above
+      top: auto
+      bottom: 100%
+      margin-bottom: ws.$space-sm
+      transform: translateX(-20%)
+
+  &__item
+    -webkit-appearance: none
+    appearance: none
+    background: transparent
+    border: none
+    color: inherit
+    text-align: left
+    padding: ws.$space-sm ws.$space-md
+    border-radius: .375rem
+    cursor: pointer
+    font-size: 0.95rem
+
+    &:hover, &:focus
+      background: rgba(255,255,255,0.03)
+      outline: none
+
+// keep closed/hidden when details not open
+.export-menu:not([open]) .export-menu__panel
+  display: none
+
+// Hidden panel states (apply when `.ws` has a modifier class)
+.ws-viewar.ws--no-left
+  .ws-viewar__left
+    transform: translateX(-100%) !important
+    pointer-events: none
+
+.ws-viewar.ws--no-right
+  .ws-viewar__right
+    transform: translateX(100%) !important
+    pointer-events: none
+
+.ws-viewar.ws--no-sheet
+  .ws-viewar__sheet
+    display: none !important
+    pointer-events: none
+
+// Debug mode behavior for ViewAR sheet:
+// Disable transitions/animations so "+" is a strict show/hide toggle.
+.ws-viewar__sheet,
+.ws-viewar__sheet *,
+.ws-viewar__sheet *::before,
+.ws-viewar__sheet *::after
+  animation: none !important
+  transition: none !important
+
+// Avoid overflow-visible warnings and stray paint outside bounds on media.
+#ViewARCanvasViewer img,
+#ViewARCanvasViewer video,
+#ViewARCanvasViewer canvas,
+.ws-viewar__sheet img,
+.ws-viewar__sheet video,
+.ws-viewar__sheet canvas
+  overflow: clip !important
+
+  // @supports (overflow: clip)
+  //   overflow: clip !important
+
+.ws-viewar[data-ui="iphone"]
+  .ws-viewar__sheet
+    background: linear-gradient(180deg, hsla(220, 18%, 18%, 0.92) 0%, hsla(220, 20%, 10%, 0.95) 100%)
+    border-top-left-radius: 16px
+    border-top-right-radius: 16px
+    border-top: 1px solid hsl(0 0% 100% / .18)
+    box-shadow: 0 -14px 34px rgba(0, 0, 0, .35)
+    backdrop-filter: blur(20px) saturate(120%)
+    padding-bottom: max(env(safe-area-inset-bottom), 8px)
+
+    .drawer-sheet__body[data-sheet-style="apple"]
+      .sheet-table
+        gap: 0
+        border-radius: 14px
+        overflow: clip
+        border: 1px solid hsl(0 0% 100% / .12)
+
+      .sheet-row
+        border: 0
+        border-radius: 0
+        background: hsla(220, 12%, 24%, 0.48)
+        border-bottom: 1px solid hsl(0 0% 100% / .08)
+
+        &:last-child
+          border-bottom: 0
+
+      .sheet-row__title
+        font-weight: 600
+        color: rgba(255,255,255,.94)
+
+      .sheet-row__meta
+        font-weight: 500
+        color: rgba(255,255,255,.68)
+
+[data-viewar-folder-picker]
+  width: 100%
+  position: relative
+  z-index: 7
+
+  [data-popover="dropdown"]
+    display: block
+    width: 100%
+    position: relative
+    z-index: 8
+    --panel-min-inline-size: 10rem
+    --panel-max-inline-size: 12rem
+
+  [data-role="trigger"]
+    width: 100%
+
+  [data-role="panel"],
+  [data-role="surface"],
+  [data-role="list"],
+  [data-role="group-list"],
+  [data-role="item"]
+    width: 100%
+
+  [data-role="panel"]
+    z-index: 3000
+
+  [data-role="option"]
+    width: 100%
+    min-width: 0
+
+  [data-role="option"] .viewar-folder-count-badge
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    min-width: 1.5rem
+    height: 1.25rem
+    padding: 0 .45rem
+    border-radius: 9999px
+    background: hsla(215, 38%, 56%, 0.26)
+    border: 1px solid hsla(215, 52%, 72%, 0.44)
+    color: hsl(0 0% 96%)
+    font-size: .72rem
+    line-height: 1
+    font-weight: 600
+
+.viewar-source-toggle
+  display: grid
+  grid-template-columns: 1fr 1fr
+  gap: ws.$space-xs
+  width: 100%
+
+.viewar-source-toggle__button
+  @include ws-viewar-inline-button
+  min-height: 34px
+  border-radius: 9999px
+  border: 1px solid hsl(0 0% 100% / .16)
+  background: hsla(220, 8%, 16%, 0.18)
+  color: rgba(255,255,255,.82)
+  font-size: .74rem
+  font-weight: 600
+  letter-spacing: .01em
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease
+
+  &:hover
+    background: hsla(220, 8%, 16%, 0.3)
+
+  &.is-active
+    background: hsla(215, 42%, 48%, 0.32)
+    border-color: hsla(215, 56%, 72%, 0.52)
+    color: rgba(255,255,255,.96)
+
+[data-cardfile-enable-assets="true"]
+  .promptcard-card__asset-picker
+    display: block
+    position: absolute
+    right: -4px
+    bottom: -4px
+    z-index: 24
+
+  .promptcard-card__asset-trigger[data-role="trigger"][data-trigger="icon"]
+    display: grid
+    place-items: center
+    inline-size: 44px
+    block-size: 44px
+    min-height: 44px
+    width: 44px
+    height: 44px
+    padding: 0
+    border-radius: 9999px
+    border: 0
+    background: transparent
+    box-shadow: none
+
+  .promptcard-card__asset-trigger[data-role="trigger"][data-trigger="icon"] [data-slot="leading"]
+    display: grid
+    place-items: center
+    inline-size: 100%
+    block-size: 100%
+    width: 100%
+    height: 100%
+
+  .promptcard-card__asset-count
+    display: inline-flex
+
+  .promptcard-card__asset-picker [data-role="panel"]
+    min-inline-size: 10rem
+    max-inline-size: 12rem
+
+// ViewAR: keep hover visuals stable so trackpad scrolling feels natural.
+#viewar-cardfile
+  .promptcard-card
+    transition: box-shadow .12s ease, border-color .12s ease
+
+    &:hover,
+    &:focus
+      transform: none
+
+  .promptcard-card__image
+    transition: none
+
+  .promptcard-card:hover .promptcard-card__image
+    transform: none
+
+.promptcard-prompt__preview
+  width: calc(100% - 8px)
+  aspect-ratio: 5 / 7
+  border-radius: 16px
+  background: linear-gradient(180deg, #61656a 0%, #2d2f34 100%)
+  box-shadow: inset 0 18px 32px rgba(0, 0, 0, .45), inset 0 -12px 28px rgba(0, 0, 0, .32), 0 1px 0 rgba(255, 255, 255, .08), 0 0 0 1px rgba(0, 0, 0, .9)
+  border: 0
+  margin: 0 4px 4px 4px
+  position: relative
+  
+
+// REFACTER
+.panel-label
+  display: block
+  font-size: 1.125rem
+  font-weight: 600
+  text-transform: uppercase
+  margin-bottom: ws.$space-sm
+  color: rgba(255, 255, 255, .62)
+  user-select: none
+
+
+
+.promptcard-prompt__preview
+  width: calc(100% - 8px)
+  aspect-ratio: 5 / 7
+  border-radius: 16px
+  background: linear-gradient(180deg, #61656a 0%, #2d2f34 100%)
+  box-shadow: inset 0 18px 32px rgba(0, 0, 0, .45), inset 0 -12px 28px rgba(0, 0, 0, .32), 0 1px 0 rgba(255, 255, 255, .08), 0 0 0 1px rgba(0, 0, 0, .9)
+  border: 0
+  margin: 0 4px 4px 4px
+  position: relative
+  // margin-bottom: 4px
+
+  // &::after
+  //   content: ''
+  //   position: absolute
+  //   inset: 12px
+  //   border-radius: ws.radius('md')
+  //   border: 1px solid rgba(255, 255, 255, .06)
+
+// ===== minimal list item cosmetics (optional; remove if you already style panel-item) =====
+.panel-group .panel-item[data-key]
+  border-radius: 6px
+  padding: .35rem $ws-viewar-gap
+  transition: background-color 140ms ease
+
+  border-bottom: thin solid rgba(255, 233, 36, 0.38)
+  &:hover
+    background: rgba(255,255,255,.06)
+    border-bottom: thin solid rgb(255, 233, 36)
+    box-shadow: 0 -1px 3px rgba(255, 233, 36, 0.604)
+
+// reduced motion
+@media (prefers-reduced-motion: reduce)
+  .rec-area,
+  .panel-group .panel-item[data-key]
+    transition: none
+
+// ---- panel item form rows
+.panel-group
+  .panel-item
+    // make each row a full-width clickable block (if needed)
+    margin: $ws-viewar-gap 0 0
+    display: flex
+    flex-flow: row wrap
+
+    &:hover
+      .pi-field__label
+        color: orange
+      .pi-field__input--value
+        color: white
+
+    // the label wraps label+input; use flex to align left & fill right
+    .pi-field
+      display: flex
+      align-items: center
+      gap: ws.$space-xs
+      width: 100%
+      flex-flow: row wrap
+
+      &__label
+        flex: 0 0 8rem     // fixed label column; tweak width to taste
+        max-width: 40%
+        text-align: left
+        font-size: 0.75rem
+        font-weight: 600
+        line-height: 1.2
+        white-space: nowrap
+        user-select: none
+
+      &__input
+        flex: 1 1 auto     // grow to fill remaining space
+        min-width: 0       // allow shrinking without overflow
+        // basic input cosmetics (adapt to your tokens)
+        padding: .38rem .62rem
+        border-radius: ws.$radius-md
+        border: 1px solid hsl(0 0% 100% / .12)
+        background: hsla(220, 8%, 16%, .18)
+        color: #eee
+        outline: none
+        font-size: 0.75rem
+
+        &:focus
+          background-color: #000
+          border-color: hsl(210 90% 60% / .8)
+          box-shadow: 0 0 0 3px hsl(210 90% 60% / .2)
+
+        &--value
+          margin-top: ws.$space-xs
+          font-size: 0.75rem
+          width: auto
+
+  // ---- presets row (select + kebab)
+  .panel-item-select
+    display: block
+    .pi-label
+      display: block
+      margin-bottom: .35rem
+      font-weight: 600
+
+    .pi-select-row
+      display: flex
+      align-items: center
+      gap: ws.$space-sm
+
+      .pi-select
+        flex: 1 1 auto     // select grows to fill
+        min-width: 0
+        padding: .45rem .6rem
+        border-radius: ws.$radius-md
+        border: 1px solid hsl(0 0% 100% / .12)
+        background: hsla(220, 8%, 16%, .18)
+        color: #eee
+
+      // kebab <details> keeps intrinsic size on the right
+      .pi-actions
+        flex: 0 0 auto
+        position: relative
+
+        summary
+          list-style: none
+          cursor: pointer
+          width: 2rem
+          height: 2rem
+          display: grid
+          place-items: center
+          border-radius: ws.$radius-md
+          border: 1px solid hsl(0 0% 100% / .12)
+          background: hsla(220, 8%, 16%, .18)
+          color: #eee
+          &::-webkit-details-marker
+            display: none
+
+        // simple pop menu (position as you like)
+        &[open] .pi-menu
+          display: block
+
+        .pi-menu
+          display: none
+          position: absolute
+          right: 0
+          top: calc(100% + 6px)
+          min-width: 12rem
+          padding: .35rem
+          border-radius: ws.$radius-md
+          border: 1px solid hsl(0 0% 100% / .12)
+          background: hsla(220, 8%, 10%, .96)
+          box-shadow: 0 6px 18px hsl(0 0% 0% / .4)
+          z-index: 10
+
+          .pi-menu__item
+            display: block
+            width: 100%
+            text-align: left
+            padding: .45rem $ws-viewar-gap
+            border: none
+            background: transparent
+            color: #eee
+            border-radius: .35rem
+            cursor: pointer
+            &:hover
+              background: hsla(220, 8%, 20%, .35)
+
+#avoid-text-input
+  height: auto
+  resize: none
+  field-sizing: auto
+
+.viewar-checkbox
+  display: inline-flex
+  align-items: center
+  gap: ws.$space-sm
+  cursor: pointer
+  font-size: .72rem
+  font-weight: 500
+  color: rgba(255, 255, 255, .38)
+  user-select: none
+
+  &:hover .viewar-checkbox__label
+    color: rgba(255, 255, 255, .92)
+
+.viewar-checkbox__input
+  appearance: none
+  width: 20px
+  height: 20px
+  margin: 0
+  display: inline-grid
+  place-content: center
+  border-radius: 4px
+  border: 1px solid hsl(0 0% 100% / .16)
+  background: linear-gradient(180deg, hsla(220, 8%, 20%, .85) 0%, hsla(220, 8%, 12%, .85) 100%)
+  box-shadow: inset 0 1px 0 hsla(0, 0%, 100%, .08)
+  cursor: pointer
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease
+
+  &:hover
+    background: linear-gradient(180deg, hsla(220, 8%, 24%, .9) 0%, hsla(220, 8%, 14%, .9) 100%)
+    border-color: hsl(210 90% 65% / .75)
+    box-shadow: inset 0 1px 0 hsla(0, 0%, 100%, .1)
+
+  &:focus-visible
+    outline: 2px solid hsl(210 90% 60% / .45)
+    outline-offset: 2px
+    box-shadow: inset 0 1px 0 hsla(0, 0%, 100%, .1), 0 0 0 3px hsl(210 90% 60% / .18)
+
+  &::after
+    content: ''
+    width: 4px
+    height: 8px
+    border: 2px solid transparent
+    border-right-color: hsl(210 90% 90%)
+    border-bottom-color: hsl(210 90% 90%)
+    transform: rotate(45deg) scale(0)
+    transform-origin: center
+    transition: transform 140ms ease
+
+  &:checked
+    background: linear-gradient(180deg, hsl(210 86% 52% / .9) 0%, hsl(210 80% 40% / .9) 100%)
+    border-color: hsl(210 86% 70% / .9)
+    box-shadow: inset 0 1px 0 hsla(0, 0%, 100%, .18)
+
+  &:checked::after
+    transform: rotate(45deg) scale(1)
+
+.viewar-checkbox__input:focus-visible + .viewar-checkbox__label
+  color: rgba(255, 255, 255, .97)
+
+.viewar-checkbox__label
+  line-height: 1
+  color: rgb(127, 133, 142)
+
+// compact variant (optional)
+.panel-group.compact
+  .panel-item .pi-field
+    gap: .4rem
+    .pi-field__label
+      flex-basis: 7rem
+    .pi-field__input
+      padding: .35rem $ws-viewar-gap
+
+// responsive tweak: shrink label column on narrow panes
+@media (max-width: 420px)
+  .panel-group .panel-item .pi-field
+    .pi-field__label
+      flex-basis: 6.25rem
+
+@keyframes viewar-progress
+  0%
+    background-position: 0% 50%
+  100%
+    background-position: 200% 50%

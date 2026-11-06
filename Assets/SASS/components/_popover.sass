@@ -1,0 +1,260 @@
+/* Root list container (host)
+ -------------------------------- */
+/* macOS-like popover leveraging spacing helpers for consistency */
+@use 'sass:color'
+@use 'sass:map'
+
+@use '../core/mixins' as mixins
+@use '../core/variables' as vars
+
+%popover-surface
+  @include mixins.glass('forge-panel')
+  color: map.get(vars.$colors, 'text')
+  border-radius: var(--popover-radius)
+  box-shadow: var(--popover-shadow)
+
+[data-popover]
+  --popover-min-width: 14rem
+  --popover-max-width: 24rem
+  --popover-panel-padding: #{map.get(vars.$space, 'xs')}
+  --popover-radius: #{map.get(vars.$radius, 'lg')}
+  --popover-shadow: #{map.get(vars.$shadow, 'forge-elevated')}
+  --popover-item-gap: #{map.get(vars.$space, 'sm')}
+  --popover-item-padding-block: .5rem
+  --popover-item-padding-inline: .625rem
+  --popover-outline: #{map.get(vars.$shadow, 'forge-focus')}
+  --popover-media-size: 1.25rem
+
+  position: relative
+  display: inline-grid
+  gap: map.get(vars.$space, 'xs')
+  color: map.get(vars.$colors, 'text')
+  font-family: vars.$cf-font-sans-primary
+
+[data-popover-trigger]
+  @include mixins.control-reset
+  min-inline-size: 2.5rem
+  min-block-size: 2.5rem
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  gap: map.get(vars.$space, 'xs')
+  padding: .5rem .75rem
+  border-radius: map.get(vars.$radius, '9999')
+  border: 1px solid color.adjust(map.get(vars.$colors, 'border'), $alpha: -0.1)
+  background: color.adjust(map.get(vars.$colors, 'panel'), $alpha: -0.18)
+  color: inherit
+  line-height: 1
+  transition: background-color .14s ease, border-color .14s ease, transform .14s ease, box-shadow .14s ease
+
+  &:hover
+    background: color.adjust(map.get(vars.$colors, 'muted-alt'), $alpha: -0.1)
+    border-color: color.adjust(map.get(vars.$colors, 'border-alt'), $alpha: -0.3)
+
+  &:active
+    transform: translateY(1px)
+
+  &:focus-visible
+    outline: none
+    box-shadow: var(--popover-outline)
+
+[data-popover-panel]
+  @extend %popover-surface
+  min-inline-size: var(--popover-min-width)
+  max-inline-size: min(var(--popover-max-width), calc(100vw - 1.5rem))
+  padding: var(--popover-panel-padding)
+  margin: 0
+  color: inherit
+  overflow: clip
+  border-radius: var(--popover-radius)
+  opacity: 0
+  transform: translateY(.375rem) scale(.985)
+  transform-origin: top center
+  transition: opacity .16s ease, transform .16s ease
+
+  &[hidden]
+    display: none
+
+  &:popover-open
+    opacity: 1
+    transform: translateY(0) scale(1)
+
+  &::backdrop
+    background: transparent
+
+[data-popover-header],
+[data-popover-footer]
+  display: flex
+  align-items: center
+  justify-content: space-between
+  gap: map.get(vars.$space, 'sm')
+  padding: map.get(vars.$space, 'sm') map.get(vars.$space, 'md')
+
+[data-popover-header]
+  @include mixins.hairline(bottom, color.adjust(map.get(vars.$colors, 'border'), $alpha: -0.2), 0)
+
+[data-popover-footer]
+  @include mixins.hairline(top, color.adjust(map.get(vars.$colors, 'border'), $alpha: -0.2), 0)
+
+[data-popover-title]
+  margin: 0
+  font-size: vars.$cf-fs-sm
+  font-weight: 600
+  letter-spacing: .01em
+
+[data-popover-body]
+  display: grid
+  gap: map.get(vars.$space, 'xs')
+
+[data-popover-list]
+  list-style: none
+  margin: 0
+  padding: 0
+  display: grid
+  gap: 2px
+  max-block-size: min(22rem, 60vh)
+  overflow: auto
+
+[data-popover-group]
+  display: grid
+  gap: 2px
+  padding-block: 2px
+
+[data-popover-group-label]
+  padding: .375rem .625rem
+  font-size: vars.$cf-fs-2xs
+  font-weight: 700
+  letter-spacing: .08em
+  text-transform: uppercase
+  color: map.get(vars.$colors, 'muted')
+
+[data-popover-divider]
+  block-size: 1px
+  margin: .25rem 0
+  background: color.adjust(map.get(vars.$colors, 'border'), $alpha: -0.2)
+
+[data-popover-item]
+  @include mixins.control-reset
+  width: 100%
+  display: grid
+  grid-template-columns: auto 1fr auto
+  align-items: center
+  gap: var(--popover-item-gap)
+  padding: var(--popover-item-padding-block) var(--popover-item-padding-inline)
+  border-radius: calc(var(--popover-radius) - .2rem)
+  color: inherit
+  text-decoration: none
+  text-align: left
+  background: transparent
+  transition: background-color .12s ease, color .12s ease, transform .12s ease
+
+  &:hover
+    background: color.adjust(map.get(vars.$colors, 'muted-alt'), $alpha: -0.08)
+
+  &:focus-visible
+    outline: none
+    box-shadow: inset 0 0 0 1px color.adjust(map.get(vars.$colors, 'forge-highlight'), $alpha: -0.45), var(--popover-outline)
+
+  &[data-selected="true"],
+  &[aria-current="page"],
+  &[aria-pressed="true"]
+    background: color.adjust(map.get(vars.$colors, 'accent'), $alpha: -0.82)
+    color: map.get(vars.$colors, 'text')
+
+  &[data-tone="danger"]
+    color: map.get(vars.$colors, 'danger')
+
+    &:hover
+      background: rgba(255, 77, 79, 0.12)
+
+[data-popover-media],
+[data-popover-icon]
+  inline-size: var(--popover-media-size)
+  block-size: var(--popover-media-size)
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  flex-shrink: 0
+
+  img, svg
+    inline-size: 100%
+    block-size: 100%
+    display: block
+    object-fit: cover
+
+[data-popover-media]
+  overflow: clip
+  border-radius: map.get(vars.$radius, 'sm')
+
+[data-popover-copy]
+  min-inline-size: 0
+  display: grid
+  gap: 1px
+
+[data-popover-label]
+  @include mixins.ellipsis
+  font-size: vars.$cf-fs-sm
+  font-weight: 500
+  color: inherit
+
+[data-popover-meta]
+  @include mixins.ellipsis
+  font-size: vars.$cf-fs-2xs
+  color: map.get(vars.$colors, 'muted')
+
+[data-popover-shortcut]
+  font-size: vars.$cf-fs-2xs
+  color: map.get(vars.$colors, 'muted')
+  justify-self: end
+
+[data-popover-empty]
+  padding: .75rem
+  color: map.get(vars.$colors, 'muted')
+  text-align: center
+
+// Variants
+[data-popover][data-popover-variant="menu"]
+  --popover-min-width: 13rem
+  --popover-max-width: 20rem
+
+[data-popover][data-popover-variant="panel"]
+  --popover-min-width: 18rem
+  --popover-max-width: 32rem
+  --popover-panel-padding: #{map.get(vars.$space, 'md')}
+
+[data-popover][data-popover-variant="picker"]
+  --popover-min-width: 16rem
+  --popover-max-width: 28rem
+  --popover-item-padding-block: .625rem
+
+  [data-popover-list]
+    gap: map.get(vars.$space, 'xs')
+
+// Surface styles
+[data-popover][data-popover-surface="solid"] [data-popover-panel]
+  background: map.get(vars.$colors, 'panel')
+  border: 1px solid map.get(vars.$colors, 'border')
+  backdrop-filter: none
+  box-shadow: map.get(vars.$shadow, 'card')
+
+[data-popover][data-popover-surface="dark"] [data-popover-panel]
+  @include mixins.glass('dark-overlay')
+
+[data-popover][data-popover-surface="glass"] [data-popover-panel]
+  @include mixins.glass('forge-panel')
+
+// Size modifiers
+[data-popover][data-popover-size="sm"]
+  --popover-min-width: 11rem
+  --popover-max-width: 16rem
+
+[data-popover][data-popover-size="lg"]
+  --popover-min-width: 20rem
+  --popover-max-width: 36rem
+
+// Optional state styling if JS mirrors open/close on the root
+[data-popover][data-state="open"] [data-popover-trigger],
+[data-popover]:has([data-popover-panel]:popover-open) [data-popover-trigger]
+  background: color.adjust(map.get(vars.$colors, 'accent-alt'), $alpha: -0.7)
+  border-color: color.adjust(map.get(vars.$colors, 'forge-highlight'), $alpha: -0.35)
+  box-shadow: inset 0 0 0 1px color.adjust(map.get(vars.$colors, 'forge-highlight'), $alpha: -0.55)

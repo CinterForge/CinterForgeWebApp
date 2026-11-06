@@ -1,0 +1,95 @@
+title = "CollectionsAlt"
+
+[[groups]]
+title = "Collections"
+header = true
+
+  [[groups.items]]
+  title = "Sports Cards"
+  icon  = "trophy"
+  collapsible = true
+  expanded    = true
+
+    [[groups.items.children]]
+    title = "Auto Racing"
+    href  = "/collections/sports/auto-racing"
+    icon  = "flag"
+
+    [[groups.items.children]]
+    title = "Baseball"
+    href  = "/collections/sports/baseball"
+    icon  = "baseball"
+    count = 8
+
+    [[groups.items.children]]
+    title = "Basketball"
+    href  = "/collections/sports/basketball"
+    icon  = "basketball"
+
+    [[groups.items.children]]
+    title = "Football"
+    href  = "/collections/sports/football"
+    icon  = "football"
+
+    [[groups.items.children]]
+    title = "Hockey"
+    href  = "/collections/sports/hockey"
+    icon  = "hockey"
+
+    [[groups.items.children]]
+    title = "Soccer"
+    href  = "/collections/sports/soccer"
+    icon  = "soccer"
+    count = 8
+
+    [[groups.items.children]]
+    title = "Tennis"
+    href  = "/collections/sports/tennis"
+    icon  = "tennis"
+
+    [[groups.items.children]]
+    title = "Wrestling"
+    href  = "/collections/sports/wrestling"
+    icon  = "wrestling"
+
+  [[groups.items]]
+  title = "Card Games"
+  icon  = "sparkles"
+  collapsible = true
+  expanded    = true
+
+    [[groups.items.children]]
+    title = "Magic"
+    href  = "/collections/tcg/magic"
+    icon  = "mtg"
+
+    [[groups.items.children]]
+    title = "Pokémon"
+    href  = "/collections/tcg/pokemon"
+    icon  = "pokemon"
+
+    [[groups.items.children]]
+    title = "Yu-Gi-Oh!"
+    href  = "/collections/tcg/yugioh"
+    icon  = "ygo"
+
+  [[groups.items]]
+  title = "Albums"
+  icon  = "albums"
+  collapsible = true
+  expanded    = true
+
+    [[groups.items.children]]
+    title = "Quarterbacks"
+    href  = "/collections/albums/quarterbacks"
+    icon  = "person"
+
+    [[groups.items.children]]
+    title = "Broncos’ Best"
+    href  = "/collections/albums/broncos-best"
+    icon  = "badge"
+
+    [[groups.items.children]]
+    title = "Albums"
+    href  = "/collections/albums/all"
+    icon  = "albums"

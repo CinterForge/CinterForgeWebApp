@@ -1,0 +1,23 @@
+<div class="ds-panel ds-panel--shadows">
+  <h2 class="ds-panel__title">Shadows</h2>
+  <div class="ds-grid ds-grid--shadows">
+    {{ $shadows := slice
+      "card"
+      "focus"
+      "glass"
+      "forge-glow"
+      "forge-elevated"
+      "forge-focus"
+    }}
+    {{ range $shadows }}
+      <div class="ds-shadow-card">
+        <div class="ds-shadow-card__preview ds-shadow--{{ . }}">
+          <span class="ds-shadow-card__hint">shadow</span>
+        </div>
+        <div class="ds-shadow-card__label">
+          <code>{{ . }}</code>
+        </div>
+      </div>
+    {{ end }}
+  </div>
+</div>

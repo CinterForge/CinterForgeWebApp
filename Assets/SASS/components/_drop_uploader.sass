@@ -1,0 +1,392 @@
+@use 'sass:color'
+@use 'sass:map'
+@use '../core/variables' as vars
+@use '../core/mixins' as mixins
+
+// Surface tokens keep the component theme-aware
+$drop-surface: map.get(vars.$component-surfaces, 'drop-uploader')
+$drag-bg: map.get($drop-surface, 'bg')
+$drag-border: map.get($drop-surface, 'border')
+$drag-border-radius: 8px
+$drag-padding: 32px
+$drag-over-border: vars.$color-accent
+$drag-over-bg: color.adjust(vars.$color-accent, $lightness: 38%)
+$result-margin-top: 50px
+$result-shadow: map.get($drop-surface, 'result-shadow')
+$drop-text-primary: map.get($drop-surface, 'text-primary')
+$drop-text-secondary: map.get($drop-surface, 'text-secondary')
+$drop-text-strong: map.get($drop-surface, 'text-strong')
+$result-bg: map.get($drop-surface, 'result-bg')
+
+// Drop Uploader container styles
+[data-dropUploader],
+.dropUploader
+  // padding: 1rem
+  display: flex
+  flex-direction: column
+  flex-wrap: nowrap
+  gap: 2rem
+  align-items: stretch
+  justify-content: flex-start
+  text-align: center
+  height: 100%
+  min-height: 0
+
+  // display: flex
+  // flex-flow: column nowrap
+  // gap: 2rem
+
+// Drag area styles
+[data-dropUploader-dragArea],
+.dragArea
+  // --drop-uploader-bg: color-mix(in oklab, $drag-bg 70%, white 30%)
+  // --drop-uploader-border: $drag-border
+  // --drop-uploader-radius: $drag-border-radius
+  background-color: $drag-bg // var(--drop-uploader-bg)
+  border: 1px solid $drag-border // var(--drop-uploader-border)
+  border-radius: $drag-border-radius // var(--drop-uploader-radius)
+  // background-color: $drag-bg
+  // border: 3px solid white // $drag-border
+  // border-radius: $drag-border-radius
+  display: flex
+  flex-flow: column nowrap
+  // gap: 2rem
+  align-items: center
+  justify-content: center
+  align-self: center
+  flex: 0 0 auto
+
+  text-align: center
+  padding: $drag-padding
+  box-shadow: inset 0px 1rem 0.5rem rgba(0, 0, 0, 0.3), 0px -0.062rem 0.62rem rgba(255, 255, 255, 0.1)
+
+  overflow-x: hidden
+  overflow-y: hidden
+
+  &.over
+    border-color: $drag-over-border
+    background-color: $drag-over-bg
+
+  h3
+    text-wrap: balance
+    color: $drop-text-primary
+  h4
+    text-wrap: balance
+    color: $drop-text-secondary
+
+  .input-wrapper
+    margin-top: 0.5rem
+    display: inline-flex
+    flex-wrap: wrap
+    align-items: center
+    justify-content: center
+    gap: .75rem
+
+  .file-upload-input
+    position: absolute
+    inset: 0
+    width: 100%
+    height: 100%
+    opacity: 0
+    cursor: pointer
+    pointer-events: auto /* critical */
+
+  .file-upload-label
+    position: relative
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    gap: .45rem
+    min-height: 2.25rem
+    background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(255,255,255,.82))
+    padding: mixins.s('sm') mixins.s('lg')
+    border-radius: 9999px
+    border: thin solid $drag-border
+    color: $drop-text-primary
+    // font-weight: lighter
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 10px 22px rgba(0,0,0,.12)
+    backdrop-filter: blur(10px) saturate(130%)
+    cursor: pointer
+
+    svg
+      width: 1rem
+      height: 1rem
+      flex: 0 0 auto
+      color: $drop-text-primary
+
+    span
+      color: $drop-text-primary
+
+    &:hover
+      border-color: $drag-over-border
+      background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(219,239,255,.86))
+      color: $drag-over-border
+
+      // svg,
+      // span
+      //   color: $drag-over-border
+
+  .collection-picker-label
+    display: inline-flex
+    margin: 0
+
+  .collection-picker-button
+    appearance: none
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    gap: .45rem
+    min-height: 2.25rem
+    border: thin solid $drag-border
+    border-radius: 9999px
+    padding: mixins.s('sm') mixins.s('lg')
+    color: $drop-text-primary
+    background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(255,255,255,.82))
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 10px 22px rgba(0,0,0,.12)
+    backdrop-filter: blur(10px) saturate(130%)
+    cursor: pointer
+
+    svg
+      width: 1rem
+      height: 1rem
+      flex: 0 0 auto
+
+    &:hover,
+    &:focus-visible
+      border-color: $drag-over-border
+      background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(219,239,255,.86))
+      color: $drag-over-border
+
+    // span
+    //   border: green thin solid
+
+    // input[type="file"]
+    //   border: red thin solid
+
+// Result image wrapper
+[data-dropUploader-resultImages],
+.resultImageWrapper
+  display: flex
+  flex: 1 1 auto
+  flex-flow: row wrap
+  gap: mixins.s('sm')
+  text-align: center
+  overflow-x: hidden
+  overflow-y: auto
+  min-height: 0
+
+  > img
+    box-shadow: $result-shadow
+    height: 48px
+    width: 48px
+    background-color: $result-bg
+
+  .forge-source-card-result
+    display: grid
+    grid-template-columns: 48px minmax(0, 1fr) auto
+    align-items: center
+    gap: .5rem
+    width: 100%
+    padding: .4rem
+    border: 1px solid rgba(255, 255, 255, .08)
+    border-radius: 8px
+    background: rgba(0, 0, 0, .18)
+    text-align: left
+
+    img
+      width: 48px
+      height: 48px
+      object-fit: contain
+      border-radius: 6px
+      background: $result-bg
+
+  .forge-source-card-result__body
+    min-width: 0
+
+  .forge-source-card-result__title
+    overflow: hidden
+    text-overflow: ellipsis
+    white-space: nowrap
+    color: rgba(255, 255, 255, .86)
+    font-size: .78rem
+
+  .forge-source-card-result__meta
+    overflow: hidden
+    text-overflow: ellipsis
+    white-space: nowrap
+    color: rgba(255, 255, 255, .58)
+    font-size: .68rem
+
+  .forge-source-card-result__remove
+    appearance: none
+    width: 28px
+    height: 28px
+    min-width: 28px
+    display: inline-grid
+    place-items: center
+    border: 1px solid rgba(255, 255, 255, .14)
+    border-radius: 9999px
+    padding: 0
+    color: rgba(255, 255, 255, .72)
+    background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.035))
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12)
+    cursor: pointer
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease
+
+    svg
+      width: .78rem
+      height: .78rem
+
+    &:hover,
+    &:focus-visible
+      color: rgba(255, 255, 255, .96)
+      border-color: hsla(211, 86%, 68%, .42)
+      background: rgba(132,205,255,.16)
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 0 14px hsla(211, 86%, 48%, .18)
+
+.results
+  display: flex
+  flex-direction: column
+  gap: 0.75rem
+  width: 100%
+  flex: 1 1 auto
+  min-height: 0
+  overflow: clip
+
+// Header styles for list layout
+.results-header
+  display: flex
+  justify-content: space-between
+  align-items: center
+  flex: 0 0 auto
+  padding: mixins.s('sm') mixins.s('lg')
+  border-radius: mixins.r('md')
+  background-color: color.adjust($drag-bg, $lightness: -5%)
+  color: $drop-text-strong
+
+  &__processed,
+  &__appraisal
+    display: flex
+    gap: mixins.s('sm')
+    font-size: 0.95rem
+    font-weight: 600
+
+    span
+      font-weight: 500
+      color: $drop-text-primary
+
+// List view container and rows
+.results-item-wrapper
+  display: flex
+  flex-direction: column
+  gap: mixins.s('sm')
+  width: 100%
+  text-align: left
+  flex: 1 1 auto
+  overflow-y: auto
+  min-height: 0
+
+  &.list-view
+    padding: mixins.s('sm') 0
+
+    .list-wrapper
+      display: flex
+      align-items: center
+      gap: 0 // 0.5rem
+      padding: mixins.s('xs') mixins.s('sm') mixins.s('xs') 0
+      // border-radius: mixins.r('md')
+      // background-color: color.adjust($drag-bg, $lightness: -2%)
+      // box-shadow: rgba(0, 0, 0, 0.08) 0 4px 16px
+
+      &:hover
+        background-color: color.adjust($drag-bg, $lightness: -82%)
+        color: rgba(255, 255, 255, 0.82)
+
+        .resultsImageAction,
+        [data-dropUploader-loadImageBtn]
+          opacity: 1
+
+      &:not(:last-child)
+        border-bottom: 1px solid color.adjust($drag-border, $lightness: -82%)
+
+      .resultImageWrapper
+        flex: 0 0 auto
+        width: 56px
+        height: 56px
+        display: flex
+        align-items: center
+        justify-content: center
+        overflow: clip
+        // border-radius: mixins.r('md')
+        background-color: transparent // color.adjust($drag-bg, $lightness: -10%)
+
+        > img
+          width: 100%
+          height: 100%
+          object-fit: contain
+          background-color: transparent
+
+      .resultDetails
+        flex: 1 1 auto
+        display: flex
+        flex-direction: column
+        align-items: flex-start
+        justify-content: center
+        gap: 0.25rem
+        min-width: 0
+        text-align: left
+
+        .resultsImageName
+          width: 100%
+          color: rgba(204, 204, 204, 0.82)
+          font-size: 0.875rem
+          font-weight: 500
+          overflow: clip
+          text-overflow: ellipsis
+          white-space: nowrap
+
+        .resultsImageMeta
+          width: 100%
+          display: flex
+          align-items: center
+          justify-content: space-between
+          gap: mixins.s('sm')
+
+          .resultsImageAppraisalValue
+            flex: 1 1 auto
+            color: rgba(204, 204, 204, 0.62)
+            font-size: 0.75rem
+            font-weight: 400
+            font-variant-numeric: tabular-nums
+            white-space: nowrap
+
+          .resultsImageAction,
+          [data-dropUploader-loadImageBtn]
+            flex: 0 0 auto
+            display: inline-flex
+            align-items: center
+            justify-content: center
+            width: 1.75rem
+            height: 1.75rem
+            border: none
+            border-radius: 9999px
+            background-color: transparent
+            color: rgba(204, 204, 204, 0.4)
+            opacity: 1
+            visibility: visible
+            pointer-events: auto
+            cursor: pointer
+            transition: opacity 150ms ease, color 150ms ease
+
+            svg
+              width: 0.875rem
+              height: 0.875rem
+              fill: rgba(204, 204, 204, 0.82)
+
+            &:hover
+              color: rgba(255, 255, 255, 0.85)
+
+            &:focus-visible
+              color: rgba(255, 255, 255, 0.9)
+              outline: 2px solid rgba(255, 255, 255, 0.4)
+              outline-offset: 2px

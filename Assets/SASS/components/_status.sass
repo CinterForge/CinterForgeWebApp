@@ -1,0 +1,151 @@
+@use 'sass:map'
+@use '../core/tokens/foundations' as f
+@use '../core/mixins' as mixins
+
+$tokens: f.$status-bar
+
+@keyframes status-loading-gradient
+  0%
+    background-position: 0% 50%
+  50%
+    background-position: 100% 50%
+  100%
+    background-position: 0% 50%
+
+@keyframes status-task-gradient
+  0%
+    background-position: 0% 50%
+  50%
+    background-position: 100% 50%
+  100%
+    background-position: 0% 50%
+
+@keyframes status-info-shine
+  0%
+    transform: translateX(0)
+  50%
+    transform: translateX(calc(100vw + 8rem))
+  100%
+    transform: translateX(calc(100vw + 8rem))
+
+@keyframes status-caution-stripes
+  0%
+    background-position: 0 0, 0 0
+  100%
+    background-position: 56px 0, 0 0
+
+@keyframes status-success-radial-out
+  0%
+    background-size: 0% 0%, 100% 100%
+  72%
+    background-size: 220% 220%, 100% 100%
+  100%
+    background-size: 220% 220%, 100% 100%
+
+@keyframes status-complete-radial-in
+  0%
+    background-size: 220% 220%, 100% 100%
+  72%
+    background-size: 0% 0%, 100% 100%
+  100%
+    background-size: 0% 0%, 100% 100%
+
+@keyframes status-thinking-pulse
+  0%
+    box-shadow: map.get(map.get($tokens, 'thinking'), 'shadow')
+  50%
+    box-shadow: 0 0 32px rgba(0, 255, 179, 0.75)
+  100%
+    box-shadow: map.get(map.get($tokens, 'thinking'), 'shadow')
+
+@mixin status-base()
+  text-align: center
+  vertical-align: middle
+  height: var(--app-status-height)
+  bottom: var(--app-bottom-offset)
+  left: 0
+  right: 0
+  position: absolute
+  width: 100%
+  margin: 0
+  padding: 0
+  // Previously used Orbitron/Space Mono; now routed through the active Inter font token.
+  font-family: f.$cf-font-sans-primary
+  font-size: 14px
+  letter-spacing: 0.038em
+  z-index: 4005
+  overflow: hidden
+  transition: background 420ms ease, color 420ms ease, box-shadow 420ms ease, border-color 420ms ease, opacity 420ms ease
+  @include mixins.status-state('idle')
+
+  &::after
+    content: ''
+    position: absolute
+    top: 0
+    bottom: 0
+    left: -4rem
+    width: 4rem
+    pointer-events: none
+    background: linear-gradient(90deg, rgba(220, 245, 255, 0) 0%, rgba(220, 245, 255, 0.26) 50%, rgba(220, 245, 255, 0) 100%)
+    opacity: 0
+    transform: translateX(0)
+
+  &[data-status-state="info"]
+    @include mixins.status-state('info')
+
+    &::after
+      opacity: 1
+      animation: status-info-shine 840ms ease-in-out forwards
+
+  &[data-status-state="loading"]
+    @include mixins.status-state('loading')
+    background-size: 220% 220%
+    animation: status-loading-gradient 2.5s linear infinite
+
+  &[data-status-state="success"]
+    @include mixins.status-state('success')
+    background: radial-gradient(circle at 50% 50%, rgba(214, 255, 238, 0.36) 0%, rgba(78, 255, 190, 0.18) 35%, rgba(78, 255, 190, 0) 70%), map.get(map.get($tokens, 'success'), 'bg')
+    background-position: 50% 50%, 0 0
+    background-repeat: no-repeat
+    animation: status-success-radial-out 3.8s ease-out infinite
+
+  &[data-status-state="complete"]
+    @include mixins.status-state('complete')
+    background: radial-gradient(circle at 50% 50%, rgba(220, 255, 240, 0.38) 0%, rgba(94, 255, 190, 0.2) 38%, rgba(94, 255, 190, 0) 72%), map.get(map.get($tokens, 'complete'), 'bg')
+    background-position: 50% 50%, 0 0
+    background-repeat: no-repeat
+    animation: status-complete-radial-in 3.8s ease-in infinite
+
+  &[data-status-state="warning"]
+    @include mixins.status-state('warning')
+    background: repeating-linear-gradient(135deg, rgba(255, 244, 214, 0.07) 0 12px, rgba(255, 193, 7, 0.02) 12px 24px), map.get(map.get($tokens, 'warning'), 'bg')
+    background-size: 56px 56px, 100% 100%
+    animation: status-caution-stripes 1.2s linear infinite
+
+  &[data-status-state="error"]
+    @include mixins.status-state('error')
+    background: repeating-linear-gradient(135deg, rgba(255, 227, 227, 0.08) 0 12px, rgba(255, 77, 79, 0.025) 12px 24px), map.get(map.get($tokens, 'error'), 'bg')
+    background-size: 56px 56px, 100% 100%
+    animation: status-caution-stripes 0.9s linear infinite
+
+  &[data-status-state="thinking"]
+    @include mixins.status-state('thinking')
+    background-size: 220% 220%
+    animation: status-loading-gradient 5s ease-in-out infinite, status-thinking-pulse 4s ease-in-out infinite
+
+  &[data-status-mode="task"]
+    background-size: 220% 220%
+    animation: status-task-gradient 3.2s ease-in-out infinite
+
+  &[data-status-mode="task"][data-status-state="thinking"]
+    animation: status-task-gradient 3.2s ease-in-out infinite, status-thinking-pulse 4s ease-in-out infinite
+
+  &[data-status-empty="true"]
+    opacity: 0.72
+
+  &[data-status-empty="false"]
+    opacity: 1
+
+#status,
+[data-status]
+  @include status-base()

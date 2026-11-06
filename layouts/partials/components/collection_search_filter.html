@@ -1,0 +1,43 @@
+<div class="collection-toolbar-wrapper" data-cardfile-toolbar-search-filter>
+  <div class="cardfile-toolbar" data-cardfile-toolbar-root>
+
+    <div class="cardfile-toolbar__filters">
+      <div class="filter-segments" data-filter-segments></div>
+    </div>
+
+    <div class="cardfile-toolbar__search">
+      <div class="search-container" data-card-gallery-search>
+        <input
+          type="search"
+          class="search-input"
+          placeholder="Search cards..."
+          data-search-input
+          aria-label="Search cards"
+          autocomplete="off" />
+        <button
+          class="search-submit"
+          type="submit"
+          data-search-submit
+          title="Submit Search"
+          aria-label="Submit Search">
+          {{ partial "sprite.html" (dict "name" "magnifyingglass" "title" "Search cards") }}
+        </button>
+        <button
+          class="search-clear"
+          type="button"
+          data-search-clear
+          title="Clear search"
+          aria-label="Clear search">X</button>
+      </div>
+    </div>
+
+    <div class="cardfile-toolbar__actions">
+      <div class="sort-control" data-sort-control>
+        <span class="sort-control__icon" aria-hidden="true">
+          {{ partial "sprite.html" (dict "name" "line3HorizontalDecrease" "title" "Sort cards") }}
+        </span>
+      </div>
+    </div>
+
+  </div>
+</div>

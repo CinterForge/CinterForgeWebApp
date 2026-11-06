@@ -1,0 +1,185 @@
+@use '../core/variables' as vars
+@use '../core/mixins'
+
+// #mainBody[data-workspace="Universe"]
+
+.universe-workspace
+  // Mirrors collection layout; panel chrome pulls from mixin helpers
+  #universe-panel-1
+    @include mixins.glass()
+    left: 0
+    right: 0
+    bottom: 0
+    top: auto
+    height: auto
+    max-height: 62dvh
+    width: 100dvw
+    border-radius: #{mixins.r('xl')} #{mixins.r('xl')} 0 0
+    transition: top 162ms ease-in-out, bottom 162ms ease-in-out, right 162ms ease-in-out, left 162ms ease-in-out, width 162ms ease-in-out, height 162ms ease-in-out, transform 162ms ease
+    
+    &.closed
+      transform: translateY(100%)
+
+    .universe-selector
+      display: inline-flex
+      align-items: center
+      gap: 0
+      min-width: 0
+
+      .label
+        flex: 0 0 auto
+        margin: 0
+        padding-right: mixins.s('xs')
+
+      &__select
+        width: clamp(220px, 28vw, 320px)
+        max-width: 320px
+        min-width: 0
+
+      // Parked 2026-08-10: datalist inputs did not provide the desired
+      // dropdown affordance in Cinter's runtime. Kept for a later custom combo.
+      &__input
+        width: clamp(220px, 28vw, 320px)
+        min-width: 0
+        border-top-right-radius: 0
+        border-bottom-right-radius: 0
+
+      &__toggle
+        position: relative
+        flex: 0 0 32px
+        align-self: stretch
+        min-height: 32px
+        width: 32px
+        border: 1px solid rgba(255, 255, 255, .2)
+        border-left: 0
+        border-radius: 0 #{mixins.r('sm')} #{mixins.r('sm')} 0
+        background: rgba(255, 255, 255, .12)
+        color: inherit
+        cursor: pointer
+
+        &::before
+          content: ''
+          position: absolute
+          left: 50%
+          top: 50%
+          width: 0
+          height: 0
+          border-left: 5px solid transparent
+          border-right: 5px solid transparent
+          border-top: 6px solid currentColor
+          transform: translate(-50%, -35%)
+
+        &:hover,
+        &:focus-visible
+          background: rgba(255, 255, 255, .18)
+
+    @include mixins.respond('tablet')
+      position: absolute
+      top: auto
+      right: 0
+      left: 0
+      bottom: 0
+      max-height: initial
+      margin: 0 0 0 auto
+      padding: mixins.s('xs') 2.75rem mixins.s('xs') mixins.s('xs')
+      overflow: clip
+      border-radius: #{mixins.r('xl')} #{mixins.r('xl')} 0 0
+      transition: top 162ms ease-in-out, bottom 162ms ease-in-out, right 162ms ease-in-out, left 162ms ease-in-out, width 162ms ease-in-out, height 162ms ease-in-out
+      display: flex
+      flex-flow: row nowrap
+      gap: mixins.s('sm')
+
+      &.closed
+        right: -435px
+
+      .panel.open
+        width: 280px // max-width minus handle width (300px – 12px)
+
+      .panel-body
+        display: flex
+        flex-flow: row nowrap
+        overflow: visible
+        gap: mixins.s('sm')
+        justify-content: space-between
+        align-items: center
+
+      .panel-section
+        display: flex
+        flex-flow: row nowrap
+        flex: 0 0 auto
+        gap: mixins.s('sm')
+        // justify-content: space-between
+        align-items: center
+
+      .section-start
+        display: flex
+        flex-flow: row nowrap
+        overflow-x: auto
+        overflow-y: hidden
+        gap: mixins.s('sm')
+        // justify-content: space-between
+        align-items: center
+        flex: 1 1 auto
+        min-width:0
+
+      .section-end
+        display: flex
+        flex-flow: row nowrap
+        gap: mixins.s('2xl')
+        // justify-content: space-between
+        align-items: center
+        min-width: 130px
+        flex: 0 0 auto
+        margin-left: auto
+
+      .universe-selector
+        &__select
+          width: clamp(220px, 18vw, 320px)
+
+        &--card &__select
+          width: 320px
+
+    
+    &-h
+      @include mixins.respond('tablet')
+        width: initial
+        min-width: initial
+        max-width: initial
+        padding: mixins.s('sm')
+        display: flex
+        flex-flow: row nowrap
+
+
+
+
+
+
+  #universe-panel-2
+    @include mixins.glass()
+    left: 0
+    right: 0
+    top: 0
+    bottom: auto
+    height: auto
+    height: 71px // 64px
+    // max-height: 64px
+    width: 100dvw
+    border-radius: 0 0 #{mixins.r('xl')} #{mixins.r('xl')}
+    transition: top 162ms ease-in-out, bottom 162ms ease-in-out, right 162ms ease-in-out, left 162ms ease-in-out, width 162ms ease-in-out, height 162ms ease-in-out, transform 162ms ease
+
+    // &.closed
+    //   transform: translateY(100%)
+
+    // @include mixins.respond('tablet')
+    //   width: 435px
+    //   min-width: 435px
+    //   max-width: 435px
+    //   max-height: 45dvh
+    //   margin: 0 0 0 auto
+    //   padding: 2rem
+    //   overflow: clip
+    //   transition: top 162ms ease-in-out, bottom 162ms ease-in-out, right 162ms ease-in-out, left 162ms ease-in-out, width 162ms ease-in-out, height 162ms ease-in-out
+      // &.closed
+      //   right: -435px
+      // .panel.open
+      //   width: 280px // max-width minus handle width (300px – 12px)

@@ -1,0 +1,14 @@
+svg
+  .indicator
+    width: 10em
+    height: 10em
+    margin-top: 20%
+
+  .path
+    stroke-dasharray: 500
+    animation: dash 5s linear infinite running
+
+@keyframes dash
+  to
+    stroke-dashoffset: -1000
+

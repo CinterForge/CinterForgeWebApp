@@ -1,0 +1,20 @@
+<div
+  id="HelpButton"
+  data-component="help-button"
+  class="shadowfilter grow"
+  data-animation="pulse"
+  data-anim-duration="1200"
+  data-anim-iter="infinite"
+  data-anim-hover="rubberBand"
+  data-anim-hover-out="pulse"
+>
+  <button
+    type="button"
+    data-action="open-help-panel"
+    aria-label="Help"
+    title="Help"
+  >
+    {{ partial "sprite.html" (dict "name" "questionmarkCircle" "title" "Help")
+    }}
+  </button>
+</div>

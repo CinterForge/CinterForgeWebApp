@@ -1,0 +1,116 @@
+<article class="ds-example-card ds-example-card--wide" data-ds-subsection-content="foundations-color" data-ds-source="Assets/SASS/core/tokens/_foundations.sass · $colors" data-ds-consumers="System token variables; core mixins; workspace themes; component states" data-ds-behavior="Semantic color roles should be preferred over raw brand values.">
+  <header><span class="ds-status ds-status--approved">Foundation</span><h3>Color</h3></header>
+  <div class="ds-foundation-swatches"><span style="--swatch: var(--ds-system-bg)"><b>Background</b><code>colors.bg</code></span><span style="--swatch: var(--ds-system-panel)"><b>Panel</b><code>colors.panel</code></span><span style="--swatch: var(--ds-system-text); --swatch-ink: #111"><b>Text</b><code>colors.text</code></span><span style="--swatch: var(--ds-system-muted); --swatch-ink: #111"><b>Muted</b><code>colors.muted</code></span><span style="--swatch: var(--ds-system-accent); --swatch-ink: #111"><b>Accent</b><code>colors.accent</code></span><span style="--swatch: var(--ds-system-border)"><b>Border</b><code>colors.border</code></span><span style="--swatch: var(--ds-system-danger); --swatch-ink: #111"><b>Danger</b><code>colors.danger</code></span><span style="--swatch: var(--ds-system-success); --swatch-ink: #111"><b>Success</b><code>colors.success</code></span><span style="--swatch: var(--ds-system-warning); --swatch-ink: #111"><b>Warning</b><code>colors.warning</code></span><span style="--swatch: var(--ds-brand-action); --swatch-ink: #111"><b>Forge action</b><code>forge-secondary</code></span></div>
+  <div class="ds-color-role-table" role="table" aria-label="System color roles"><div role="row"><span>Role</span><span>Reference</span><span>Purpose</span></div><div role="row"><span>Surface</span><code>--ds-system-bg / panel</code><span>Application and panel backgrounds</span></div><div role="row"><span>Content</span><code>--ds-system-text / muted</code><span>Primary and secondary text</span></div><div role="row"><span>State</span><code>danger / success / warning</code><span>Validation and status feedback</span></div><div role="row"><span>Brand</span><code>forge-primary / secondary</code><span>Forge identity and action emphasis</span></div></div>
+  <p>System semantic colors are shown alongside Forge brand roles. Brand values are raw inputs; semantic roles communicate how a color is used.</p>
+  <footer><code>Brand → Semantic</code><br><code>core/tokens/_foundations.sass</code></footer>
+</article>
+
+<article class="ds-example-card ds-example-card--wide" data-ds-subsection-content="foundations-surface-variants" data-ds-source="Assets/SASS/components/_popover.sass · Assets/SASS/overlays/_settings_panel.sass · workspace Forge/ViewAR panel mixins" data-ds-consumers="Popovers; settings panel; Forge; ViewAR; workspace switcher" data-ds-behavior="Surface variants are selected by semantic context: solid, dark overlay, glass, or Forge material.">
+  <header><span class="ds-status ds-status--approved">Foundation inventory</span><h3>Surface variants</h3></header>
+  <div class="ds-surface-variant-grid"><span class="ds-surface-variant ds-surface-variant--solid"><b>Solid</b><code>popover-surface=solid</code></span><span class="ds-surface-variant ds-surface-variant--dark"><b>Dark overlay</b><code>popover-surface=dark</code></span><span class="ds-surface-variant ds-surface-variant--glass"><b>Glass</b><code>popover-surface=glass</code></span><span class="ds-surface-variant ds-surface-variant--forge"><b>Forge panel</b><code>glass('forge-panel')</code></span><span class="ds-surface-variant ds-surface-variant--switcher"><b>Switcher</b><code>$workspace-switcher</code></span><span class="ds-surface-variant ds-surface-variant--settings"><b>Settings overlay</b><code>settings-panel surface</code></span></div>
+  <p>These are related surface families, but they are not interchangeable. The owning component or workspace selects the material variant.</p>
+  <footer><code>Additional variants found during foundation audit</code><br><code>Do not replace with one universal glass surface</code></footer>
+</article>
+
+<article class="ds-example-card" data-ds-subsection-content="foundations-borders" data-ds-source="Assets/SASS/core/tokens/_foundations.sass · $colors.border" data-ds-consumers="Controls; panels; cards; dropdowns; workspace dividers" data-ds-behavior="Borders communicate grouping and separation.">
+  <header><span class="ds-status ds-status--approved">Foundation</span><h3>Borders</h3></header>
+  <div class="ds-border-demo"><span>Subtle</span><span class="ds-border-demo--strong">Strong</span><span class="ds-border-demo--focus">Focus</span></div>
+  <footer><code>colors.border · colors.border-alt</code><br><code>Semantic border roles</code></footer>
+</article>
+
+<article class="ds-example-card" data-ds-subsection-content="foundations-elevation" data-ds-source="Assets/SASS/core/tokens/_foundations.sass · $shadow" data-ds-consumers="Cards; glass surfaces; workspace switcher; overlays" data-ds-behavior="Elevation distinguishes layers of interaction.">
+  <header><span class="ds-status ds-status--approved">Foundation</span><h3>Elevation</h3></header>
+  <div class="ds-elevation-demo"><span class="ds-elevation-demo--card">Card</span><span class="ds-elevation-demo--glass">Glass</span><span class="ds-elevation-demo--overlay">Overlay</span></div>
+  <footer><code>shadow.card · shadow.glass · shadow.forge-elevated</code></footer>
+</article>
+
+<article class="ds-example-card" data-ds-subsection-content="foundations-focus-states" data-ds-source="Assets/SASS/core/tokens/_foundations.sass · $shadow.focus" data-ds-consumers="Buttons; inputs; menus; drawers; keyboard navigation" data-ds-behavior="Focus-visible must be distinct from hover and selection.">
+  <header><span class="ds-status ds-status--approved">Accessibility foundation</span><h3>Focus states</h3></header>
+  <button type="button" class="ds-focus-foundation-demo">Focus this control</button>
+  <footer><code>shadow.focus · semantic focus ring</code><br><code>:focus-visible</code></footer>
+</article>
+
+<article class="ds-example-card" data-ds-subsection-content="foundations-responsive-rules" data-ds-source="Assets/SASS/core/tokens/_foundations.sass · $breakpoints; DS @container rules" data-ds-consumers="Workspace grids; drawers; component cards; toolbars" data-ds-behavior="Viewport rules govern shells; container rules govern portable components.">
+  <header><span class="ds-status ds-status--experimental">Foundation</span><h3>Responsive rules</h3></header>
+  <div class="ds-responsive-rules"><span><b>Viewport</b><code>shell</code></span><span><b>Container</b><code>component</code></span><span><b>State</b><code>wrap/overflow</code></span></div>
+  <footer><code>$breakpoints · @container</code><br><code>Modern-browser pilot</code></footer>
+</article>
+
+<article class="ds-example-card ds-example-card--wide" data-ds-subsection-content="foundations-token-map" data-ds-source="Assets/SASS/core/tokens/_foundations.sass and core/tokens/_reference.sass" data-ds-consumers="Foundation and component migration audit" data-ds-behavior="Sass remains authoritative; semantic roles are preferred for new consumers.">
+  <header><span class="ds-status ds-status--approved">Reference</span><h3>Token role map</h3></header>
+  <div class="ds-token-table" role="table" aria-label="Foundation token role map">
+    <div class="ds-token-table__row ds-token-table__row--head" role="row"><span role="columnheader">Raw / primitive</span><span role="columnheader">Semantic role</span><span role="columnheader">Consumer</span><span role="columnheader">Status</span></div>
+    <div class="ds-token-table__row" role="row"><span><code>$cinterforge-electric-blue</code></span><span><code>forge-secondary</code></span><span>Actions and focus</span><span>Active</span></div>
+    <div class="ds-token-table__row" role="row"><span><code>$space-md</code></span><span><code>component gap</code></span><span>Panels and dropdowns</span><span>Approved</span></div>
+    <div class="ds-token-table__row" role="row"><span><code>$radius-lg</code></span><span><code>surface radius</code></span><span>Cards and popovers</span><span>Approved</span></div>
+    <div class="ds-token-table__row" role="row"><span><code>$shadow-forge-elevated</code></span><span><code>overlay elevation</code></span><span>Overlays and shells</span><span>Mixed</span></div>
+  </div>
+  <footer><code>Raw values are not automatically semantic tokens.</code><br><code>Map consumers before renaming or removal.</code></footer>
+</article>
+
+<article class="ds-example-card" data-ds-subsection-content="foundations-spacing" data-ds-source="Assets/SASS/core/tokens/_foundations.sass · $space" data-ds-consumers="Workspace shells; panels; toolbars; DS examples; dropdown component tokens" data-ds-behavior="Use the shared spacing scale for component and workspace gaps.">
+  <header><span class="ds-status ds-status--approved">Foundation</span><h3>Spacing</h3></header>
+  <div class="ds-spacing-scale"><span style="--space-size: .25rem">xs</span><span style="--space-size: .5rem">sm</span><span style="--space-size: .75rem">md</span><span style="--space-size: 1rem">lg</span><span style="--space-size: 1.5rem">2xl</span><span style="--space-size: 2rem">3xl</span></div>
+  <footer><code>$space</code><br><code>xs · sm · md · lg · xl · 2xl · 3xl</code></footer>
+</article>
+
+<article class="ds-example-card" data-ds-subsection-content="foundations-radius" data-ds-source="Assets/SASS/core/tokens/_foundations.sass · $radius" data-ds-consumers="Panels; controls; cards; dropdowns; workspace surfaces" data-ds-behavior="Use radius consistently by surface scale and component role.">
+  <header><span class="ds-status ds-status--approved">Foundation</span><h3>Radius</h3></header>
+  <div class="ds-radius-scale"><span class="ds-radius-scale--sm">sm</span><span class="ds-radius-scale--md">md</span><span class="ds-radius-scale--lg">lg</span><span class="ds-radius-scale--xl">xl</span></div>
+  <footer><code>$radius</code><br><code>sm · md · lg · xl · pill</code></footer>
+</article>
+
+<article class="ds-example-card" data-ds-subsection-content="foundations-motion" data-ds-source="Assets/SASS/core/_animation.sass" data-ds-consumers="Workspace entry/exit; drawers; panels; viewers" data-ds-behavior="Motion should clarify state changes and respect reduced-motion preferences.">
+  <header><span class="ds-status ds-status--approved">Foundation</span><h3>Motion</h3></header>
+  <div class="ds-motion-demo">
+    <button type="button" class="ds-demo-button" data-ds-motion-command="ds-motion-play-fadeIn">Play fadeIn</button>
+    <button type="button" class="ds-demo-button" data-ds-motion-command="ds-motion-play-zoomIn">Play zoomIn</button>
+    <button type="button" class="ds-demo-button" data-ds-motion-command="ds-motion-play-slideInUp">Play slideInUp</button>
+    <button type="button" class="ds-demo-button" data-ds-motion-command="ds-motion-stagger">Stagger cards</button>
+    <button type="button" class="ds-demo-button" data-ds-motion-command="ds-motion-cancel">Cancel run</button>
+  </div>
+  <div class="ds-motion-demo" data-ds-motion-stage aria-live="polite">
+    <span data-ds-motion-card data-animation="fadeIn" data-anim-duration="250">fadeIn</span>
+    <span data-ds-motion-card data-animation="zoomIn" data-anim-duration="250">zoomIn</span>
+    <span data-ds-motion-card data-animation="slideInUp" data-anim-duration="250">slideInUp</span>
+    <span data-ds-motion-card data-animation="placeIn" data-anim-duration="450">placeIn</span>
+    <span data-ds-motion-card data-animation="placeOut" data-anim-duration="450">placeOut</span>
+    <span data-ds-motion-card data-animation="surfaceIn" data-anim-duration="450">surfaceIn</span>
+    <span data-ds-motion-card data-animation="surfaceOut" data-anim-duration="450">surfaceOut</span>
+    <span data-ds-motion-card data-animation="cardFanOpen" data-anim-duration="450">cardFanOpen</span>
+    <span data-ds-motion-card data-animation="cardFanClose" data-anim-duration="450">cardFanClose</span>
+  </div>
+  <p>AnimationManager provides orchestration; shared duration, easing, and depth definitions define the motion language. Reduced-motion users receive a graceful reveal.</p>
+  <footer><code>$motion-duration · $motion-easing</code><br><code>AnimationManager contract: approved</code></footer>
+</article>
+
+<article class="ds-example-card ds-example-card--wide" data-ds-subsection-content="foundations-sound" data-ds-source="Assets/JS/soundManager.js · static/Assets/Audio/soundMap.json" data-ds-consumers="WorkspaceSwitcher; UI feedback; notifications; ambient experience" data-ds-behavior="Use semantic SoundManager IDs and native controls for reference playback.">
+  <header><span class="ds-status ds-status--approved">Foundation</span><h3>Sound library</h3></header>
+  <p>Canonical application sounds are registered by semantic ID and can be auditioned here without bypassing SoundManager ownership.</p>
+  <div class="ds-sound-grid" role="list" aria-label="Sound samples">
+    <div role="listitem"><strong>workspace-hover-in</strong><audio controls preload="none" src="/Assets/Audio/SineTone01aE1.mp3"></audio></div>
+    <div role="listitem"><strong>workspace-hover-out</strong><audio controls preload="none" src="/Assets/Audio/SineTone01aC1.mp3"></audio></div>
+    <div role="listitem"><strong>workspace-select</strong><audio controls preload="none" src="/Assets/Audio/SineTone01aG1.mp3"></audio></div>
+    <div role="listitem"><strong>Woom02a</strong><audio controls preload="none" src="/Assets/Audio/Woom02a.mp3"></audio></div>
+    <div role="listitem"><strong>Woom02b</strong><audio controls preload="none" src="/Assets/Audio/Woom02b.mp3"></audio></div>
+    <div role="listitem"><strong>click</strong><audio controls preload="none" src="/Assets/Audio/Set001-03-in.mp3"></audio></div>
+    <div role="listitem"><strong>hum</strong><audio controls preload="none" src="/Assets/Audio/Ambiance01a.mp3"></audio></div>
+    <div role="listitem"><strong>hover-woom</strong><audio controls preload="none" src="/Assets/Audio/Hover.mp3"></audio></div>
+    <div role="listitem"><strong>ambient-hover</strong><audio controls preload="none" src="/Assets/Audio/Ambiance01a.mp3"></audio></div>
+    <div role="listitem"><strong>hover-in</strong><audio controls preload="none" src="/Assets/Audio/Set001-01-in.mp3"></audio></div>
+    <div role="listitem"><strong>hover</strong><audio controls preload="none" src="/Assets/Audio/Set001-05-hover.mp3"></audio></div>
+    <div role="listitem"><strong>hover-out</strong><audio controls preload="none" src="/Assets/Audio/Set001-02-out.mp3"></audio></div>
+    <div role="listitem"><strong>ping</strong><audio controls preload="none" src="/Assets/Audio/Ping.mp3"></audio></div>
+    <div role="listitem"><strong>welcome</strong><audio controls preload="none" src="/Assets/Audio/Welcome01a.mp3"></audio></div>
+    <div role="listitem"><strong>startup</strong><audio controls preload="none" src="/Assets/Audio/StartSound.mp3"></audio></div>
+  </div>
+  <footer><code>SoundManager semantic contract</code><br><code>Native Web Audio with HTMLAudio fallback</code></footer>
+</article>
+
+<article class="ds-example-card" data-ds-subsection-content="foundations-icons" data-ds-source="static/Assets sprite partials and icon assets" data-ds-consumers="Toolbars; drawer controls; workspace switcher; action buttons" data-ds-behavior="Icons must retain accessible labels when they communicate an action.">
+  <header><span class="ds-status ds-status--experimental">Foundation</span><h3>Icons</h3></header>
+  <div class="ds-icon-demo"><span aria-hidden="true">◈</span><span aria-hidden="true">◇</span><span aria-hidden="true">✦</span></div>
+  <p>Icon inventory and naming conventions still need a complete source audit.</p>
+  <footer><code>Icon source audit required</code><br><code>Accessible label required for action icons</code></footer>
+</article>

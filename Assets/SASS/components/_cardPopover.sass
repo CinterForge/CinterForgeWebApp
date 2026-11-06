@@ -1,0 +1,116 @@
+@use 'sass:color'
+@use 'sass:map'
+
+@use '../core/mixins'
+@use '../core/variables' as vars
+
+%cardpopover-meta-dt
+  font-size: .68rem
+  text-transform: uppercase
+  letter-spacing: .08em
+  color: color.adjust(map.get(vars.$colors, 'muted'), $alpha: -0.1)
+
+%cardpopover-meta-dd
+  margin: 0
+  font-size: .75rem
+  color: color.adjust(map.get(vars.$colors, 'text'), $alpha: -0.05)
+  text-align: right
+
+[data-cardpopover]
+  pointer-events: none
+  position: absolute
+  z-index: map.get(vars.$z-index-map, 'floating-ui')
+  display: flex
+  flex-direction: column
+  gap: map.get(vars.$space, 'md')
+  &[hidden]
+    display: none
+
+[data-cardpopover-panel],
+.cardpopover__panel
+  @include mixins.glass("dark-waters")
+  pointer-events: auto
+  min-width: 16rem
+  max-width: 22rem
+  padding: map.get(vars.$space, 'md') map.get(vars.$space, 'lg')
+  border-radius: map.get(vars.$radius, 'lg')
+  box-shadow: map.get(vars.$shadow, 'glass')
+  display: flex
+  flex-direction: column
+  gap: map.get(vars.$space, 'md')
+
+  [data-cardpopover-body],
+  .cardpopover__body
+    display: flex
+    flex-direction: column
+    gap: map.get(vars.$space, 'sm')
+
+  [data-cardpopover-name],
+  .cardpopover__title
+    margin: 0
+    text-align: left
+    font-size: .82rem
+    font-weight: 600
+    letter-spacing: .015em
+    color: map.get(vars.$colors, 'text')
+
+  [data-cardpopover-meta],
+  .cardpopover__meta
+    margin: 0
+    display: grid
+    gap: map.get(vars.$space, 'xs')
+
+  [data-cardpopover-meta-row],
+  .cardpopover__meta-row
+    display: flex
+    align-items: baseline
+    justify-content: space-between
+    gap: map.get(vars.$space, 'md')
+
+    dt
+      @extend %cardpopover-meta-dt
+
+    dd
+      @extend %cardpopover-meta-dd
+
+[data-cardpopover-close],
+.cardpopover__close
+  @include mixins.control-reset
+  pointer-events: all
+  align-self: flex-end
+  font-size: 1.1rem
+  line-height: 1
+  color: color.adjust(map.get(vars.$colors, 'text'), $alpha: -0.35)
+  padding: 2px 6px
+  border-radius: map.get(vars.$radius, 'md')
+  transition: color .12s ease, background-color .12s ease
+  &:hover,
+  &:focus
+    color: map.get(vars.$colors, 'text')
+    background: color.adjust(map.get(vars.$colors, 'border'), $alpha: -0.2)
+    outline: none
+
+.cardpopover
+  @extend [data-cardpopover]
+
+[data-animation="slideInDownLight"],
+[data-animation="slideOutDownLight"]
+  animation-duration: map.get(vars.$motion-duration, 'standard')
+  animation-timing-function: map.get(vars.$motion-easing, 'standard')
+  animation-fill-mode: both
+
+@keyframes slideInDownLight
+  0%
+    transform: translate3d(0, -16px, 0)
+    opacity: 0
+  100%
+    transform: translate3d(0, 0, 0)
+    opacity: 1
+
+@keyframes slideOutDownLight
+  0%
+    transform: translate3d(0, 0, 0)
+    opacity: 1
+  100%
+    transform: translate3d(0, 12px, 0)
+    opacity: 0

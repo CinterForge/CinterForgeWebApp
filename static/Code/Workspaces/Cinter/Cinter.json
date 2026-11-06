@@ -1,0 +1,35 @@
+{
+	"properties": [],
+	"current": 0,
+	"onboarding": {
+		"version": "2025.03",
+		"steps": [
+			{
+				"id": "cinter_intro",
+				"title": "Welcome to Cinter Workspace",
+				"body": "The primary use of the Cinter workspace is as a starting point for building custom workspaces tailored to specific tasks.",
+				"targetSelector": "[data-workspace-switcher]",
+				"placement": "bottom",
+				"templateStyle": "onboarding"
+			}
+		]
+	},
+	"tooltips": [
+		{
+			"id": "example_tooltip",
+			"title": "Example Tooltip",
+			"body": "This is an example tooltip for the Cinter workspace.",
+			"targetSelector": "[data-workspace-switcher]",
+			"placement": "bottom",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "cinter_workspace_toggle",
+			"title": "Switch Workspaces",
+			"body": "Use the workspace switcher to move between Collection, Forge, Identifire, Lobby, and more.",
+			"targetSelector": "[data-workspace-switcher]",
+			"placement": "bottom",
+			"templateStyle": "tooltip"
+		}
+	]
+}

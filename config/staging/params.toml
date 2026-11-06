@@ -1,0 +1,5 @@
+globalStyle = ["main"]
+# Temporary legacy Bootstrap exclusion test. Restore "bootstrap" if staging
+# verification identifies a dependency.
+# globalJS   = ["bootstrap", "playSound"]
+globalJS   = ["playSound"]

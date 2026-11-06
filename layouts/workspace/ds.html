@@ -1,0 +1,140 @@
+<div id="WorkspaceUI" class="app-shell app-shell-compact">
+  <div class="ds-workspace">
+    <div id="ds-wrapper" class="ws-ds ws--no-footer ws--no-bottom" data-ui="mac" data-ds>
+
+      <header class="ws-ds__toolbar" role="toolbar"></header>
+
+      <aside id="left-drawer" class="ws-ds__left left-drawer" data-drawer="left" data-drawer-id="left-drawer" data-animation="slideInLeft" data-anim-when="once"
+        data-anim-duration="750" data-anim-delay="250">
+        <header class="drawer-left__header">
+          <div class="panel-label">Design System</div>
+        </header>
+
+        <div class="drawer-left__body scroll-hidden">
+          <details id="ds-panel-overview" data-component="panel" data-workspace="ds" data-panel name="ds-panel-overview" open>
+            <summary data-panel-summary title="Design System workspace purpose">What This Is</summary>
+            <div data-panel-content data-panel-controls>
+              <div class="ds-card">
+                <div class="ds-card__title">Development Design System</div>
+                <p>Inspect, compare, debug, and document the foundations, components, and patterns used by CinterForge.</p>
+              </div>
+            </div>
+          </details>
+
+          <details id="ds-panel-catalog" data-component="panel" data-workspace="ds" data-panel name="ds-panel-catalog" open>
+            <summary data-panel-summary title="Design System catalog structure">Catalog</summary>
+            <div data-panel-content data-panel-controls>
+              <nav class="ds-catalog-nav" aria-label="Design System catalog">
+                <ul>
+                  {{ range $index, $section := .Params.catalog_sections }}
+                    <li>
+                      <details class="ds-catalog-nav__group"{{ if eq $index 0 }} open{{ end }}>
+                        <summary>
+                          <button type="button" data-ds-section="{{ $section.id }}"{{ if eq $index 0 }} aria-current="page"{{ end }}>{{ $section.label }}</button>
+                        </summary>
+                        <ul>
+                          {{ range $item := $section.children }}
+                            <li><button type="button" data-ds-subsection="{{ $section.id }}-{{ urlize $item }}">{{ $item }}</button></li>
+                          {{ end }}
+                          {{ if eq $section.id "diagnostics" }}
+                            <li><button type="button" data-ds-subsection="diagnostics-architecture-overview">Architecture Overview</button></li>
+                            <li><button type="button" data-ds-subsection="diagnostics-dropdown-inventory">Dropdown Inventory</button></li>
+                            <li><button type="button" data-ds-subsection="diagnostics-dropdown-state-matrix">Dropdown State Matrix</button></li>
+                            <li><button type="button" data-ds-subsection="diagnostics-keyboard-verification">Keyboard Verification</button></li>
+                            <li><button type="button" data-ds-subsection="diagnostics-visual-qa">Visual QA</button></li>
+                          {{ end }}
+                          {{ if eq $section.id "foundations" }}
+                            <li><button type="button" data-ds-subsection="foundations-background-stacks">Background Stacks</button></li>
+                            <li><button type="button" data-ds-subsection="foundations-glass-surfaces">Glass Surfaces</button></li>
+                            <li><button type="button" data-ds-subsection="foundations-component-surfaces">Component Surfaces</button></li>
+                            <li><button type="button" data-ds-subsection="foundations-surface-variants">Surface Variants</button></li>
+                            <li><button type="button" data-ds-subsection="foundations-borders">Borders</button></li>
+                            <li><button type="button" data-ds-subsection="foundations-elevation">Elevation</button></li>
+                            <li><button type="button" data-ds-subsection="foundations-focus-states">Focus States</button></li>
+                            <li><button type="button" data-ds-subsection="foundations-responsive-rules">Responsive Rules</button></li>
+                            <li><button type="button" data-ds-subsection="foundations-token-map">Token Role Map</button></li>
+                            <li><button type="button" data-ds-subsection="foundations-rights-categories">Rights Categories</button></li>
+                            <li><button type="button" data-ds-subsection="foundations-sound">Sound Library</button></li>
+                          {{ end }}
+                          {{ if eq $section.id "primitives" }}
+                            <li><button type="button" data-ds-subsection="primitives-helper-tooltip">Helper Tooltip</button></li>
+                            <li><button type="button" data-ds-subsection="primitives-rights-popover">Rich Information Popover</button></li>
+                            <li><button type="button" data-ds-subsection="primitives-overlay-comparison">Dropdown &amp; Overlay Comparison</button></li>
+                          {{ end }}
+                        </ul>
+                      </details>
+                    </li>
+                  {{ end }}
+                </ul>
+              </nav>
+            </div>
+          </details>
+
+          <details id="ds-panel-status" data-component="panel" data-workspace="ds" data-panel name="ds-panel-status" open>
+            <summary data-panel-summary title="Design System implementation status">Status</summary>
+            <div data-panel-content data-panel-controls>
+              <ul class="ds-checklist">
+                <li>Approved patterns are documented.</li>
+                <li>Experimental patterns remain visible.</li>
+                <li>Legacy patterns are identified before migration.</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <footer class="drawer-left__footer"></footer>
+      </aside>
+
+      <main class="ws-ds__canvas" data-layout-no-prompt data-animation="zoomIn" data-anim-when="once"
+        data-anim-duration="1000" data-anim-delay="0">
+        <div class="canvas-toolbar" data-ds-toolbar>
+          <div class="toolbar-left">
+            <button data-toolbar-button class="sprite-button" data-toggle="left" aria-controls="left-drawer" data-controls-drawer="left-drawer"
+              aria-expanded="true" onclick="">
+              {{ partial "sprite.html" (dict "name" "sidebarSquaresLeft" "title" "Show/Hide left panel") }}
+            </button>
+          </div>
+          <div class="toolbar-center">
+            <div class="ds-toolbar-title" data-ds-section-title>Foundations</div>
+          </div>
+          <div class="toolbar-right">
+            <button data-toolbar-button class="sprite-button" data-toggle="right" aria-controls="right-drawer" data-controls-drawer="right-drawer"
+              aria-expanded="true" onclick="">
+              {{ partial "sprite.html" (dict "name" "sidebarSquaresRight" "title" "Show/Hide right panel") }}
+            </button>
+          </div>
+        </div>
+
+        <div class="canvas-view" data-ds-view>
+          <section class="ds-catalog" aria-labelledby="ds-catalog-title">
+            <div class="ds-catalog__header" data-ds-catalog-header>
+              <p class="ds-eyebrow" data-ds-header-eyebrow>Development catalog</p>
+              <h1 id="ds-catalog-title" data-ds-header-title>CinterForge Design System</h1>
+              <p data-ds-header-description>Use this workspace to see how the system is composed, how components behave, and which patterns are approved for reuse.</p>
+            </div>
+            <div class="ds-catalog__content" data-ds-catalog-content>
+              {{ partial "ds/catalog.html" . }}
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <aside id="right-drawer" class="ws-ds__right right-drawer" data-drawer="right" data-drawer-id="right-drawer" data-animation="slideInRight" data-anim-when="once"
+        data-anim-duration="750" data-anim-delay="250">
+        <header class="drawer-right__header">
+          <div class="panel-label">Reference</div>
+        </header>
+        <div class="drawer-right__body">
+          <div class="ds-card ds-card--subtle">
+            <div class="ds-card__title" data-ds-reference-title>How to use this workspace</div>
+            <p data-ds-reference-status>Choose a catalog section or subsection to inspect its implementation reference.</p>
+            <p data-ds-reference-source>Production components remain in their normal partials, Sass modules, and scripts.</p>
+            <p data-ds-reference-context>Use the canvas examples to compare states and behavior before approving a pattern.</p>
+            <p data-ds-reference-consumers>Consumers are recorded as the foundation audit progresses.</p>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+</div>

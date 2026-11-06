@@ -1,0 +1,51 @@
+title = "Collections"
+
+[[groups]]
+title = "Collections"
+header = true
+
+  [[groups.items]]
+  title = "Favorites"
+  href  = "/collections/favorites"
+  icon  = "heart"
+
+  [[groups.items]]
+  title = "Sports Cards"
+  icon  = "trophy"
+  collapsible = false
+
+  [[groups.items]]
+  title = "Card Games"
+  icon  = "sparkles"
+  collapsible = false
+
+  [[groups.items]]
+  title = "Albums"
+  icon  = "albums"
+  collapsible = false
+  expanded    = true
+
+    [[groups.items.children]]
+    title = "Quarterbacks"
+    href  = "/collections/albums/quarterbacks"
+    icon  = "person"
+
+    [[groups.items.children]]
+    title = "Broncos’ Best"
+    href  = "/collections/albums/broncos-best"
+    icon  = "badge"
+
+    [[groups.items.children]]
+    title = "Decks"
+    href  = "/collections/albums/decks"
+    icon  = "stack"
+
+    [[groups.items.children]]
+    title = "Favorites"
+    href  = "/collections/albums/favorites"
+    icon  = "heart"
+
+    [[groups.items.children]]
+    title = "Wishlists"
+    href  = "/collections/albums/wishlists"
+    icon  = "bookmark"

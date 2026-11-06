@@ -1,0 +1,79 @@
+<div class="cf-user-menu" data-component="user-menu" data-auth-state="signed-out">
+  <button
+    class="cf-user-menu__button"
+    type="button"
+    data-user-menu-toggle
+    aria-haspopup="true"
+    aria-expanded="false"
+  >
+    <!-- Avatar: default is signed-out icon; JS/template can swap classes when signed in -->
+    <span class="cf-user-menu__avatar cf-user-menu__avatar--icon" aria-hidden="true">
+      <!-- Person icon SVG -->
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-3.33 0-6 1.34-6 3v1h12v-1c0-1.66-2.67-3-6-3Z" />
+      </svg>
+    </span>
+
+
+    <!-- Signed-in: initials -->
+    {{/*  <span class="cf-user-menu__avatar cf-user-menu__avatar--initials" aria-hidden="true">
+      <span class="cf-user-menu__avatar-initials">KB</span>
+    </span>  */}}
+
+    <!-- Signed-in: image -->
+    {{/*  <span class="cf-user-menu__avatar cf-user-menu__avatar--image" aria-hidden="true">
+      <img src="{{ .UserAvatarURL }}" alt="" />
+    </span>  */}}
+
+
+    <span class="cf-user-menu__label">
+      Account
+    </span>
+
+    <span class="cf-user-menu__chevron" aria-label="Toggle" aria-hidden="true">▾</span>
+  </button>
+
+  <div
+    class="cf-user-menu__dropdown"
+    data-user-menu-dropdown
+    role="menu"
+    aria-label="User menu"
+    hidden
+  >
+    <!-- Signed-in menu -->
+    <div class="cf-user-menu__section" data-auth="signed-in">
+      <button class="cf-user-menu__item" type="button" data-action="open-settings" role="menuitem">
+        <span class="cf-user-menu__item-label">Settings</span>
+      </button>
+
+      <div class="cf-user-menu__divider" role="separator"></div>
+
+      <button class="cf-user-menu__item" type="button" data-action="report-bug" role="menuitem">
+        <span class="cf-user-menu__item-label">Report a bug</span>
+      </button>
+
+      <button class="cf-user-menu__item" type="button" data-action="request-feature" role="menuitem">
+        <span class="cf-user-menu__item-label">Suggest a feature</span>
+      </button>
+
+      <div class="cf-user-menu__divider" role="separator"></div>
+
+      <button class="cf-user-menu__item cf-user-menu__item--danger" type="button" data-action="sign-out" role="menuitem">
+        <span class="cf-user-menu__item-label">Sign out</span>
+      </button>
+    </div>
+
+    <!-- Signed-out menu -->
+    <div class="cf-user-menu__section" data-auth="signed-out">
+      <button class="cf-user-menu__item" type="button" data-action="open-settings" role="menuitem">
+        <span class="cf-user-menu__item-label">Settings</span>
+      </button>
+
+      <div class="cf-user-menu__divider" role="separator"></div>
+
+      <button class="cf-user-menu__item cf-user-menu__item--primary" type="button" data-action="sign-in" role="menuitem">
+        <span class="cf-user-menu__item-label">Sign in</span>
+      </button>
+    </div>
+  </div>
+</div>

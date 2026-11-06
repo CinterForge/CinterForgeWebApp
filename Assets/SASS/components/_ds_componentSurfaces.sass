@@ -1,0 +1,78 @@
+@use 'sass:map'
+@use '../core/tokens/foundations' as f
+
+$-ws-tokens: f.$workspace-switcher
+$-ws-container: map.get($-ws-tokens, 'container')
+$-ws-button: map.get($-ws-tokens, 'button')
+$-ws-active: map.get($-ws-tokens, 'active')
+
+.ds-grid--component-surfaces
+  display: grid
+  gap: .75rem
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr))
+
+.ds-comp-card
+  background: rgba(0,0,0,.12)
+  border: 1px solid rgba(255,255,255,.03)
+  border-radius: .5rem
+  overflow: clip
+
+.ds-comp-card__preview
+  height: 110px
+  display: grid
+  place-items: center
+  border-bottom: 1px solid rgba(0,0,0,.06)
+
+.ds-comp-card__hint
+  font-size: .6rem
+  text-transform: uppercase
+  letter-spacing: .08em
+  color: rgba(255,255,255,.4)
+
+.ds-comp-card__label
+  padding: .35rem .5rem .5rem
+  font-size: .65rem
+  color: rgba(255,255,255,.55)
+
+// bind to your current $component-surfaces map
+// 'drop-uploader': ('bg': #efefef, 'border': #cccccc, ...)
+.ds-comp-surface--drop-uploader
+  background: #efefef
+  border: 1px solid #cccccc
+  box-shadow: rgba(0, 0, 0, 0.4) 0 2px 5px
+  color: #000
+  // overlay the result background as an accent bar
+  &::after
+    content: ''
+    display: block
+    width: 100%
+    height: 16px
+    background: rgba(0, 0, 0, 0.62)
+    position: absolute
+    left: 0
+    bottom: 0
+
+.ds-comp-surface--workspace-container
+  background: map.get($-ws-container, 'bg')
+  border: 1px solid map.get($-ws-container, 'border')
+  box-shadow: map.get($-ws-container, 'shadow')
+  backdrop-filter: blur(map.get($-ws-container, 'blur'))
+  color: map.get($-ws-container, 'text')
+
+.ds-comp-surface--workspace-button
+  background: map.get(map.get($-ws-button, 'hover'), 'bg')
+  border: 1px solid map.get(map.get($-ws-button, 'hover'), 'border')
+  color: map.get($-ws-container, 'text')
+  box-shadow: map.get(map.get($-ws-button, 'hover'), 'shadow')
+  &::after
+    content: 'hover'
+    font-size: .55rem
+    text-transform: uppercase
+    letter-spacing: .08em
+    color: rgba(255,255,255,.6)
+
+.ds-comp-surface--workspace-active
+  background: map.get($-ws-active, 'bg')
+  border: 1px solid map.get($-ws-active, 'border')
+  box-shadow: map.get($-ws-active, 'shadow')
+  color: map.get($-ws-active, 'text')

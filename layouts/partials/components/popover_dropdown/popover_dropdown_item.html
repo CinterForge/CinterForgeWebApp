@@ -1,0 +1,111 @@
+{{ $root := .root }}
+{{ $item := .item }}
+{{ $variant := .variant }}
+{{ $selectedValue := .selectedValue }}
+{{ $layout := or $item.layout "menu" }}
+{{ $value := or $item.value $item.id $item.title }}
+{{ $title := or $item.title "Untitled" }}
+{{ $selected := or $item.selected (eq (printf "%v" $selectedValue) (printf "%v" $value)) }}
+{{ $disabled := $item.disabled }}
+{{ $isStatic := or $item.static (eq $variant "popover") }}
+{{ $tag := cond $isStatic "div" (cond (or (eq $variant "nav") $item.href) "a" "button") }}
+{{ $role := "" }}
+{{ if eq $variant "menu" }}
+  {{ $role = "menuitem" }}
+{{ else if or (eq $variant "select") (eq $variant "listbox") }}
+  {{ $role = "option" }}
+{{ end }}
+
+<li data-role="item">
+   {{/* Dropdown wrapper: roles/attributes stay here; shared anatomy delegated to action_row */}}
+   {{ if eq $tag "a" }}
+     <a
+       {{ with $item.class }}class="{{ . }}"{{ end }}
+       {{ with $item.href }}href="{{ . }}"{{ end }}
+      data-role="option"
+      data-layout="{{ $layout }}"
+      data-value="{{ $value }}"
+       {{ with $item.name }}name="{{ . }}"{{ end }}
+       {{ with (or $item.action (index $item "data-action")) }}data-action="{{ . }}"{{ end }}
+       {{ with $item.exportAction }}data-export-action="{{ . }}"{{ end }}
+       {{ with $item.kind }}data-kind="{{ . }}"{{ end }}
+       {{ with $item.wrap }}data-wrap="{{ . }}"{{ end }}
+       {{ if $disabled }}data-state="disabled" aria-disabled="true"{{ end }}
+      role="{{ $role }}"
+       {{ if ne $variant "menu" }}aria-selected="{{ if $selected }}true{{ else }}false{{ end }}"{{ end }}
+       {{ with $item.titleAttr }}title="{{ . }}"{{ end }}
+       {{ with $item.onclick }}onclick="{{ . }}"{{ end }}
+     >
+       {{ partial "components/action_row.html" (dict
+         "layout" $layout
+         "progress" $item.progress
+         "leading" $item.leading
+         "eyebrow" $item.eyebrow
+         "title" $title
+         "info" $item.info
+         "meta" $item.meta
+         "shortcut" $item.shortcut
+         "trailing" $item.trailing
+       ) }}
+     </a>
+   {{ else if eq $tag "div" }}
+     <div
+       {{ with $item.class }}class="{{ . }}"{{ end }}
+      data-role="option"
+      data-layout="{{ $layout }}"
+       {{ with $value }}data-value="{{ . }}"{{ end }}
+       {{ with $item.name }}name="{{ . }}"{{ end }}
+       {{ with (or $item.action (index $item "data-action")) }}data-action="{{ . }}"{{ end }}
+       {{ with $item.exportAction }}data-export-action="{{ . }}"{{ end }}
+       {{ with $item.kind }}data-kind="{{ . }}"{{ end }}
+       {{ with $item.wrap }}data-wrap="{{ . }}"{{ end }}
+      data-static="true"
+       {{ if $role }}role="{{ $role }}"{{ end }}
+       {{ if and $role (ne $variant "menu") }}aria-selected="{{ if $selected }}true{{ else }}false{{ end }}"{{ end }}
+       {{ with $item.titleAttr }}title="{{ . }}"{{ end }}
+       {{ with $item.onclick }}onclick="{{ . }}"{{ end }}
+     >
+       {{ partial "components/action_row.html" (dict
+         "layout" $layout
+         "progress" $item.progress
+         "leading" $item.leading
+         "eyebrow" $item.eyebrow
+         "title" $title
+         "info" $item.info
+         "meta" $item.meta
+         "shortcut" $item.shortcut
+         "trailing" $item.trailing
+       ) }}
+     </div>
+   {{ else }}
+     <button
+       {{ with $item.class }}class="{{ . }}"{{ end }}
+      type="button"
+      data-role="option"
+      data-layout="{{ $layout }}"
+      data-value="{{ $value }}"
+       {{ with $item.name }}name="{{ . }}"{{ end }}
+       {{ with (or $item.action (index $item "data-action")) }}data-action="{{ . }}"{{ end }}
+       {{ with $item.exportAction }}data-export-action="{{ . }}"{{ end }}
+       {{ with $item.kind }}data-kind="{{ . }}"{{ end }}
+       {{ with $item.wrap }}data-wrap="{{ . }}"{{ end }}
+       {{ if $disabled }}data-state="disabled"{{ end }}
+       {{ if $disabled }}disabled{{ end }}
+      role="{{ $role }}"
+       {{ if ne $variant "menu" }}aria-selected="{{ if $selected }}true{{ else }}false{{ end }}"{{ end }}
+       {{ with $item.titleAttr }}title="{{ . }}"{{ end }}
+       {{ with $item.onclick }}onclick="{{ . }}"{{ end }}
+     >
+       {{ partial "components/action_row.html" (dict
+         "layout" $layout
+         "progress" $item.progress
+         "leading" $item.leading
+         "eyebrow" $item.eyebrow
+         "title" $title
+         "info" $item.info
+         "meta" $item.meta
+         "shortcut" $item.shortcut
+         "trailing" $item.trailing
+       ) }}
+  {{ end }}
+</li>

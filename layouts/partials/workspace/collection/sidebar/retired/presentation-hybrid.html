@@ -1,0 +1,116 @@
+{{- $collection := .Collection -}}
+{{- $finderCardfileID := .FinderCardfileID -}}
+
+{{/*
+  presentation-hybrid.html — Hybrid panel renderer (Phase 2: adds panel metadata).
+
+  Each panel now emits stable section attributes so runtime code can identify
+  panels without relying on display title text. The mapping is inline here for
+  designer inspectability; future phases may externalize it to a registry.
+*/}}
+
+{{/* Panel metadata map: group name → {sectionKey, dataKind, panelType, scope, parent} */}}
+{{- $panelMeta := dict
+  "steam stuff" (dict "sectionKey" "steam" "dataKind" "catalog" "panelType" "catalog-with-local-state")
+  "conversations" (dict "sectionKey" "conversations" "dataKind" "static" "panelType" "static")
+  "control cards" (dict "sectionKey" "control" "dataKind" "real-folder" "panelType" "card-folders" "scope" "control" "parent" "")
+  "source cards" (dict "sectionKey" "source" "dataKind" "real-folder" "panelType" "media-source-group")
+  "craftmaster" (dict "sectionKey" "craftmaster" "dataKind" "real-folder" "panelType" "grouped-cards" "scope" "craftmaster" "parent" "")
+  "tcg" (dict "sectionKey" "tcg" "dataKind" "real-folder" "panelType" "deck-capable-card-folders" "scope" "tcg" "parent" "")
+  "vault" (dict "sectionKey" "vault" "dataKind" "aggregate" "panelType" "valuation-summary")
+  "collections" (dict "sectionKey" "collections" "dataKind" "virtual-folder" "panelType" "reference-sets")
+  "collections focus" (dict "sectionKey" "collections_focus" "dataKind" "static" "panelType" "static")
+-}}
+
+<div class="sidebar__section collection-sidebar-panels collection-sidebar-panels--hybrid"> <!-- style="overflow: visible;" -->
+	{{ range $g := $collection }}
+	{{- $groupName := printf "%v" $g.group -}}
+	{{- $normalizedGroup := lower (replace $groupName "_" " ") -}}
+	{{- $meta := index $panelMeta $normalizedGroup | default (dict "sectionKey" $normalizedGroup "dataKind" "static" "panelType" "unknown") -}}
+	<details class="collection-panel" {{ if or (eq $normalizedGroup "steam stuff") (eq $normalizedGroup "control cards") }}open{{ end }} data-section-key="{{ $meta.sectionKey }}" data-data-kind="{{ $meta.dataKind }}" data-panel-type="{{ $meta.panelType }}" {{ with $meta.scope }}data-cardfile-scope="{{ . }}"{{ end }} {{ with $meta.parent }}data-cardfile-parent="{{ . }}"{{ end }}> <!--  style="overflow: visible;" -->
+		<summary class="collection-panel__summary">
+			<h3 class="collection-panel__title">{{ $g.group }}</h3>
+			<span class="collection-panel__summary-meta">
+				{{ if eq $normalizedGroup "control cards" }}
+        <button
+          type="button"
+          class="collection-panel__summary-action collection-panel__summary-action--folder sprite-button"
+          data-toolbar-button
+          data-collection-folder-menu-trigger
+          aria-label="Add new folder"
+          title="Add new folder">
+          {{ partial "sprite.html" (dict "name" "folderBadgePlus" "title" "Add new folder") }}
+        </button>
+        <button
+          type="button"
+          class="collection-panel__summary-action collection-panel__summary-action--new sprite-button"
+          data-toolbar-button
+          data-collection-action-menu-trigger
+          aria-label="New Card"
+          title="New Card">
+          {{ partial "sprite.html" (dict "name" "plus" "title" "New Card") }}
+        </button>
+        {{ end }}
+        {{ if eq $g.group "TCG" }}
+        <button
+          type="button"
+          class="collection-panel__summary-action collection-panel__summary-action--folder sprite-button"
+          data-toolbar-button
+          data-collection-folder-menu-trigger
+          aria-label="Add new folder"
+          title="Add new folder">
+          {{ partial "sprite.html" (dict "name" "folderBadgePlus" "title" "Add new folder") }}
+        </button>
+        <button
+          type="button"
+          class="collection-panel__summary-action collection-panel__summary-action--new sprite-button"
+          data-toolbar-button
+          data-collection-action-menu-trigger
+          aria-label="New Card"
+          title="New Card">
+          {{ partial "sprite.html" (dict "name" "plus" "title" "New Card") }}
+        </button>
+        {{ end }}
+        {{ if eq $g.group "CraftMaster" }}
+        <button
+          type="button"
+          class="collection-panel__summary-action collection-panel__summary-action--folder sprite-button"
+          data-toolbar-button
+          data-collection-folder-menu-trigger
+          aria-label="Add new folder"
+          title="Add new folder">
+          {{ partial "sprite.html" (dict "name" "folderBadgePlus" "title" "Add new folder") }}
+        </button>
+        <button
+          type="button"
+          class="collection-panel__summary-action collection-panel__summary-action--open sprite-button"
+          data-toolbar-button
+          name="collection-craftmaster-open"
+          data-action="open-craftmaster-mode"
+          aria-label="Open CraftMaster in Forge"
+          title="Open CraftMaster in Forge"
+          onclick="event.preventDefault(); event.stopPropagation(); return Cinter.HandleCommand(this);">
+          {{ partial "sprite.html" (dict "name" "arrowRight" "title" "Open CraftMaster in Forge") }}
+        </button>
+        {{ end }}
+        {{ with $g.headerNote }}<span class="badge">{{ . }}</span>{{ end }}
+        <span class="collection-panel__chevron" aria-label="Toggle" aria-hidden="true">▶</span>
+      </span>
+    </summary>
+    <div class="collection-panel__body{{ if eq $normalizedGroup "control cards" }} control-card-folder{{ end }}">
+      {{ if eq $normalizedGroup "control cards" }}
+      <section class="promptcard-tree" aria-label="Media folders">
+        <ul class="promptcard-tree__list" role="tree" data-cardfile-tree
+          data-cardfile-owner="{{ $finderCardfileID }}"></ul>
+      </section>
+      {{ else }}
+      {{ partial "workspace/collection/sidebar/hybrid-tree.html" (dict
+      "Nodes" $g.nodes
+      "Level" 1
+      "SectionName" $g.group
+      ) }}
+      {{ end }}
+    </div>
+  </details>
+  {{ end }}
+</div>

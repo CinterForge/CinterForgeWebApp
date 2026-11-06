@@ -1,0 +1,670 @@
+// =============================================================================
+// Animation Library — HopeWebApp
+// =============================================================================
+// Purpose:
+//   Data‑attribute driven animation set for SPA workspaces.
+//   Categories: Base, Transitional (Enter/Exit), Static (In‑Place).
+//
+// Implementation / How‑To:
+//   1) Apply a data attribute with the animation name:
+//        <div data-animation="slideInUp"></div>
+//        or <div data-animation="slideInUp" data-anim-duration="300" data-anim-delay="150"></div>
+//   2) Control timing per element or class:
+//        style="animation-duration:.6s; animation-delay:.1s; animation-iteration-count:1"
+//   3) Pair enter/exit variants for coherent flows:
+//        slideInUp ↔ slideOutDown, fadeIn ↔ fadeOut, rotateIn ↔ rotateOut, etc.
+//   4) Depth transitions use place* for foreground-to-plane motion and
+//        surface* for behind-plane-to-surface motion.
+//   5) 3D-friendly effects use translate3d/scale3d/perspective to leverage GPU.
+//
+// Notes:
+//   • SASS (indented) syntax — keep indentation exact.
+//   • All [data-animation] blocks have matching @keyframes of the same name.
+// =============================================================================
+
+@use 'sass:map'
+@use './variables' as var
+@use './mixins' as mix
+
+// Base — sensible defaults for all animated elements
+body
+  -webkit-backface-visibility: hidden
+  backface-visibility: hidden
+
+[data-animation]
+  animation-duration: map.get(var.$motion-duration, 'dramatic')
+  animation-fill-mode: both
+
+[data-animation-short]
+  animation-duration: map.get(var.$motion-duration, 'short')
+  animation-fill-mode: both
+
+[data-animation-long]
+  animation-duration: map.get(var.$motion-duration, 'extended')
+  animation-fill-mode: both
+
+// defaultState
+[data-animation="defaultState"]
+  animation-name: defaultState
+  animation-duration: map.get(var.$motion-duration, 'short')
+  animation-fill-mode: both
+  transition: all
+@keyframes defaultState
+  0%
+    opacity: 1
+  100%
+    opacity: 1
+    transform: scale3d(1, 1, 1), translate3d(0, 0, 0)
+
+
+// =============================================================================
+// TRANSITIONAL — ENTER
+// =============================================================================
+
+// placeIn — foreground content settles onto the working plane
+[data-animation="placeIn"]
+  animation-name: placeIn
+@keyframes placeIn
+  0%
+    opacity: 0
+    transform: perspective(1000px) translate3d(0, 0, 160px) scale3d(1.12, 1.12, 1)
+  100%
+    opacity: 1
+    transform: perspective(1000px) translate3d(0, 0, 0) scale3d(1, 1, 1)
+
+// surfaceIn — content emerges from behind the working plane
+[data-animation="surfaceIn"]
+  animation-name: surfaceIn
+@keyframes surfaceIn
+  0%
+    opacity: 0
+    transform: perspective(1000px) translate3d(0, 0, -160px) scale3d(0.88, 0.88, 1)
+  100%
+    opacity: 1
+    transform: perspective(1000px) translate3d(0, 0, 0) scale3d(1, 1, 1)
+
+// cardFanOpen — a stacked card group opens into a staggered fan
+[data-animation="cardFanOpen"]
+  animation-name: cardFanOpen
+@keyframes cardFanOpen
+  0%
+    opacity: 0
+    transform: rotate(0deg) translateX(0) translateY(0)
+  100%
+    opacity: 1
+    transform: rotate(calc(var(--card-fan-offset, 0) * -3deg)) translateX(calc(var(--card-fan-offset, 0) * -30px)) translateY(calc(var(--card-fan-offset, 0) * 3px))
+
+// fadeIn — simple opacity reveal
+[data-animation="fadeIn"]
+  animation-name: fadeIn
+@keyframes fadeIn
+  0%
+    opacity: 0
+  100%
+    opacity: 1
+
+
+// zoomIn — scale from 0.3 → 1 with opacity ramp (was a 50% opacity:1, changed to 38% 0, 62% 0.38)
+[data-animation="zoomIn"]
+  animation-name: zoomIn
+@keyframes zoomIn
+  0%
+    opacity: 0
+    transform: scale3d(0.3, 0.3, 0.3)
+  38%
+    opacity: 0
+  62%
+    opacity: 0.38
+  100%
+    opacity: 1
+    transform: scale3d(1, 1, 1)
+
+// rotateIn — spin into place from -200deg
+[data-animation="rotateIn"]
+  animation-name: rotateIn
+@keyframes rotateIn
+  0%
+    transform-origin: center
+    transform: rotate(-200deg)
+    opacity: 0
+  100%
+    transform-origin: center
+    transform: rotate(0)
+    opacity: 1
+
+// slideInUp — rise from below with fade
+[data-animation="slideInUp"]
+  animation-name: slideInUp
+@keyframes slideInUp
+  0%
+    transform: translate3d(0, 100%, 0)
+    opacity: 0
+  100%
+    transform: translate3d(0, 0, 0)
+    opacity: 1
+
+// slideInDown — drop from above with fade
+[data-animation="slideInDown"]
+  animation-name: slideInDown
+@keyframes slideInDown
+  0%
+    transform: translate3d(0, -100%, 0)
+    opacity: 0
+  100%
+    transform: translate3d(0, 0, 0)
+    opacity: 1
+
+// slideInLeft — move in from the left
+[data-animation="slideInLeft"]
+  animation-name: slideInLeft
+@keyframes slideInLeft
+  0%
+    transform: translate3d(-100%, 0, 0)
+    opacity: 0
+  100%
+    transform: translate3d(0, 0, 0)
+    opacity: 1
+
+// slideInRight — move in from the right
+[data-animation="slideInRight"]
+  animation-name: slideInRight
+@keyframes slideInRight
+  0%
+    transform: translate3d(100%, 0, 0)
+    opacity: 0
+  100%
+    transform: translate3d(0, 0, 0)
+    opacity: 1
+
+// flipInX — 3D flip (X axis) into view
+[data-animation="flipInX"]
+  animation-name: flipInX
+  backface-visibility: hidden
+@keyframes flipInX
+  0%
+    transform: perspective(1000px) rotateX(90deg)
+    opacity: 0
+  100%
+    transform: perspective(1000px) rotateX(0)
+    opacity: 1
+
+// flipInY — 3D flip (Y axis) into view
+[data-animation="flipInY"]
+  animation-name: flipInY
+  backface-visibility: hidden
+@keyframes flipInY
+  0%
+    transform: perspective(1000px) rotateY(90deg)
+    opacity: 0
+  100%
+    transform: perspective(1000px) rotateY(0)
+    opacity: 1
+
+// bounceIn — compact feedback cue used by SettingsPanel and workspace actions
+[data-animation="bounceIn"]
+  animation-name: bounceIn
+@keyframes bounceIn
+  0%
+    opacity: 0
+    transform: scale3d(.3, .3, .3)
+  50%
+    opacity: 1
+    transform: scale3d(1.05, 1.05, 1.05)
+  70%
+    transform: scale3d(.95, .95, .95)
+  100%
+    transform: scale3d(1, 1, 1)
+
+// =============================================================================
+// TRANSITIONAL — EXIT
+// =============================================================================
+
+// placeOut — working-plane content moves toward the foreground
+[data-animation="placeOut"]
+  animation-name: placeOut
+@keyframes placeOut
+  0%
+    opacity: 1
+    transform: perspective(1000px) translate3d(0, 0, 0) scale3d(1, 1, 1)
+  100%
+    opacity: 0
+    transform: perspective(1000px) translate3d(0, 0, 160px) scale3d(1.12, 1.12, 1)
+
+// surfaceOut — working-plane content recedes behind the working plane
+[data-animation="surfaceOut"]
+  animation-name: surfaceOut
+@keyframes surfaceOut
+  0%
+    opacity: 1
+    transform: perspective(1000px) translate3d(0, 0, 0) scale3d(1, 1, 1)
+  100%
+    opacity: 0
+    transform: perspective(1000px) translate3d(0, 0, -160px) scale3d(0.88, 0.88, 1)
+
+// cardFanClose — a fan collapses back into a stacked card group
+[data-animation="cardFanClose"]
+  animation-name: cardFanClose
+@keyframes cardFanClose
+  0%
+    opacity: 1
+    transform: rotate(calc(var(--card-fan-offset, 0) * -3deg)) translateX(calc(var(--card-fan-offset, 0) * -30px)) translateY(calc(var(--card-fan-offset, 0) * 3px))
+  100%
+    opacity: 0
+    transform: rotate(0deg) translateX(0) translateY(0)
+
+// fadeOut — opacity to 0
+[data-animation="fadeOut"]
+  animation-name: fadeOut
+@keyframes fadeOut
+  0%
+    opacity: 1
+  100%
+    opacity: 0
+
+// zoomOut — shrink to 0.3 with fade
+[data-animation="zoomOut"]
+  animation-name: zoomOut
+@keyframes zoomOut
+  0%
+    opacity: 1
+  50%
+    opacity: 0
+    transform: scale3d(0.3, 0.3, 0.3)
+  100%
+    opacity: 0
+    transform: scale3d(0.3, 0.3, 0.3)
+
+// rotateOut — spin away to 200deg with fade
+[data-animation="rotateOut"]
+  animation-name: rotateOut
+@keyframes rotateOut
+  0%
+    transform-origin: center
+    opacity: 1
+  100%
+    transform-origin: center
+    transform: rotate(200deg)
+    opacity: 0
+
+// slideOutUp — exit upward and fade
+[data-animation="slideOutUp"]
+  animation-name: slideOutUp
+@keyframes slideOutUp
+  0%
+    transform: translate3d(0, 0, 0)
+    opacity: 1
+  100%
+    transform: translate3d(0, -100%, 0)
+    opacity: 0
+
+// slideOutDown — exit downward and fade
+[data-animation="slideOutDown"]
+  animation-name: slideOutDown
+@keyframes slideOutDown
+  0%
+    transform: translate3d(0, 0, 0)
+    opacity: 1
+  100%
+    transform: translate3d(0, 100%, 0)
+    opacity: 0
+
+// slideOutLeft — exit to the left
+[data-animation="slideOutLeft"]
+  animation-name: slideOutLeft
+@keyframes slideOutLeft
+  0%
+    transform: translate3d(0, 0, 0)
+    opacity: 1
+  100%
+    transform: translate3d(-100%, 0, 0)
+    opacity: 0
+
+// slideOutRight — exit to the right
+[data-animation="slideOutRight"]
+  animation-name: slideOutRight
+@keyframes slideOutRight
+  0%
+    transform: translate3d(0, 0, 0)
+    opacity: 1
+  100%
+    transform: translate3d(100%, 0, 0)
+    opacity: 0
+
+// hinge — swing from top-left like a door, then drop
+[data-animation="hinge"]
+  animation-duration: 2s
+  animation-name: hinge
+@keyframes hinge
+  0%
+    transform: rotate(0)
+    transform-origin: top left
+    animation-timing-function: ease-in-out
+  20%, 60%
+    transform: rotate(80deg)
+    transform-origin: top left
+    animation-timing-function: ease-in-out
+  40%, 80%
+    transform: rotate(60deg)
+    transform-origin: top left
+    animation-timing-function: ease-in-out
+  100%
+    transform: translateY(700px)
+    opacity: 0
+
+// hingeTopRight — swing from top-right, then drop
+[data-animation="hingeTopRight"]
+  @include mix.anim-timing(2s)
+  @include mix.anim-attach(hingeTopRight)
+@keyframes hingeTopRight
+  0%
+    transform: rotate(0)
+    transform-origin: top right
+    animation-timing-function: ease-in-out
+  20%, 60%
+    transform: rotate(-80deg)
+    transform-origin: top right
+    animation-timing-function: ease-in-out
+  40%, 80%
+    transform: rotate(-60deg)
+    transform-origin: top right
+    animation-timing-function: ease-in-out
+  100%
+    transform: translateY(700px)
+    opacity: 0
+
+// hingeBottomLeft — swing from bottom-left, then drop outward
+[data-animation="hingeBottomLeft"]
+  @include mix.anim-timing(2s)
+  @include mix.anim-attach(hingeBottomLeft)
+@keyframes hingeBottomLeft
+  0%
+    transform: rotate(0)
+    transform-origin: bottom left
+    animation-timing-function: ease-in-out
+  20%, 60%
+    transform: rotate(-80deg)
+    transform-origin: bottom left
+    animation-timing-function: ease-in-out
+  40%, 80%
+    transform: rotate(-60deg)
+    transform-origin: bottom left
+    animation-timing-function: ease-in-out
+  100%
+    transform: translateY(700px)
+    opacity: 0
+
+// hingeBottomRight — swing from bottom-right, then drop outward
+[data-animation="hingeBottomRight"]
+  @include mix.anim-timing(2s)
+  @include mix.anim-attach(hingeBottomRight)
+@keyframes hingeBottomRight
+  0%
+    transform: rotate(0)
+    transform-origin: bottom right
+    animation-timing-function: ease-in-out
+  20%, 60%
+    transform: rotate(80deg)
+    transform-origin: bottom right
+    animation-timing-function: ease-in-out
+  40%, 80%
+    transform: rotate(60deg)
+    transform-origin: bottom right
+    animation-timing-function: ease-in-out
+  100%
+    transform: translateY(700px)
+    opacity: 0
+
+// =============================================================================
+// STATIC — IN‑PLACE (Attention Seekers)
+// =============================================================================
+
+// flash — quick blink
+[data-animation="flash"]
+  animation-name: flash
+@keyframes flash
+  0%, 50%, 100%
+    opacity: 1
+  25%, 75%
+    opacity: 0
+
+// shake — small left/right jitter
+[data-animation="shake"]
+  animation-name: shake
+@keyframes shake
+  0%, 100%
+    transform: translateX(0)
+  10%, 30%, 50%, 70%, 90%
+    transform: translateX(-10px)
+  20%, 40%, 60%, 80%
+    transform: translateX(10px)
+
+// bounce — vertical bounce with easing beats
+[data-animation="bounce"]
+  animation-name: bounce
+@keyframes bounce
+  0%, 20%, 50%, 80%, 100%
+    transform: translateY(0)
+  40%
+    transform: translateY(-30px)
+  60%
+    transform: translateY(-15px)
+
+// tada — playful scale & rotate hits
+[data-animation="tada"]
+  animation-name: tada
+@keyframes tada
+  0%
+    transform: scale(1)
+  10%, 20%
+    transform: scale(0.9) rotate(-3deg)
+  30%, 50%, 70%, 90%
+    transform: scale(1.1) rotate(3deg)
+  40%, 60%, 80%
+    transform: scale(1.1) rotate(-3deg)
+  100%
+    transform: scale(1) rotate(0)
+
+// swing — pendulum swing around top center
+[data-animation="swing"]
+  transform-origin: top center
+  animation-name: swing
+@keyframes swing
+  20%
+    transform: rotate(15deg)
+  40%
+    transform: rotate(-10deg)
+  60%
+    transform: rotate(5deg)
+  80%
+    transform: rotate(-5deg)
+  100%
+    transform: rotate(0deg)
+
+// wobble — horizontal wobble with subtle rotation
+[data-animation="wobble"]
+  animation-name: wobble
+@keyframes wobble
+  0%
+    transform: translateX(0%)
+  15%
+    transform: translateX(-25%) rotate(-5deg)
+  30%
+    transform: translateX(20%) rotate(3deg)
+  45%
+    transform: translateX(-15%) rotate(-3deg)
+  60%
+    transform: translateX(10%) rotate(2deg)
+  75%
+    transform: translateX(-5%) rotate(-1deg)
+  100%
+    transform: translateX(0%)
+
+// pulse — gentle scale up then settle
+[data-animation="pulse"]
+  animation-name: pulse
+@keyframes pulse
+  0%
+    transform: scale3d(1, 1, 1)
+  50%
+    transform: scale3d(1.05, 1.05, 1.05)
+  100%
+    transform: scale3d(1, 1, 1)
+
+// rubberBand — elastic stretch & squeeze
+[data-animation="rubberBand"]
+  animation-name: rubberBand
+@keyframes rubberBand
+  0%
+    transform: scale3d(1, 1, 1)
+  30%
+    transform: scale3d(1.25, 0.75, 1)
+  40%
+    transform: scale3d(0.75, 1.25, 1)
+  50%
+    transform: scale3d(1.15, 0.85, 1)
+  65%
+    transform: scale3d(0.95, 1.05, 1)
+  75%
+    transform: scale3d(1.05, 0.95, 1)
+  100%
+    transform: scale3d(1, 1, 1)
+
+// heartBeat — cardiogram‑like emphasis beats
+[data-animation="heartBeat"]
+  animation-name: heartBeat
+@keyframes heartBeat
+  0%
+    transform: scale(1)
+  14%
+    transform: scale(1.3)
+  28%
+    transform: scale(1)
+  42%
+    transform: scale(1.3)
+  70%
+    transform: scale(1)
+
+// =============================================================================
+// STATIC — 3D
+// =============================================================================
+
+// flipOutX — 3D flip (X axis) out of view
+[data-animation="flipOutX"]
+  animation-name: flipOutX
+  backface-visibility: hidden
+@keyframes flipOutX
+  0%
+    transform: perspective(1000px) rotateX(0)
+    opacity: 1
+  100%
+    transform: perspective(1000px) rotateX(-90deg)
+    opacity: 0
+
+// flipOutY — 3D flip (Y axis) out of view
+[data-animation="flipOutY"]
+  animation-name: flipOutY
+  backface-visibility: hidden
+@keyframes flipOutY
+  0%
+    transform: perspective(1000px) rotateY(0)
+    opacity: 1
+  100%
+    transform: perspective(1000px) rotateY(-90deg)
+    opacity: 0
+
+// rotateY3D — oscillate around Y (left side forward first)
+[data-animation="rotateY3D"]
+  animation-name: rotateY3D
+  backface-visibility: hidden
+  transform-origin: center center
+@keyframes rotateY3D
+  0%
+    transform: perspective(1000px) rotateY(-25deg)
+  50%
+    transform: perspective(1000px) rotateY(25deg)
+  100%
+    transform: perspective(1000px) rotateY(-25deg)
+
+// doorOpenLeft3D — open toward camera from left edge
+[data-animation="doorOpenLeft3D"]
+    animation-name: doorOpenLeft3D
+    backface-visibility: hidden
+    transform-origin: left center
+@keyframes doorOpenLeft3D
+  0%
+    transform: perspective(1000px) rotateY(-90deg)
+    opacity: 0
+  100%
+    transform: perspective(1000px) rotateY(0)
+    opacity: 1
+
+// doorCloseLeft3D — close away to left edge
+[data-animation="doorCloseLeft3D"]
+    animation-name: doorCloseLeft3D
+    backface-visibility: hidden
+    transform-origin: left center
+@keyframes doorCloseLeft3D
+  0%
+    transform: perspective(1000px) rotateY(0)
+    opacity: 1
+  100%
+    transform: perspective(1000px) rotateY(-90deg)
+    opacity: 0
+
+// doorOpenRight3D — open toward camera from right edge
+[data-animation="doorOpenRight3D"]
+    animation-name: doorOpenRight3D
+    backface-visibility: hidden
+    transform-origin: right center
+@keyframes doorOpenRight3D
+  0%
+    transform: perspective(1000px) rotateY(90deg)
+    opacity: 0
+  100%
+    transform: perspective(1000px) rotateY(0)
+    opacity: 1
+
+// popInZ — come forward from depth
+[data-animation="popInZ"]
+    animation-name: popInZ
+@keyframes popInZ
+  0%
+    transform: perspective(1000px) translateZ(-200px)
+    opacity: 0
+  100%
+    transform: perspective(1000px) translateZ(0)
+    opacity: 1
+
+// popOutZ — recede into depth
+[data-animation="popOutZ"]
+    animation-name: popOutZ
+@keyframes popOutZ
+  0%
+    transform: perspective(1000px) translateZ(0)
+    opacity: 1
+  100%
+    transform: perspective(1000px) translateZ(-200px)
+    opacity: 0
+
+// orbitY3D — orbit around viewer while facing front
+[data-animation="orbitY3D"]
+    animation-name: orbitY3D
+    animation-timing-function: linear
+    backface-visibility: hidden
+@keyframes orbitY3D
+  0%
+    transform: perspective(1000px) rotateY(0) translateZ(120px) rotateY(0)
+  100%
+    transform: perspective(1000px) rotateY(360deg) translateZ(120px) rotateY(-360deg)
+
+// floatHover3D — gentle bob with subtle tilt
+[data-animation="floatHover3D"]
+    animation-name: floatHover3D
+    animation-timing-function: ease-in-out
+@keyframes floatHover3D
+  0%
+    transform: perspective(1000px) translateZ(0) rotateX(0) rotateY(0)
+  50%
+    transform: perspective(1000px) translateZ(40px) rotateX(3deg) rotateY(-3deg)
+  100%
+    transform: perspective(1000px) translateZ(0) rotateX(0) rotateY(0)

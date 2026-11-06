@@ -1,0 +1,78 @@
+<div id="WorkspaceUI" class="app-shell app-shell-compact">
+  <div class="brewery-workspace">
+    <div id="brewery-wrapper" class="ws-brewery ws--no-footer __ws--no-toolbar" data-ui="mac" data-brewery>
+
+      <header class="ws-brewery__toolbar" role="toolbar"></header>
+
+      <aside id="left-drawer" class="ws-brewery__left brewery-drawer left-drawer brewery-surface--container" data-drawer="left" data-drawer-id="left-drawer" data-surface="assistant-drawer" data-animation="slideInLeft" data-anim-when="once"
+        data-anim-duration="750" data-anim-delay="250">
+        <header class="brewery-drawer__header">
+          <h2 data-context-label></h2>
+          <div class="panel-label">Assistant</div>
+        </header>
+
+        <div class="brewery-drawer__body">
+          <div class="brewery-environment-status" data-brewery-environment-status></div>
+          <details id="brewery-panel-scaffold" class="brewery-surface--panel" data-component="panel" data-workspace="brewery" data-panel name="brewery-panel-scaffold">
+            <summary data-panel-summary title="Brewery scaffold">Scaffold</summary>
+            <div data-panel-content data-panel-controls class="brewery-surface--panel"></div>
+          </details>
+        </div>
+
+        <footer class="brewery-drawer__footer"></footer>
+      </aside>
+
+      <main class="ws-brewery__canvas brewery-surface--container" data-layout-no-prompt data-animation="zoomIn" data-anim-when="once"
+        data-anim-duration="1000" data-anim-delay="0">
+        <div class="canvas-toolbar" data-brewery-toolbar data-surface="toolbar">
+          <div class="toolbar-left">
+            <button data-toolbar-button class="sprite-button brewery-surface--control" data-toggle="left" aria-controls="left-drawer" data-controls-drawer="left-drawer"
+              aria-expanded="true" onclick="">
+              {{ partial "sprite.html" (dict "name" "sidebarSquaresLeft" "title" "Show/Hide left panel") }}
+            </button>
+          </div>
+          <div class="toolbar-center"></div>
+          <div class="toolbar-right">
+            <button data-toolbar-button class="sprite-button brewery-surface--control" data-toggle="right" aria-controls="right-drawer" data-controls-drawer="right-drawer"
+              aria-expanded="true" onclick="">
+              {{ partial "sprite.html" (dict "name" "sidebarSquaresRight" "title" "Show/Hide right panel") }}
+            </button>
+          </div>
+        </div>
+
+        <template id="brewery-intent-select-template">
+          <span class="brewery-intent__control">
+            <label data-intent-label></label>
+            <select data-intent-select></select>
+          </span>
+        </template>
+        <div class="canvas-intent-bar" data-surface="intent-bar" data-brewery-intent></div>
+        <div class="canvas-view" data-brewery-view data-surface="synergy-canvas"></div>
+        <div class="canvas-diagnostics-bar" data-surface="diagnostics-bar" data-brewery-diagnostics></div>
+      </main>
+
+      <aside id="right-drawer" class="ws-brewery__right brewery-drawer right-drawer brewery-surface--container" data-drawer="right" data-drawer-id="right-drawer" data-surface="deck-drawer" data-animation="slideInRight" data-anim-when="once"
+        data-anim-duration="750" data-anim-delay="250">
+        <header class="brewery-drawer__header">
+          <div class="panel-label">Deck Rail</div>
+          <div class="brewery-drawer__actions">
+            <button type="button" class="brewery-deck-actions__trigger brewery-surface--control" data-brewery-add-cards aria-label="Add cards to Brewery" title="Add cards to Brewery">
+              {{ partial "sprite.html" (dict "name" "plusRectangleTall" "title" "Add cards to Brewery") }}
+            </button>
+            <button type="button" class="brewery-deck-actions__trigger brewery-surface--control" data-brewery-deck-actions aria-haspopup="menu" aria-expanded="false" title="Deck actions">⋯</button>
+            <div class="brewery-deck-actions__menu" data-brewery-deck-actions-menu role="menu" hidden></div>
+          </div>
+        </header>
+        <div class="brewery-drawer__body">
+          <div id="brewery-right-controls" data-brewery-deck-surface class="brewery-surface--panel brewery-surface--deck">
+            <div class="brewery-deck-surface__header" data-brewery-deck-header></div>
+            <div class="brewery-deck-surface__list" data-brewery-deck-list></div>
+          </div>
+        </div>
+        <footer class="brewery-drawer__footer"></footer>
+      </aside>
+
+      <section id="bottom-drawer" class="ws__bottom bottom-drawer" data-drawer="bottom" data-drawer-id="bottom-drawer" aria-hidden="true"></section>
+    </div>
+  </div>
+</div>

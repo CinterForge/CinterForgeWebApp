@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ with .Title }}{{ . }} — {{ end }}{{ .Site.Title }}</title>
+  {{/* Minimal inline styles so this file is self-contained at runtime */}}
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --fg: #eaeff7;
+      --muted: #98a2b3;
+      --accent: #4c8bf5;
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      background: radial-gradient(1200px 800px at 50% -200px, rgba(76, 139, 245, .25), transparent 60%), var(--bg);
+      color: var(--fg);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      display: grid;
+      place-items: center;
+    }
+
+    .splash {
+      display: grid;
+      gap: .75rem;
+      place-items: center;
+      text-align: center;
+    }
+
+    .logo {
+      width: 72px;
+      height: 72px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, rgba(76, 139, 245, .28), rgba(76, 139, 245, .08));
+      border: 1px solid rgba(255, 255, 255, .14);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .12);
+      animation: float 3s ease-in-out infinite;
+    }
+
+    .logo svg {
+      width: 36px;
+      height: 36px;
+      color: var(--fg);
+      opacity: .9;
+    }
+
+    .title {
+      font-weight: 700;
+      letter-spacing: .02em;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: .9375rem;
+    }
+
+    .bar {
+      width: 200px;
+      height: 4px;
+      border-radius: 9999px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, .08);
+    }
+
+    .bar>i {
+      display: block;
+      width: 40%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent);
+      animation: load 1.8s ease-in-out infinite;
+    }
+
+    @keyframes load {
+      0% {
+        transform: translateX(-120%);
+      }
+
+      50% {
+        transform: translateX(60%);
+      }
+
+      100% {
+        transform: translateX(120%);
+      }
+    }
+
+    @keyframes float {
+
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-6px);
+      }
+    }
+  </style>
+  <script>
+    /**
+    * Polls a server endpoint until it is available.
+    * @param {string} url - The URL of the server endpoint to test.
+    * @param {number} maxRetries - The maximum number of retries before giving up.
+    * @param {number} baseDelay - The initial delay in milliseconds before the first retry.
+    * @returns {Promise<void>} - A promise that resolves when the port is available or rejects on timeout.
+    */
+    // async function waitForPort(url, maxRetries = 100, baseDelay = 1000) {
+    //   for (let i = 0; i < maxRetries; i++) {
+    //     try {
+    //       const response = await fetch(url, { method: 'GET' });
+    //       // The server is up if we get any response, even a 404
+    //       if (response.ok) {
+    //         console.log(`Port available at ${url}`);
+    //         return
+    //       }
+    //     } catch (error) {
+    //       // Catch connection errors, which means the server is not ready yet
+    //       console.log(`Connection failed. Retrying... (${i + 1}/${maxRetries})`);
+    //     }
+    //     // Wait with exponential backoff
+    //     const delay = baseDelay;
+    //     await new Promise(resolve => setTimeout(resolve, delay));
+    //   }
+    //   throw new Error(`Timeout: Port at ${url} not available after ${maxRetries} retries.`);
+    // }
+    // // Example usage
+    // const endpointUrl = 'http://127.0.0.1:20380/index.html'; // Replace with your server's endpoint
+    // waitForPort(endpointUrl)
+    //   .then(() => {
+    //     // Start your application here
+    //     window.location.href = "http://127.0.0.1:20380/index.html"
+    //   })
+    //   .catch(error => {
+    //     console.error(error.message);
+    //     // Handle the failure case
+    //   });
+  </script>
+</head>
+
+<body>
+  <main class="splash" role="main" aria-busy="true" aria-live="polite">
+    <div class="logo" aria-hidden="true">
+      <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path
+          d="M12 2a10 10 0 1 0 10 10A10.011 10.011 0 0 0 12 2Zm1 14.59-3.3-3.29a1 1 0 0 1 0-1.42L13 8.59a1 1 0 1 1 1.41 1.41L11.83 12l2.58 2.59A1 1 0 1 1 13 16.59Z" />
+      </svg>
+    </div>
+    <div class="title">{{ .Title | default "Loading" }}</div>
+    <div class="muted">Preparing workspace…</div>
+    <div class="bar" aria-hidden="true"><i></i></div>
+  </main>
+</body>
+
+</html>
+{{/* No external deps; engineering can replace this file at runtime if needed */}}

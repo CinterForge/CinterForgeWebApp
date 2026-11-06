@@ -1,0 +1,3 @@
+baseURL = "https://cinterforge.ucreg.io/websites/dev/"
+publishDir = "../../Builds/websites/dev"
+title = "Cinter WebApp"

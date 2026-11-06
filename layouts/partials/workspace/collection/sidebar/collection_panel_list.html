@@ -1,0 +1,92 @@
+{{/*
+  collection_panel_list.html — Canonical sidebar panel list renderer.
+
+  This is the single panel shell that all presentation variants delegate to.
+  Visual differences (hybrid/panel/classic) are controlled via the `variant`
+  parameter, not by duplicating iteration logic.
+
+  Each panel emits stable metadata attributes so runtime code can identify
+  panels without relying on display title text. Panel chrome (header buttons)
+  is driven by sectionKey rather than title-text matching where possible.
+
+  Parameters:
+    collection     — slice of panel groups from $Collection
+    finderCardfileID — ID for the cardfile tree owner
+    variant        — "hybrid" | "panel" | "classic" (default "hybrid")
+*/}}
+
+{{- $collection := .collection -}}
+{{- $finderCardfileID := .finderCardfileID -}}
+{{- $variant := or .variant "hybrid" -}}
+
+{{/* Panel metadata map: group name → {sectionKey, dataKind, panelType, scope, parent} */}}
+{{- $panelMeta := dict
+   "steam stuff" (dict "sectionKey" "steam" "dataKind" "catalog" "panelType" "catalog-with-local-state")
+   "stories" (dict "sectionKey" "stories" "dataKind" "catalog" "panelType" "story-library")
+   "conversations" (dict "sectionKey" "conversations" "dataKind" "static" "panelType" "static")
+   "control cards" (dict "sectionKey" "control" "dataKind" "real-folder" "panelType" "card-folders" "scope" "control" "parent" "")
+   "source cards" (dict "sectionKey" "source" "dataKind" "real-folder" "panelType" "media-source-group")
+   "craftmaster" (dict "sectionKey" "craftmaster" "dataKind" "real-folder" "panelType" "grouped-cards" "scope" "craftmaster" "parent" "")
+   "experience cards" (dict "sectionKey" "tcg" "dataKind" "real-folder" "panelType" "deck-capable-card-folders" "scope" "tcg" "parent" "")
+   "tcg" (dict "sectionKey" "tcg" "dataKind" "real-folder" "panelType" "deck-capable-card-folders" "scope" "tcg" "parent" "")
+   "vault" (dict "sectionKey" "vault" "dataKind" "aggregate" "panelType" "valuation-summary")
+   "projects" (dict "sectionKey" "projects" "dataKind" "virtual-folder" "panelType" "project-card-set")
+   "collections" (dict "sectionKey" "collections" "dataKind" "virtual-folder" "panelType" "reference-sets")
+   "collections focus" (dict "sectionKey" "collections_focus" "dataKind" "static" "panelType" "static")
+-}}
+
+{{/* Variant-specific CSS class for the outer container */}}
+{{- $containerClass := cond (eq $variant "hybrid") "collection-sidebar-panels--hybrid"
+            (cond (eq $variant "panel") "collection-sidebar-panels--panel"
+                  "collection-sidebar-panels--classic") -}}
+{{- $treeVariant := $variant -}}
+
+<div class="sidebar__section collection-sidebar-panels {{ $containerClass }}">
+	{{ range $g := $collection }}
+	{{- $groupName := printf "%v" $g.group -}}
+	{{- $normalizedGroup := lower (replace $groupName "_" " ") -}}
+	{{- $meta := index $panelMeta $normalizedGroup | default (dict "sectionKey" $normalizedGroup "dataKind" "static" "panelType" "unknown") -}}
+
+	{{/* Variant-specific panel wrapper */}}
+	{{ if eq $variant "hybrid" }}
+		<!-- Removing from open list, for now: (eq $normalizedGroup "collections") (eq $normalizedGroup "steam") -->
+		<details class="collection-panel" {{ if or (eq $normalizedGroup "steam stuff") }}open{{ end }} data-section-key="{{ $meta.sectionKey }}" data-data-kind="{{ $meta.dataKind }}" data-panel-type="{{ $meta.panelType }}" {{ with $meta.scope }}data-cardfile-scope="{{ . }}"{{ end }} {{ with $meta.parent }}data-cardfile-parent="{{ . }}"{{ end }}>
+			<summary class="collection-panel__summary">
+				<h3 class="collection-panel__title">{{ $g.group }}</h3>
+				<span class="collection-panel__summary-meta">
+					{{ partial "workspace/collection/sidebar/panel_actions.html" (dict "sectionKey" $meta.sectionKey "normalizedGroup" $normalizedGroup "headerNote" $g.headerNote "finderCardfileID" $finderCardfileID) }}
+					<span class="collection-panel__chevron" aria-label="Toggle" aria-hidden="true">▶</span>
+				</span>
+			</summary>
+			<div class="collection-panel__body{{ if eq $normalizedGroup "control cards" }} control-card-folder{{ end }}">
+				{{ partial "workspace/collection/sidebar/panel_body.html" (dict "normalizedGroup" $normalizedGroup "finderCardfileID" $finderCardfileID "nodes" $g.nodes "group" $g.group "variant" $treeVariant) }}
+			</div>
+		</details>
+
+	{{ else if eq $variant "panel" }}
+		<details id="{{ printf "collection-panel-group-%s" $g.group | urlize }}" data-component="panel" data-workspace="collection" data-panel name="Group {{ $g.group }}" class="card collection-sidebar-panel collection-sidebar-panel--panel" data-section-key="{{ $meta.sectionKey }}" data-data-kind="{{ $meta.dataKind }}" data-panel-type="{{ $meta.panelType }}" {{ if or (eq $normalizedGroup "collections") (eq $normalizedGroup "steam stuff") (eq $normalizedGroup "steam") }}open{{ end }}>
+			<summary data-panel-summary title="{{ $g.group }}" class="card__header">
+				<h3 class="card__title">{{ $g.group }}</h3>
+				{{ with $g.headerNote }}<span class="badge">{{ . }}</span>{{ end }}
+				{{ partial "workspace/collection/sidebar/panel_actions.html" (dict "sectionKey" $meta.sectionKey "normalizedGroup" $normalizedGroup "headerNote" $g.headerNote "finderCardfileID" $finderCardfileID) }}
+			</summary>
+			<div data-panel-content data-panel-controls class="{{ if eq $normalizedGroup "control cards" }}control-card-folder{{ end }}">
+				{{ partial "workspace/collection/sidebar/panel_body.html" (dict "normalizedGroup" $normalizedGroup "finderCardfileID" $finderCardfileID "nodes" $g.nodes "group" $g.group "variant" $treeVariant) }}
+			</div>
+		</details>
+
+	{{ else }}
+		<article class="card collection-sidebar-panel collection-sidebar-panel--classic" data-section-key="{{ $meta.sectionKey }}" data-data-kind="{{ $meta.dataKind }}" data-panel-type="{{ $meta.panelType }}">
+			<header class="card__header">
+				<h3 class="card__title">{{ $g.group }}</h3>
+				{{ with $g.headerNote }}<span class="badge">{{ . }}</span>{{ end }}
+				{{ partial "workspace/collection/sidebar/panel_actions.html" (dict "sectionKey" $meta.sectionKey "normalizedGroup" $normalizedGroup "headerNote" $g.headerNote "finderCardfileID" $finderCardfileID) }}
+			</header>
+			<div class="collection-sidebar-panel__body collection-sidebar-panel__body--classic{{ if eq $normalizedGroup "control cards" }} control-card-folder{{ end }}">
+				{{ partial "workspace/collection/sidebar/panel_body.html" (dict "normalizedGroup" $normalizedGroup "finderCardfileID" $finderCardfileID "nodes" $g.nodes "group" $g.group "variant" $treeVariant) }}
+			</div>
+		</article>
+	{{ end }}
+
+	{{ end }}
+</div>

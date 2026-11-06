@@ -1,0 +1,26 @@
+{
+  "sounds": [
+    { "name": "Woom02a", "sources": ["/Assets/Audio/Woom02a.mp3"], "bus": "ui", "volume": 0.6 },
+    { "name": "Woom02b", "sources": ["/Assets/Audio/Woom02b.mp3"], "bus": "ui", "volume": 0.6 },
+    { "name": "click", "sources": ["/Assets/Audio/Set001-03-in.mp3"], "bus": "ui", "volume": 0.6 },
+    { "name": "hum", "sources": ["/Assets/Audio/Ambiance01a.mp3"], "bus": "ambient", "volume": 0.6 },
+    { "name": "hover-woom", "sources": ["/Assets/Audio/Hover.ogg", "/Assets/Audio/Hover.mp3"], "bus": "ui", "volume": 0.6 },
+    { "name": "workspace-select", "sources": ["/Assets/Audio/SineTone01aG1.mp3"], "bus": "ui", "volume": 0.7 },
+    { "name": "ambient-hover", "sources": ["/Assets/Audio/Ambiance01a.mp3"], "bus": "ambient", "volume": 0.6 },
+    { "name": "workspace-hover-in", "sources": ["/Assets/Audio/SineTone01aE1.mp3"], "bus": "ui", "volume": 0.6 },
+    { "name": "workspace-hover-out", "sources": ["/Assets/Audio/SineTone01aC1.mp3"], "bus": "ui", "volume": 0.6 },
+    { "name": "hover-in", "sources": ["/Assets/Audio/Set001-01-in.mp3"], "bus": "startup", "volume": 0.6 },
+    { "name": "hover", "sources": ["/Assets/Audio/Set001-05-hover.mp3"], "bus": "startup", "volume": 0.6 },
+    { "name": "hover-out", "sources": ["/Assets/Audio/Set001-02-out.mp3"], "bus": "startup", "volume": 0.6 },
+    { "name": "ping", "sources": ["/Assets/Audio/Ping.ogg", "/Assets/Audio/Ping.mp3"], "bus": "notification", "volume": 0.6 },
+    { "name": "welcome", "sources": ["/Assets/Audio/Welcome01a.mp3"], "bus": "startup", "volume": 0.6 },
+    { "name": "startup", "sources": ["/Assets/Audio/StartSound.ogg", "/Assets/Audio/StartSound.mp3"], "bus": "startup", "volume": 0.6 }
+  ],
+  "bindings": [
+    { "selector": ".propButton", "action": "mouseenter", "sound": "hover-in" },
+    { "selector": ".propButton", "action": "mouseleave", "sound": "hover-out" },
+    { "selector": ".propButton", "action": "loop-hover", "sound": "hover" },
+    { "id": "input1", "action": "focus", "sound": "ping" },
+    { "id": "propertiesHandle", "action": "loop-hover", "sound": "ambient-hover" }
+  ]
+}

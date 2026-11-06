@@ -1,0 +1,67 @@
+{{ $root := .root }}
+{{ $trigger := .trigger }}
+{{ $triggerVariant := or $trigger.variant "inline" }}
+
+{{ $triggerLabelPrimary := $root.selectedTitle }}
+{{ with $root.label }}
+  {{ $triggerLabelPrimary = . }}
+{{ end }}
+{{ with $trigger.label }}
+  {{ with .primary }}
+    {{ $triggerLabelPrimary = . }}
+  {{ end }}
+{{ end }}
+{{ if not $triggerLabelPrimary }}
+  {{ $triggerLabelPrimary = "Select" }}
+{{ end }}
+
+{{ $triggerLabelMeta := "" }}
+{{ with $trigger.label }}
+  {{ with .meta }}
+    {{ $triggerLabelMeta = . }}
+  {{ end }}
+{{ end }}
+
+<button
+  id="{{ .triggerId }}"
+  type="button"
+  data-role="trigger"
+  data-trigger="{{ $triggerVariant }}"
+  {{ with $trigger.class }}class="{{ . }}"{{ end }}
+  popovertarget="{{ .id }}"
+  popovertargetaction="{{ or $trigger.action "toggle" }}"
+  aria-haspopup="{{ .ariaHasPopup }}"
+  aria-expanded="false"
+  {{ with $trigger.ariaLabel }}aria-label="{{ . }}"{{ end }}
+  {{ with $trigger.title }}title="{{ . }}"{{ end }}
+  {{ if $trigger.disabled }}disabled{{ end }}
+>
+  {{ if or $trigger.leading $trigger.icon }}
+    <span data-slot="leading">
+      {{ partial "components/popover_dropdown/popover_dropdown_media.html" (dict
+        "media" (or $trigger.leading $trigger.icon)
+      ) }}
+    </span>
+  {{ end }}
+
+  {{ if ne $triggerVariant "icon" }}
+    <span data-slot="label">
+      <span data-slot="label-primary">{{ $triggerLabelPrimary }}</span>
+      {{ with $triggerLabelMeta }}
+        <span data-slot="label-meta">{{ . }}</span>
+      {{ end }}
+    </span>
+  {{ end }}
+
+  {{ if or $trigger.trailing $trigger.chevron }}
+    <span data-slot="trailing">
+      {{ if $trigger.trailing }}
+        {{ partial "components/popover_dropdown/popover_dropdown_media.html" (dict
+          "media" $trigger.trailing
+        ) }}
+      {{ else if $trigger.chevron }}
+        <span data-icon="chevron" aria-label="Toggle" aria-hidden="true">▼</span>
+      {{ end }}
+    </span>
+  {{ end }}
+</button>

@@ -1,0 +1,27 @@
+{
+	"properties": [],
+	"current": 0,
+	"onboarding": {
+		"version": "2025.03",
+		"steps": [
+			{
+				"id": "viewar_intro",
+				"title": "Welcome to ViewAR Workspace",
+				"body": "The ViewAR workspace allows you to create custom cards, templates, and more.",
+				"targetSelector": "[data-workspace-switcher]",
+				"placement": "bottom",
+				"templateStyle": "onboarding"
+			}
+		]
+	},
+	"tooltips": [
+		{
+			"id": "viewar_workspace_toggle",
+			"title": "Switch Workspaces",
+			"body": "Use the workspace switcher to move between Collection, Identifire, Forge, and more.",
+			"targetSelector": "[data-workspace-switcher]",
+			"placement": "bottom",
+			"templateStyle": "tooltip"
+		}
+	]
+}

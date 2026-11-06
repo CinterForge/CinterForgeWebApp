@@ -1,0 +1,70 @@
+title = "CinterForge"
+
+[[groups]]
+title = "CinterForge"
+header = true
+
+  [[groups.items]]
+  title = "Cards"
+  href  = "/cinterforge/cards"
+  icon  = "folder"
+  count = 42042
+
+  [[groups.items]]
+  title = "In Processing"
+  href  = "/cinterforge/in-processing"
+  icon  = "inbox"
+  count = 32
+
+  [[groups.items]]
+  title = "Storage"
+  icon  = "box"
+  collapsible = true
+  expanded    = true
+
+    [[groups.items.children]]
+    title = "Shelf 1"
+    icon  = "tray"
+    collapsible = true
+    expanded    = true
+
+      [[groups.items.children.children]]
+      title = "Case 1"
+      icon  = "case"
+      collapsible = true
+
+      [[groups.items.children.children]]
+      title = "Case 2"
+      icon  = "case"
+      collapsible = true
+
+      [[groups.items.children.children]]
+      title = "Case 3"
+      icon  = "case"
+      collapsible = true
+
+        [[groups.items.children.children.children]]
+        title  = "Box 1"
+        href   = "/cinterforge/storage/shelf-1/case-3/box-1"
+        icon   = "archive-box"
+        active = true
+        menu   = true
+
+    [[groups.items.children]]
+    title = "Shelf 2"
+    icon  = "tray"
+
+    [[groups.items.children]]
+    title = "Filing Cabinet"
+    icon  = "cabinet"
+    collapsible = true
+
+      [[groups.items.children.children]]
+      title = "Drawer 1"
+      icon  = "star"   # appears “starred” in the mock
+
+  [[groups.items]]
+  title = "Shipping"
+  href  = "/cinterforge/shipping"
+  icon  = "truck"
+  count = 11

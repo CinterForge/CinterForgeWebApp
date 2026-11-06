@@ -1,0 +1,736 @@
+@use "../core/variables" as vars
+@use "../core/mixins" as mixins
+
+// =============================================================================
+// Workspace Base (Draft)
+// -----------------------------------------------------------------------------
+// Intention:
+// - Hold shared workspace shell primitives.
+// - Keep per-workspace files responsible for visual theming + unique features.
+// - Avoid emitting CSS until a workspace opts in via mixin include.
+// =============================================================================
+
+// Shared shell scaffold for 3-column workspaces.
+@mixin ws-shell($left-width, $right-width)
+  display: grid
+  grid-template-columns: $left-width 1fr $right-width
+  grid-template-rows: auto 1fr auto
+  height: 100%
+  min-height: 0
+
+// Shared shell grid used by standard 3-column workspaces with toolbar/bottom rows.
+@mixin ws-shell-grid($gap, $left-width, $right-width, $toolbar-height, $bottom-height, $transition: 220ms ease)
+  display: grid
+  height: 100%
+  width: 100%
+  gap: $gap
+  grid-template-columns: $left-width minmax(0, 1fr) $right-width
+  grid-template-rows: minmax($toolbar-height, auto) minmax(0, 1fr) $bottom-height
+  grid-template-areas: "toolbar toolbar toolbar" "left canvas right" "bottom bottom bottom"
+  transition: grid-template-columns $transition, grid-template-rows $transition
+
+// Shared toolbar container shell used by standard workspaces.
+@mixin ws-toolbar-shell($gap, $padding-inline, $toolbar-height, $fixed-height: 64px, $border-bottom: null, $background: null)
+  pointer-events: auto
+  grid-area: toolbar
+  display: flex
+  align-items: center
+  gap: $gap
+  padding: $gap $padding-inline
+  min-height: $toolbar-height
+  height: $fixed-height
+
+  @if $border-bottom != null
+    border-bottom: $border-bottom
+
+  @if $background != null
+    background: $background
+
+// Shared toolbar button shell used by standard workspace toolbars.
+@mixin ws-toolbar-button-shell($radius-md)
+  button
+    font: inherit
+    color: #999
+    padding: .4rem .7rem
+    border-radius: $radius-md
+    border: 1px solid hsl(0 0% 100% / .12)
+    background: hsla(220, 8%, 16%, 0.162)
+    cursor: pointer
+
+    &[aria-expanded="false"]
+      opacity: .65
+
+    &:hover
+      color: #ccc
+
+// Shared left-drawer column scaffold used by drawer-heavy workspaces.
+@mixin ws-left-drawer-column-shell($space-sm, $panel-divider)
+  display: flex
+  flex-direction: column
+
+  .drawer-left__header
+    flex: 0 0 auto
+    padding: $space-sm $space-sm 0 $space-sm
+
+  .drawer-left__body
+    flex: 1 1 auto
+    min-height: 0
+    overflow-y: auto
+    overflow-x: hidden
+    padding: $space-sm
+    display: flex
+    flex-direction: column
+    gap: $space-sm
+    @include mixins.hide-scrollbars
+
+  .drawer-left__footer
+    flex: 0 0 auto
+    min-height: 0
+
+    &:empty
+      display: none
+
+    &:not(:empty)
+      border-top: $panel-divider
+      padding: $space-sm
+
+// Shared drawer composition shell for workspaces using header/body/footer drawers.
+@mixin ws-drawer-composition($block, $space-sm, $space-xs, $panel-divider: null, $footer-color: rgba(255, 255, 255, 0.52))
+  display: flex
+  flex-direction: column
+  gap: $space-sm
+  min-height: 0
+
+  .#{$block}__header,
+  .#{$block}__footer
+    flex: 0 0 auto
+
+  .#{$block}__header
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: $space-sm
+    padding: $space-sm $space-sm 0 $space-sm
+
+  .#{$block}__actions
+    display: inline-flex
+    align-items: center
+    justify-content: flex-end
+    gap: $space-xs
+    margin-left: auto
+
+  .#{$block}__body
+    flex: 1 1 auto
+    min-height: 0
+    overflow-y: auto
+    overflow-x: hidden
+    display: grid
+    align-content: start
+    gap: $space-sm
+    padding: 0 $space-sm
+    @include mixins.hide-scrollbars
+
+  .#{$block}__footer
+    color: $footer-color
+    font-size: 0.68rem
+    line-height: 1.3
+    padding: 0 $space-sm $space-sm $space-sm
+
+    &:empty
+      display: none
+
+    @if $panel-divider != null
+      &:not(:empty)
+        border-top: $panel-divider
+        padding-top: $space-sm
+
+// Shared workspace wrapper shell used by full-height workspace wrappers.
+@mixin ws-workspace-wrapper-shell($background-stack: null, $min-height: 0)
+  height: 100%
+  padding: 0
+  margin: 0
+  min-height: $min-height
+  background-repeat: no-repeat
+  background-position: center center
+  background-attachment: fixed
+  background-size: cover
+
+  @if $background-stack != null
+    @include mixins.background-stack($background-stack)
+
+// Shared region placement helper for workspace shell areas.
+@mixin ws-region-slot($area, $z-index: null)
+  grid-area: $area
+
+  @if $z-index != null
+    z-index: $z-index
+
+// Shared left/center/right toolbar track alignment shell.
+@mixin ws-canvas-toolbar-track-shell($gap)
+  .toolbar-left,
+  .toolbar-center,
+  .toolbar-right
+    display: inline-flex
+    align-items: center
+    gap: $gap
+
+  .toolbar-left
+    justify-self: start
+
+  .toolbar-center
+    justify-self: center
+
+  .toolbar-right
+    justify-self: end
+
+// Shared canvas-toolbar shell for in-workspace canvas stacks.
+@mixin ws-canvas-toolbar-shell($gap, $background: linear-gradient(90deg, transparent 0%, hsla(220, 8%, 16%, 0.18) 50%, transparent 100%))
+  background: $background
+  width: 100%
+  display: grid
+  grid-template-columns: 1fr auto 1fr
+  align-items: center
+  gap: $gap
+  padding: 0 $gap
+
+// Shared canvas-prompt shell for in-workspace prompt rows.
+@mixin ws-canvas-prompt-shell($gap, $z-index: 188)
+  width: 100%
+  padding: 0 $gap
+  display: flex
+  align-items: center
+  justify-content: center
+  gap: $gap
+  z-index: $z-index
+
+// Shared prompt-panel shell for prompt rows in canvas workspaces.
+@mixin ws-canvas-prompt-panel-shell($gap, $surface, $border, $shadow: 0 4px 16px rgba(0, 0, 0, .32))
+  display: flex
+  flex-direction: column
+  flex-wrap: nowrap
+  align-items: center
+  justify-content: center
+  gap: $gap
+  width: 100%
+  max-width: 800px
+  padding: $gap
+  background: $surface
+  box-shadow: $shadow
+  border: $border
+  border-radius: calc($gap * 2)
+
+// Shared prompt-panel top row shell.
+@mixin ws-canvas-prompt-panel-top-shell($height, $radius, $padding-inline)
+  height: $height
+  border-top-left-radius: $radius
+  border-top-right-radius: $radius
+  width: 100%
+  padding: 0 $padding-inline
+  display: flex
+  align-items: center
+  justify-content: space-between
+
+// Shared prompt-panel bottom row shell.
+@mixin ws-canvas-prompt-panel-bottom-shell($height, $radius, $padding-inline)
+  height: $height
+  border-bottom-left-radius: $radius
+  border-bottom-right-radius: $radius
+  width: 100%
+  padding: 0 $padding-inline
+  display: flex
+  align-items: center
+  justify-content: flex-end
+
+// Shared prompt form row shell.
+@mixin ws-canvas-prompt-form-shell($gap, $height: 136px)
+  display: flex
+  align-items: center
+  justify-content: center
+  gap: $gap
+  width: 100%
+  height: $height
+  flex-flow: column nowrap
+
+// Shared fixed prompt label shell.
+@mixin ws-canvas-prompt-form-fixed-label-shell()
+  flex: 0 0 auto
+  white-space: nowrap
+
+// Shared prompt title label shell.
+@mixin ws-canvas-prompt-form-title-shell($color, $font-size: .75rem, $font-weight: 600)
+  font-weight: $font-weight
+  font-size: $font-size
+  color: $color
+
+// Shared prompt input wrapper shell.
+@mixin ws-canvas-prompt-input-shell()
+  flex: 1 1 auto
+  min-width: 0
+  width: 100%
+
+// Shared prompt textarea shell.
+@mixin ws-canvas-prompt-textarea-shell($background: transparent, $box-shadow: none, $color: rgba(255, 255, 255, 0.62))
+  display: block
+  width: 100%
+  max-width: 100%
+  height: 100%
+  min-width: 0
+  min-height: 0
+  font-size: 1rem
+  text-align: left
+  box-sizing: border-box
+  field-sizing: content
+  background: $background
+  border: none
+  box-shadow: $box-shadow
+  color: $color
+  resize: none
+  padding-top: 0
+  padding-right: 1rem
+  text-wrap: auto
+
+// Shared submit anchor shell inside prompt form.
+@mixin ws-canvas-prompt-submit-anchor-shell()
+  flex: 0 0 auto
+  margin-left: auto
+
+// Shared prompt-top left cluster shell.
+@mixin ws-canvas-prompt-top-left-shell($gap)
+  display: inline-flex
+  align-items: center
+  gap: $gap
+
+// Shared prompt-top center cluster shell.
+@mixin ws-canvas-prompt-top-center-shell()
+  flex: 1
+  display: flex
+  justify-content: center
+  align-items: center
+
+// Shared prompt-top right cluster shell.
+@mixin ws-canvas-prompt-top-right-shell($gap)
+  display: inline-flex
+  align-items: center
+  gap: $gap
+
+// Shared prompt-stats shell.
+@mixin ws-canvas-prompt-stats-shell($color, $gap: 0.5rem, $font-size: 0.75rem, $sep-opacity: 0.6)
+  display: inline-flex
+  align-items: center
+  gap: $gap
+  color: $color
+  font-size: $font-size
+
+  &__sep
+    opacity: $sep-opacity
+
+// Shared prompt-action button shell.
+@mixin ws-canvas-prompt-action-shell($color, $hover-bg: hsla(220, 8%, 16%, 0.32))
+  display: inline-grid
+  place-items: center
+  padding: 0.125rem
+  border-radius: 9999px
+  background: transparent
+  border: 1px solid hsla(0,0%,100%,0.06)
+  box-shadow: inset 0 1px 0 hsla(0,0%,100%,0.02)
+  color: $color
+  transition: none
+
+  &:hover
+    background: $hover-bg
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.672), 0 4px 12px rgba(0, 0, 0, .32)
+    color: #fff
+    & svg
+      transform: scale(1.1)
+
+// Shared toolbar toggle affordance states for drawer controls.
+@mixin ws-toolbar-toggle-states()
+  button[aria-expanded]
+    transition: opacity 160ms ease, filter 160ms ease
+
+  button[aria-expanded="false"]
+    opacity: .65
+    filter: saturate(.7)
+
+// Shared modifier behavior for hiding drawers/panels.
+// Example:
+//   @include ws-hide-modifiers(
+//     $root: ".ws-cinter",
+//     $left: ".ws-cinter__left",
+//     $right: ".ws-cinter__right",
+//     $left-width: $ws-cinter-left-w,
+//     $right-width: $ws-cinter-right-w
+//   )
+@mixin ws-hide-modifiers($root, $left, $right, $left-width, $right-width, $toolbar: null, $include-both: true, $include-top-toolbar: true)
+  #{$root}.ws--no-left
+    grid-template-columns: 0 1fr $right-width
+    #{$left}
+      display: none
+      pointer-events: none
+
+  #{$root}.ws--no-right
+    grid-template-columns: $left-width 1fr 0
+    #{$right}
+      display: none
+      pointer-events: none
+
+  @if $include-both
+    #{$root}.ws--no-left.ws--no-right,
+    #{$root}.ws--no-right.ws--no-left
+      grid-template-columns: 0 1fr 0
+      #{$left},
+      #{$right}
+        display: none
+        pointer-events: none
+
+  #{$root}.ws--no-bottom,
+  #{$root}.ws--no-footer
+    grid-template-rows: auto 1fr 0
+    .ws__bottom,
+    .bottom-drawer,
+    [data-drawer="bottom"]
+      display: none
+      pointer-events: none
+
+    @if $include-top-toolbar
+      &.ws--no-top,
+      &.ws--no-toolbar
+        grid-template-rows: 0 1fr 0
+        .ws__top,
+        .top-drawer,
+        [data-drawer="top"]
+          display: none
+          padding: 0
+          pointer-events: none
+          gap: 0
+          border-bottom: none
+          background: transparent
+
+        @if $toolbar != null
+          #{$toolbar}
+            display: none
+            padding: 0
+            pointer-events: none
+            gap: 0
+            border-bottom: none
+            background: transparent
+
+// Shared export menu shell used by workspace footer actions.
+@mixin ws-export-menu-shared($radius-md, $space-xs, $space-sm, $space-md)
+  .export-menu
+    position: relative
+    display: inline-block
+
+    &__panel
+      position: absolute
+      left: 50%
+      transform: translateX(-50%)
+      top: 100%
+      margin-top: $space-sm
+      right: auto
+      min-width: 180px
+      background: linear-gradient(180deg, rgba(0,0,0,0.68), rgba(0,0,0,0.60))
+      border: 1px solid hsla(0,0%,100%,0.04)
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5)
+      border-radius: $radius-md
+      padding: $space-xs
+      z-index: 9999
+      display: flex
+      flex-direction: column
+      gap: $space-xs
+
+      &--above
+        top: auto
+        bottom: 100%
+        margin-bottom: $space-sm
+        transform: translateX(-20%)
+
+    &__item
+      -webkit-appearance: none
+      appearance: none
+      background: transparent
+      border: none
+      color: inherit
+      text-align: left
+      padding: $space-sm $space-md
+      border-radius: .375rem
+      cursor: pointer
+      font-size: 0.95rem
+
+      &:hover, &:focus
+        background: rgba(255,255,255,0.03)
+        outline: none
+
+  // Keep panel hidden when details is closed.
+  .export-menu:not([open]) .export-menu__panel
+    display: none
+
+// Shared canvas/stage column layout used by workspaces with a central canvas view.
+@mixin ws-canvas-stage-column($view-selector, $canvas-selector)
+  .canvas-view,
+  #{$view-selector}
+    display: flex
+    flex-direction: column
+    min-height: 0
+    height: 100%
+
+  #{$canvas-selector}
+    .canvas-view,
+    .canvas-view .stage
+      height: 100%
+      min-height: 0
+      max-height: 100%
+
+    .canvas-view .stage
+      display: flex
+      flex-direction: column
+
+// Shared right-panel section label style.
+@mixin ws-panel-label($space-sm)
+  .panel-label
+    display: block
+    font-size: 1.125rem
+    font-weight: 600
+    text-transform: uppercase
+    margin-bottom: $space-sm
+    color: rgba(255, 255, 255, .62)
+    user-select: none
+
+// Shared workspace override for global [data-panel-content] text tone.
+@mixin ws-panel-content-tone($color: rgba(238, 238, 255, .85))
+  [data-panel-content]
+    color: $color
+
+    label,
+    .pi-field__label,
+    .pi-label
+      color: $color
+
+    .cinter-display,
+    .output-value
+      color: $color
+
+// Shared prompt card preview shell used in prompt-centric workspaces.
+@mixin ws-promptcard-preview()
+  .promptcard-prompt__preview
+    width: calc(100% - 8px)
+    aspect-ratio: 5 / 7
+    border-radius: 16px
+    background: linear-gradient(180deg, #61656a 0%, #2d2f34 100%)
+    box-shadow: inset 0 18px 32px rgba(0, 0, 0, .45), inset 0 -12px 28px rgba(0, 0, 0, .32), 0 1px 0 rgba(255, 255, 255, .08), 0 0 0 1px rgba(0, 0, 0, .9)
+    border: 0
+    margin: 0 4px 4px 4px
+    position: relative
+
+// Shared keyed panel-row shell.
+@mixin ws-panel-item-keyed($padding-x, $transition)
+  .panel-group .panel-item[data-key]
+    border-radius: 6px
+    padding: .35rem $padding-x
+    transition: background-color $transition
+    border-bottom: thin solid rgba(255, 233, 36, 0.38)
+
+    &:hover
+      background: rgba(255,255,255,.06)
+      border-bottom: thin solid rgb(255, 233, 36)
+      box-shadow: 0 -1px 3px rgba(255, 233, 36, 0.604)
+
+// Shared panel-field layout used by Forge/Cinter/CraftMaster/Cinter/Identifire.
+@mixin ws-panel-field-rows($row-margin-top, $menu-item-padding-x, $compact-padding-x, $space-xs, $space-sm, $radius-md, $label-color: rgba(255, 255, 255, .82), $value-color: rgba(255, 255, 255, .9))
+  .panel-group
+    .panel-item
+      margin: $row-margin-top 0 0
+      display: flex
+      flex-flow: row wrap
+
+      &:hover
+        .pi-field__label
+          color: orange
+        .pi-field__input--value
+          color: white
+
+      .pi-field
+        display: flex
+        align-items: center
+        gap: $space-xs
+        width: 100%
+        flex-flow: row wrap
+
+        &__label
+          flex: 0 0 8rem
+          max-width: 40%
+          text-align: left
+          font-size: 0.75rem
+          font-weight: 600
+          line-height: 1.2
+          white-space: nowrap
+          user-select: none
+          color: $label-color
+
+        &__input
+          flex: 1 1 auto
+          min-width: 0
+          padding: .38rem .62rem
+          border-radius: $radius-md
+          border: 1px solid hsl(0 0% 100% / .12)
+          background: hsla(220, 8%, 16%, .18)
+          color: $value-color
+          outline: none
+          font-size: 0.75rem
+
+          &:focus
+            background-color: #000
+            border-color: hsl(210 90% 60% / .8)
+            box-shadow: 0 0 0 3px hsl(210 90% 60% / .2)
+
+          &--value
+            margin-top: $space-xs
+            font-size: 0.75rem
+            width: auto
+
+    .panel-item-select
+      display: block
+      .pi-label
+        display: block
+        margin-bottom: .35rem
+        font-weight: 600
+        color: $label-color
+
+      .pi-select-row
+        display: flex
+        align-items: center
+        gap: $space-sm
+
+        .pi-select
+          flex: 1 1 auto
+          min-width: 0
+          padding: .45rem .6rem
+          border-radius: $radius-md
+          border: 1px solid hsl(0 0% 100% / .12)
+          background: hsla(220, 8%, 16%, .18)
+          color: $value-color
+
+        .pi-actions
+          flex: 0 0 auto
+          position: relative
+
+          summary
+            list-style: none
+            cursor: pointer
+            width: 2rem
+            height: 2rem
+            display: grid
+            place-items: center
+            border-radius: $radius-md
+            border: 1px solid hsl(0 0% 100% / .12)
+            background: hsla(220, 8%, 16%, .18)
+            color: $value-color
+            &::-webkit-details-marker
+              display: none
+
+          &[open] .pi-menu
+            display: block
+
+          .pi-menu
+            display: none
+            position: absolute
+            right: 0
+            top: calc(100% + 6px)
+            min-width: 12rem
+            padding: .35rem
+            border-radius: $radius-md
+            border: 1px solid hsl(0 0% 100% / .12)
+            background: hsla(220, 8%, 10%, .96)
+            box-shadow: 0 6px 18px hsl(0 0% 0% / .4)
+            z-index: 10
+
+            .pi-menu__item
+              display: block
+              width: 100%
+              text-align: left
+              padding: .45rem $menu-item-padding-x
+              border: none
+              background: transparent
+              color: $value-color
+              border-radius: .35rem
+              cursor: pointer
+              &:hover
+                background: hsla(220, 8%, 20%, .35)
+
+  .panel-group.compact
+    .panel-item .pi-field
+      gap: .4rem
+      .pi-field__label
+        flex-basis: 7rem
+      .pi-field__input
+        padding: .35rem $compact-padding-x
+
+  @media (max-width: 420px)
+    .panel-group .panel-item .pi-field
+      .pi-field__label
+        flex-basis: 6.25rem
+
+// Shared checkbox control pattern used across prompt-oriented workspaces.
+@mixin ws-checkbox-control($block, $space-sm)
+  .#{$block}
+    display: inline-flex
+    align-items: center
+    gap: $space-sm
+    cursor: pointer
+    font-size: .72rem
+    font-weight: 500
+    color: rgba(255, 255, 255, .38)
+    user-select: none
+
+    &:hover .#{$block}__label
+      color: rgba(255, 255, 255, .92)
+
+  .#{$block}__input
+    appearance: none
+    width: 20px
+    height: 20px
+    margin: 0
+    display: inline-grid
+    place-content: center
+    border-radius: 4px
+    border: 1px solid hsl(0 0% 100% / .16)
+    background: linear-gradient(180deg, hsla(220, 8%, 20%, .85) 0%, hsla(220, 8%, 12%, .85) 100%)
+    box-shadow: inset 0 1px 0 hsla(0, 0%, 100%, .08)
+    cursor: pointer
+    transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease
+
+    &:hover
+      background: linear-gradient(180deg, hsla(220, 8%, 24%, .9) 0%, hsla(220, 8%, 14%, .9) 100%)
+      border-color: hsl(210 90% 65% / .75)
+      box-shadow: inset 0 1px 0 hsla(0, 0%, 100%, .1)
+
+    &:focus-visible
+      outline: 2px solid hsl(210 90% 60% / .45)
+      outline-offset: 2px
+      box-shadow: inset 0 1px 0 hsla(0, 0%, 100%, .1), 0 0 0 3px hsl(210 90% 60% / .18)
+
+    &::after
+      content: ''
+      width: 4px
+      height: 8px
+      border: 2px solid transparent
+      border-right-color: hsl(210 90% 90%)
+      border-bottom-color: hsl(210 90% 90%)
+      transform: rotate(45deg) scale(0)
+      transform-origin: center
+      transition: transform 140ms ease
+
+    &:checked
+      background: linear-gradient(180deg, hsl(210 86% 52% / .9) 0%, hsl(210 80% 40% / .9) 100%)
+      border-color: hsl(210 86% 70% / .9)
+      box-shadow: inset 0 1px 0 hsla(0, 0%, 100%, .18)
+
+    &:checked::after
+      transform: rotate(45deg) scale(1)
+
+  .#{$block}__input:focus-visible + .#{$block}__label
+    color: rgba(255, 255, 255, .97)
+
+  .#{$block}__label
+    line-height: 1
+    color: rgb(127, 133, 142)

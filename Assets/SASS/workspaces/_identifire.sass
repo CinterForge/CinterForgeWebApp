@@ -1,0 +1,336 @@
+@use 'sass:color'
+@use 'sass:list'
+@use 'sass:math'
+
+@use '../core/mixins'
+@use './base' as ws-base
+@use './tokens' as ws
+
+
+// Panel sizing variables (workspace-specific aliases)
+$ws-panel-width: ws.$layout-panel-width
+$ws-left-w: $ws-panel-width
+$ws-right-w: $ws-panel-width
+$ws-bottom-h: ws.$layout-bottom-height
+$ws-gap: ws.$layout-gap
+
+#workspace.Identifire #WorkspaceUI
+  // Note: From Splash overlay
+  // background-color: rgba(0, 0, 0, 1)
+  // background-image: url("../Assets/Images/StartupSplash.png")
+  background-repeat: no-repeat
+  background-position: center center
+  background-attachment: fixed
+  background-size: cover
+  @include mixins.background-stack('cosmic-sky')
+
+
+// Fix: display: absolute → position: absolute
+.identifire-workspace
+  height: 100%
+
+.identifire-workspace #identifire-panel-1
+  // position: absolute
+  // top: 0
+  // bottom: 0
+  // left: 0
+  // right: 0
+  // width: 100dvw
+  height: 100%
+  padding: 0
+  margin: 0
+  // flex-direction: column
+  // align-items: flex-start
+  // flex-shrink: 0
+  min-height: 0
+
+
+.ws
+  // display: grid
+  // height: 100dvh
+  // width: 100%
+  // gap: $ws-gap
+  // grid-template-columns: $ws-left-w 1fr $ws-right-w
+  // // grid-template-rows: auto 1fr $ws-bottom-h
+  // grid-template-areas: "left" "canvas" "right" // "toolbar toolbar toolbar" "left canvas right" "bottom bottom bottom"
+  // transition: grid-template-columns 162ms ease, grid-template-rows 162ms ease
+  display: grid
+  height: 100%
+  width: 100%
+  gap: $ws-gap
+  grid-template-columns: $ws-left-w 1fr $ws-right-w
+  grid-template-rows: 64px 1fr 0
+  grid-template-areas: "toolbar toolbar toolbar" "left canvas right" "bottom bottom bottom"
+  // Match grid resize with panel slideOut duration for cohesion
+  transition: grid-template-columns 220ms ease, grid-template-rows 220ms ease
+
+  &__toolbar
+    margin-top: -0.5rem
+    height: 64px
+    pointer-events: auto
+    grid-area: toolbar
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: $ws-gap
+    padding: $ws-gap ws.$space-md
+    border-bottom: 1px solid hsl(0 0% 100% / .08)
+    background: hsla(220, 10%, 12%, 0.162)
+
+    button
+      font: inherit
+      color: #999
+      padding: .4rem .7rem
+      border-radius: ws.$radius-md
+      border: 1px solid hsl(0 0% 100% / .12)
+      background: hsla(220, 8%, 16%, 0.162)
+      cursor: pointer
+      &[aria-expanded="false"]
+        opacity: .65
+      &:hover
+        color: #ccc
+
+  &__left
+    @include mixins.glass('panel')
+    pointer-events: auto
+    grid-area: left
+    min-width: 0
+    overflow: clip
+    background: hsla(220, 8%, 8%, 0.162)
+    border-right: 1px solid hsl(0 0% 100% / .08)
+    border-radius: ws.$radius-lg
+    padding: calc($ws-gap * 2)
+    z-index: 160
+    padding-bottom: 5rem // extra bottom padding for export button
+
+  &__canvas
+    @include mixins.glass('panel')
+    pointer-events: auto
+    grid-area: canvas
+    min-width: 530px
+    min-height: 0
+    // background: hsl(220 8% 8%)
+    background: hsl(220 8% 8%)
+    background: hsla(220, 8%, 8%, 0.162)
+    border-radius: ws.$radius-lg
+    outline: 1px solid hsl(0 0% 100% / .06)
+
+    padding: $ws-gap
+
+    display: flex
+    flex-flow: row nowrap
+    justify-content: center
+    align-items: center
+    gap: $ws-gap
+
+
+
+
+  &__right
+    @include mixins.glass('panel')
+    pointer-events: auto
+    grid-area: right
+    min-width: 0
+    overflow: auto
+    background: hsla(220, 8%, 8%, 0.162)
+    border-left: 1px solid hsl(0 0% 100% / .08)
+    border-radius: ws.$radius-lg
+    padding: ws.$space-sm
+
+  &__bottom
+    @include mixins.glass('panel-strong')
+    pointer-events: auto
+    grid-area: bottom
+    min-height: 0
+    overflow: auto
+    background: hsla(220, 8%, 8%, 0.162)
+    border-top: 1px solid hsl(0 0% 100% / .08)
+    border-radius: ws.$radius-lg
+    padding: ws.$space-sm
+
+// Hidden panel states (shared base mixin, workspace-scoped selectors)
+@include ws-base.ws-hide-modifiers(
+  $root: '.ws',
+  $left: '.ws__left',
+  $right: '.ws__right',
+  $left-width: $ws-left-w,
+  $right-width: $ws-right-w,
+  $include-both: false,
+  $include-top-toolbar: false
+)
+
+
+
+// ===== tokens =====
+$rec-border: rgba(255, 153, 0, .9)
+$rec-fill: rgba(255, 153, 0, .08)
+$rec-hover: rgba(255, 153, 0, .18)
+$rec-radius: 6px
+$rec-border-width: 2px
+$rec-transition: 140ms ease
+
+// optional: card sizing (skip if you already set .card-view sizes above)
+$card-height: 440px
+$card-width: 316px
+$card-aspect: math.div(63, 88) // 5 / 7
+
+// $card-height: 440px
+// $card-width: 316px
+
+// .card-view
+//   min-width: $card-width
+//   max-width: $card-width
+//   min-height: $card-height
+//   max-height: $card-height
+//   border-radius: 1rem
+//   background-color: gray
+
+
+.card-view
+  @include mixins.theme-default-cardCanvas()
+  // min-width: $card-width
+  // max-width: $card-width
+  // min-height: $card-height
+  // max-height: $card-height
+  width: min(420px, 90dvw)
+  aspect-ratio: $card-aspect
+  border-radius: 1rem
+  // background-color: rgba(33, 33, 33, 1)
+  // box-shadow: 0 2px 4px rgba(0, 0, 0, 0.38), 0 2px 16px rgba(0, 0, 0, 0.38)
+  position: relative
+  overflow: clip
+
+  // &::before
+  //   content: 'This one'
+  //   position: absolute
+  //   inset: 0
+  //   background: linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, rgba(0, 0, 0, 0.06) 100%)
+  //   pointer-events: none
+  //   z-index: 1000
+  //   border-radius: inherit
+
+  &.card-processed
+    border-radius: 1rem
+    overflow: clip
+
+  // label
+  //   padding: 0.75rem 0.5rem .25rem
+  //   color: #fff
+  //   font-size: 1rem
+  //   font-weight: 600
+  //   // text-align: center
+  //   z-index: 1001
+  //   display: inline-block
+  //   position: absolute
+  //   top: -1rem
+
+  canvas
+    position: absolute
+    inset: 0
+    width: 100%
+    height: 100%
+    display: block
+    object-fit: contain
+    background-color: rgba(12, 12, 12, 0.62)
+    border-radius: inherit
+    pointer-events: none
+
+
+// ===== base rectangle styling =====
+.rec-area
+  position: absolute
+  border: $rec-border-width dashed $rec-border
+  border-radius: $rec-radius
+  background: transparent
+  box-shadow: 0 0 0 0 transparent
+  transition: border-color $rec-transition, background-color $rec-transition, box-shadow $rec-transition
+  pointer-events: none // keep overlays non-blocking (they still highlight via :has())
+  &:hover
+    background: $rec-hover
+
+// ===== placement map (percentages of the card) =====
+// left, top, width, height
+$rects: (
+  'name':      (5% ,  6% , 60% ,  8% ),
+  'mana':      (82%,  5% , 12% , 10% ),
+  'art':       (10%, 15% , 80% , 40% ),
+  'type':      (10%, 57% , 50% ,  6% ),
+  'set-icon':  (70%, 57% , 12% ,  6% ),
+  'digitize':     (10%, 65% , 80% , 22% ),
+  'details':   (10%, 89% , 50% ,  6% ),
+  'atk-def':   (70%, 89% , 20% ,  6% )
+)
+
+// generate positions
+@each $key, $vals in $rects
+  $l: list.nth($vals, 1)
+  $t: list.nth($vals, 2)
+  $w: list.nth($vals, 3)
+  $h: list.nth($vals, 4)
+  .rec-area[data-key="#{$key}"]
+    left: $l
+    top: $t
+    width: $w
+    height: $h
+
+// ===== hover linkage (no JS) =====
+// when a list item is hovered in the right panel, highlight its matching rectangle
+@each $key, $vals in $rects
+  .ws:has(.panel-group .panel-item[data-key="#{$key}"]:hover) .card-view.card-processed .rec-area[data-key="#{$key}"]
+    background: $rec-fill
+    border-color: color.adjust($rec-border, $lightness: 10%)
+    box-shadow: 0 0 0 2px color.adjust($rec-border, $lightness: 12%)
+
+// optional: when hovering the rectangle (if you ever enable pointer-events on it),
+// also tint the matching list item
+@each $key, $vals in $rects
+  .ws:has(.card-view.card-processed .rec-area[data-key="#{$key}"]:hover) .panel-group .panel-item[data-key="#{$key}"]
+    background: rgba(255, 153, 0, .12)
+    
+
+// Shared keyed row cosmetics
+@include ws-base.ws-panel-item-keyed(ws.$space-sm, $rec-transition)
+
+// reduced motion
+@media (prefers-reduced-motion: reduce)
+  .rec-area,
+  .panel-group .panel-item[data-key]
+    transition: none
+
+
+
+
+// Shared panel field rows
+@include ws-base.ws-panel-field-rows(ws.$space-sm, ws.$space-sm, ws.$space-sm, ws.$space-xs, ws.$space-sm, ws.$radius-md)
+
+.export-arena
+  position: absolute
+  bottom: ws.$space-sm
+  padding: 0 ws.$space-sm
+  width: calc(100% - (#{ws.$space-sm} * 2))
+  left: 0
+  right: 0
+  margin: auto
+
+  button.export-button
+    font: inherit
+    color: #999
+    padding: .4rem .7rem
+    border-radius: ws.$radius-md
+    border: 1px solid hsl(0 0% 100% / .12)
+    background: hsla(220, 8%, 16%, 0.162)
+    cursor: pointer
+    width: 100%
+    transition: all .2s ease-in-out
+    &[disabled]
+      opacity: .38
+      pointer-events: none
+      cursor: not-allowed
+    &[aria-expanded="false"]
+      opacity: .65
+    &:hover
+      color: #ccc
+
+
+
+  

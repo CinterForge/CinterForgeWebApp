@@ -1,0 +1,223 @@
+@use "../core/mixins" as mixins
+@use "../core/variables" as vars
+@use "sass:map"
+
+/* Helper overlay */
+[data-helper]
+	display: block
+	position: fixed
+	top: 92px
+	left: 106px
+	max-width: 280px
+	z-index: map.get(vars.$z-index-map, 'floating-ui')
+	pointer-events: auto
+	color: map.get(vars.$colors, 'text')
+	backdrop-filter: blur(8px)
+
+	body#HelperContent &
+		top: 0
+		left: 10px
+		overflow: visible
+
+	// Base styles for all helper elements
+	h3
+		margin: 0.25rem 0 0.75rem
+		font-weight: 400
+		font-size: 1.1em
+		text-overflow: ellipsis
+		position: relative
+
+		[data-helper-close],
+		span.closer
+			position: absolute
+			top: 8px
+			right: 8px
+			cursor: pointer
+			opacity: .6
+			transition: color .18s ease, opacity .18s ease
+
+			&:hover
+				opacity: 1
+
+	p
+		margin: 0.5rem 0.75rem
+		font-weight: 300
+		font-size: 0.85em
+		letter-spacing: .045em
+		line-height: 160%
+
+	[data-helper-pager]
+		padding-left: 0
+		margin: 2rem 0 0
+		text-align: center
+		list-style: none
+		font-weight: 300
+		font-size: 0.8em
+		letter-spacing: .062em
+		line-height: 160%
+		display: flex
+		justify-content: space-between
+
+		&[hidden]
+			display: none
+
+		[data-helper-link]
+			display: inline
+
+			> a,
+			> span
+				display: inline-block
+				padding: 4px 12px
+				border-radius: 999px
+				text-decoration: none
+				transition: background-color .18s ease, border-color .18s ease, color .18s ease
+
+	// Onboarding helper styles
+	&[data-helper-type="onboarding"]
+		@include mixins.glass('dark-overlay')
+		padding: 1rem
+		border-width: 2px
+		border-radius: 2rem
+		border-color: map.get(vars.$colors, 'border-alt')
+		color: rgba(235, 238, 250, 0.95)
+		box-shadow: 0 24px 48px rgba(6, 8, 12, 0.56)
+		backdrop-filter: blur(18px) saturate(160%)
+
+		h3
+			color: map.get(vars.$colors, 'accent')
+
+			[data-helper-close],
+			span.closer
+				color: rgba(235, 238, 250, 0.5)
+
+				&:hover
+					color: map.get(vars.$colors, 'accent')
+
+		p
+			color: rgba(235, 238, 250, 0.78)
+
+		[data-helper-link] > a,
+		[data-helper-link] > span
+			color: map.get(vars.$colors, 'accent')
+			background: rgba(24, 31, 44, 0.65)
+			border: 2px solid rgba(255,255,255,0.18)
+
+		[data-helper-link] > a:hover,
+		[data-helper-link] > a:focus
+			border-color: map.get(vars.$colors, 'accent')
+			background: rgba(24, 31, 44, 0.82)
+			transition: background-color .062s ease, border-color .062s ease, color .062s ease
+
+		[data-helper-link].disabled > a,
+		[data-helper-link].disabled > a:hover,
+		[data-helper-link].disabled > a:focus,
+		[data-helper-link].disabled > span
+			color: rgba(180, 190, 210, 0.35)
+			cursor: not-allowed
+			background: rgba(24, 31, 44, 0.4)
+			border-color: rgba(120,130,150,0.25)
+			opacity: 0.38
+
+		[data-helper-link-previous].disabled
+			cursor: not-allowed
+			opacity: 0.38
+
+		&.top:after,
+		&.bottom:after,
+		&.left:after,
+		&.right:after
+			content: ""
+			position: absolute
+			height: 0
+			width: 0
+			border: 10px solid transparent
+
+		&.top:after
+			top: 100%
+			left: calc(50% - 10px)
+			border-top-color: map.get(vars.$colors, 'border-alt')
+
+		&.bottom:after
+			top: -20px
+			left: calc(50% - 10px)
+			border-bottom-color: map.get(vars.$colors, 'border-alt')
+
+		&.left:after
+			top: calc(50% - 10px)
+			left: 100%
+			border-left-color: map.get(vars.$colors, 'border-alt')
+
+		&.right:after
+			top: calc(50% - 10px)
+			left: -20px
+			border-right-color: map.get(vars.$colors, 'border-alt')
+
+	// Tooltip helper styles
+	&[data-helper-type="tooltip"]
+		@include mixins.glass((
+			'bg': map.get(vars.$colors, 'tooltip-bg'),
+			'blur': 14px,
+			'saturate': 180%,
+			'radius': .75rem,
+			'border': map.get(vars.$colors, 'tooltip-border')
+		))
+		padding: 0.25rem
+		text-align: left
+		color: map.get(vars.$colors, 'text')
+		box-shadow: 0 14px 36px map.get(vars.$colors, 'tooltip-shadow')
+		backdrop-filter: blur(14px) saturate(180%)
+		min-width: 200px
+
+		h3
+			margin: 0 0.5rem 0 0.375rem
+			font-size: 0.875em
+			font-weight: 900
+			text-transform: uppercase
+			text-shadow: 0 1px 3px map.get(vars.$colors, 'text-alt')
+			color: map.get(vars.$colors, 'tooltip-title')
+
+			span.closer
+				color: map.get(vars.$colors, 'tooltip-closer')
+
+				&:hover
+					color: map.get(vars.$colors, 'accent')
+
+		p
+			margin: 0 0.5rem 0 0.375rem
+			font-size: 0.8em
+			text-wrap: auto
+			color: map.get(vars.$colors, 'text-alt')
+
+		[data-helper-pager]
+			display: none !important
+
+		&.top:after,
+		&.bottom:after,
+		&.left:after,
+		&.right:after
+			content: ""
+			position: absolute
+			height: 0
+			width: 0
+			border: 9px solid transparent
+			filter: drop-shadow(0 2px 6px map.get(vars.$colors, 'tooltip-shadow-soft'))
+
+		&.top:after
+			top: 100%
+			left: calc(50% - 10px)
+			border-top-color: map.get(vars.$colors, 'tooltip-pointer')
+
+		&.bottom:after
+			top: -20px
+			left: calc(50% - 10px)
+			border-bottom-color: map.get(vars.$colors, 'tooltip-pointer')
+
+		&.left:after
+			top: calc(50% - 10px)
+			left: 100%
+			border-left-color: map.get(vars.$colors, 'tooltip-pointer')
+
+		&.right:after
+			top: calc(50% - 10px)
+			left: -20px
+			border-right-color: map.get(vars.$colors, 'tooltip-pointer')

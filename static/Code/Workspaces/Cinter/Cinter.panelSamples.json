@@ -1,0 +1,86 @@
+{
+  "left": {
+    "sample_conversations": [
+      {
+        "title": "Drafted Cinter Intro Flow",
+        "subtitle": "Onboarding copy pass",
+        "date": "2026-03-28",
+        "model": "SmolLM3"
+      },
+      {
+        "title": "Prompt Tuning for Card Lore",
+        "subtitle": "Style + tone alignment",
+        "date": "2026-03-25",
+        "model": "SmolLM3"
+      },
+      {
+        "title": "Chat Stream Rendering Fixes",
+        "subtitle": "Output bubble cleanup",
+        "date": "2026-03-20",
+        "model": "SmolLM3"
+      },
+      {
+        "title": "Workspace Sidebar Experiments",
+        "subtitle": "Panel layout tests",
+        "date": "2026-03-16",
+        "model": "SmolLM3"
+      },
+      {
+        "title": "Asset Metadata Formatting",
+        "subtitle": "Badge and label updates",
+        "date": "2026-03-12",
+        "model": "SmolLM3"
+      },
+      {
+        "title": "Cinter Prompt UX Notes",
+        "subtitle": "Input affordance review",
+        "date": "2026-03-07",
+        "model": "SmolLM3"
+      }
+    ]
+  },
+  "right": {
+    "sample_assets": [
+      {
+        "name": "Generated Card Art",
+        "type": "PNG",
+        "date": "2026-03-30"
+      },
+      {
+        "name": "Channel Memory Snapshot",
+        "type": "JSON",
+        "date": "2026-03-27"
+      },
+      {
+        "name": "Prompt Summary",
+        "type": "MD",
+        "date": "2026-03-24"
+      },
+      {
+        "name": "Conversation Export",
+        "type": "JSON",
+        "date": "2026-03-22"
+      },
+      {
+        "name": "Card Back Draft",
+        "type": "JPG",
+        "date": "2026-03-19"
+      },
+      {
+        "name": "Lore Notes",
+        "type": "MD",
+        "date": "2026-03-15"
+      },
+      {
+        "name": "Generated Metadata",
+        "type": "JSON",
+        "date": "2026-03-11"
+      },
+      {
+        "name": "Reference Composite",
+        "type": "PNG",
+        "date": "2026-03-09"
+      }
+    ]
+  }
+}

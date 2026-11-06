@@ -1,0 +1,16 @@
+group: Stories
+nodes:
+  - name: Library
+    icon: "􀉩"
+    kind: story-library
+    badge: 19
+  - name: My Stories
+    icon: "􀉩"
+    kind: story-library-personal
+    children:
+      - name: Colossal Cave Adventure
+        icon: "􀉩"
+        badge: 3
+      - name: Zork
+        icon: "􀉩"
+        badge: 2

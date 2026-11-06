@@ -1,0 +1,25 @@
+baseURL = "https://cinterforge.ucreg.io/websites/dev/"
+publishDir = "../../Builds/websites/dev"
+title = "Cinter WebApp"
+# Keep all Hugo-generated links portable when the same tree is mounted under
+# /websites/dev/ in Hugo, embedded in an app bundle, or uploaded to R2.
+relativeURLs = true
+
+# The WebApp's authored resources are in the existing capitalized Assets tree.
+# Mount them under Hugo's canonical lowercase resource names, on both
+# case-sensitive and case-insensitive hosts, without moving source files.
+[[module.mounts]]
+source = "Assets/SASS"
+target = "assets/sass"
+
+[[module.mounts]]
+source = "Assets/JS"
+target = "assets/js"
+
+[[module.mounts]]
+source = "Assets/svg"
+target = "assets/icons"
+
+[[module.mounts]]
+source = "Assets/Images"
+target = "assets/images"

@@ -1,0 +1,44 @@
+{{/* Collect global style filenames from site parameters */}}
+{{- $sassPath := "sass/" -}}
+
+{{ $globalStyles := slice }}
+{{ with site.Params.globalStyle }}
+  {{ range . }}
+    {{ $globalStyles = $globalStyles | append (printf "%s%s.sass" $sassPath .) }}
+  {{ end }}
+{{ end }}
+
+{{/* Collect page-specific style filenames from page parameters */}}
+{{ $pageStyles := slice }}
+{{ with .Params.style }}
+  {{ range . }}
+    {{ $pageStyles = $pageStyles | append (printf "%s%s.sass" $sassPath .) }}
+  {{ end }}
+{{ end }}
+
+{{/* Combine and deduplicate all style files to be included */}}
+{{ $allStyles := append $globalStyles $pageStyles | uniq }}
+
+{{/* Compile, minify, and include each additional style file */}}
+{{ range $allStyles }}
+  {{ $base := replace . "sass/" "" }}
+  {{ $target := printf "css/%s.css" (replace $base ".sass" "") }}
+  {{ $sass := resources.Get . }}
+  {{ if $sass }}
+    {{ $res := $sass | toCSS (dict "transpiler" "dartsass" "targetPath" $target) | minify }}
+    {{/* Hugo's minifier can rename main.css to main.min.css. Use the emitted
+         resource URL, not the pre-minification targetPath, and keep the asset
+         relative to this staged WebApp for Hugo, bundled and CDN hosting. */}}
+    {{ $published := $res.RelPermalink }}
+    {{/* Derive the asset path from the emitted permalink, not from the
+         pre-transform target name or the hosting site's absolute URL. */}}
+    {{ $relative := strings.TrimPrefix site.Home.Permalink $res.Permalink }}
+    {{ $asset := printf "./%s" $relative }}
+    <link rel="stylesheet" href="{{ printf "%s?v=%s" $asset (crypto.SHA256 $res.Content) }}" integrity="{{ $res.Data.Integrity }}">
+  {{ else }}
+    {{ warnf "Missing SASS file: %q" . }}
+  {{ end }}
+{{ end }}
+
+<!-- Note: Source links from Head -->
+{{/*  <link rel="stylesheet" type="text/css" href="Assets/CSS/Helper.css">  */}}

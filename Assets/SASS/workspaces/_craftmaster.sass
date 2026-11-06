@@ -1,0 +1,827 @@
+@use 'sass:color'
+@use 'sass:list'
+// @use 'sass:map'
+@use 'sass:math'
+
+@use '../core/mixins'
+@use './base' as ws-base
+@use './tokens' as ws
+
+// ====================================================================
+// Workspace tokens (local aliases for shared design tokens)
+// ====================================================================
+$ws-craftmaster-panel-width: ws.$layout-panel-width
+$ws-craftmaster-left-w: $ws-craftmaster-panel-width // 280px
+$ws-craftmaster-right-w: $ws-craftmaster-panel-width
+$ws-craftmaster-bottom-h: ws.$layout-bottom-height
+$ws-craftmaster-gap: ws.$layout-gap
+$ws-craftmaster-tools-h: 64px // ws.$layout-toolbar-height
+$ws-craftmaster-prompt-h: 160px
+$ws-craftmaster-canvas-max-height: 700px
+$ws-craftmaster-output-max-height: 700px
+
+$ws-craftmaster-panel-radius: ws.$radius-lg
+$ws-craftmaster-panel-padding: calc($ws-craftmaster-gap * 2)
+$ws-craftmaster-panel-surface: hsla(220, 8%, 8%, 0.162)
+$ws-craftmaster-panel-glass-key: 'panel'
+$ws-craftmaster-panel-divider: 1px solid hsl(0 0% 100% / 0.08)
+$ws-craftmaster-bottom-glass-key: 'panel-strong'
+
+$ws-craftmaster-toolbar-bg: hsla(220, 10%, 12%, 0.162)
+$ws-craftmaster-toolbar-divider: 1px solid hsl(0 0% 100% / 0.08)
+
+$ws-craftmaster-prompt-surface: hsla(220, 6.1%, 33.93%, 0.8)
+$ws-craftmaster-prompt-border: 1px solid hsl(0 0% 62% / 0.62)
+$ws-craftmaster-highlight-color: rgba(204, 204, 204, 0.62)
+
+// ====================================================================
+// Shared mixins
+// ====================================================================
+@mixin ws-craftmaster-panel($border: null, $padding: $ws-craftmaster-panel-padding, $overflow: auto, $glass: $ws-craftmaster-panel-glass-key, $surface: $ws-craftmaster-panel-surface)
+  @include mixins.glass($glass)
+  pointer-events: auto
+  background: $surface
+  border-radius: $ws-craftmaster-panel-radius
+  padding: $padding
+  min-width: 0
+  min-height: 0
+  overflow: $overflow
+
+  @if $border == left
+    border-left: $ws-craftmaster-panel-divider
+  @else if $border == right
+    border-right: $ws-craftmaster-panel-divider
+  @else if $border == top
+    border-top: $ws-craftmaster-panel-divider
+
+@mixin ws-craftmaster-inline-button
+  @include mixins.control-reset
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  cursor: pointer
+
+@mixin ws-craftmaster-canvas-view
+  @include ws-base.ws-region-slot(canvas-view)
+  height: min(100%, $ws-craftmaster-canvas-max-height)
+  max-height: $ws-craftmaster-canvas-max-height
+  width: 100%
+  display: flex
+  justify-content: center
+  align-items: center
+  gap: $ws-craftmaster-gap
+  overflow: visible // hidden
+  position: relative
+  z-index: 186
+
+  & [data-craftmaster-output-image],
+  & img[data-craftmaster-output-image]
+    display: block
+    width: auto // min(100%, 512px)
+    height: auto // min(100%, 700px) // auto
+    max-height: 700px
+    border-radius: ws.radius('lg')
+    background-color: rgba(33, 33, 33, 0.8)
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4)
+    object-fit: cover
+    object-position: center
+
+
+  // /* Ensure parent containers allow the chat to size/scroll correctly */
+  // .ws-craftmaster__canvas .canvas-view,
+  // .ws-craftmaster__canvas .canvas-view .stage
+  //   height: 100%
+  //   min-height: 0
+
+  // .ws-craftmaster__canvas .canvas-view .stage
+  //   display: flex
+  //   flex-direction: column
+
+
+
+
+
+// Accent colors base (adapt for highlights, hovers, etc.)
+// #F26520 
+// #EF5927
+// #E16F37 // probably most accurate
+// ====================================================================
+// Workspace layout
+// ====================================================================
+
+// #workspace.craftmaster .app-shell
+//   @include mixins.background-stack('forge-neon')
+
+.craftmaster-workspace
+  height: 100%
+
+// Fix: display: absolute → position: absolute
+.craftmaster-workspace #craftmaster-panel-1,
+.craftmaster-workspace #craftmaster-wrapper
+  @include ws-base.ws-workspace-wrapper-shell()
+  // @include mixins.background-stack('forge-ember')
+
+.ws-craftmaster
+  @include ws-base.ws-shell-grid($ws-craftmaster-gap, $ws-craftmaster-left-w, $ws-craftmaster-right-w, $ws-craftmaster-tools-h, $ws-craftmaster-bottom-h)
+
+  // ----- Toolbar ---------------------------------------------------
+  &__toolbar
+    @include ws-base.ws-toolbar-shell($ws-craftmaster-gap, ws.$space-md, $ws-craftmaster-tools-h, 64px, $ws-craftmaster-toolbar-divider, $ws-craftmaster-toolbar-bg)
+    @include ws-base.ws-toolbar-button-shell(ws.$radius-md)
+
+  // ----- Left Panel ------------------------------------------------
+  &__left
+    @include ws-craftmaster-panel($border: right, $overflow: auto)
+    @include ws-base.ws-region-slot(left, 160)
+
+    summary[data-panel-summary] .summary-badge
+      display: inline-flex
+      align-items: center
+      justify-content: center
+      min-inline-size: 1.35rem
+      block-size: 1.1rem
+      padding: 0 .35rem
+      margin-inline-start: auto
+      margin-inline-end: 1.25rem
+      border-radius: 999px
+      font-size: .68rem
+      font-weight: 700
+      letter-spacing: .02em
+      color: rgba(230, 239, 255, .92)
+      background: linear-gradient(180deg, rgba(120,180,255,.32), rgba(42,60,92,.7))
+      border: 1px solid rgba(255,255,255,.12)
+
+    [data-craftmaster-world-picker]
+      width: 100%
+
+      [data-popover="dropdown"]
+        --panel-min-inline-size: 18rem
+        --panel-max-inline-size: 28rem
+        --panel-max-block-size: 800px
+        --panel-offset-y: .375rem
+        --item-leading-size: 2.5rem
+        display: block
+        width: 100%
+
+      [data-role="trigger"]
+        width: 100%
+
+      .craftmaster-world-option__thumb
+        display: inline-grid
+        place-items: center
+        inline-size: 100%
+        block-size: 100%
+        overflow: clip
+        border-radius: .75rem
+        background: linear-gradient(180deg, rgba(120,180,255,.18), rgba(42,60,92,.48))
+        border: 1px solid rgba(255,255,255,.08)
+        color: rgba(255,255,255,.86)
+        font-size: .82rem
+        font-weight: 700
+        letter-spacing: .04em
+        text-transform: uppercase
+
+      .craftmaster-world-option__thumb-image
+        inline-size: 100%
+        block-size: 100%
+        object-fit: cover
+        display: block
+
+      [data-role="option"][data-kind="world-map"] [data-slot="trailing"] .icon
+        opacity: .72
+
+      [data-role="option"][data-kind="world-map"] [data-slot="center"]
+        justify-items: start
+        align-content: start
+        text-align: left
+
+      [data-role="option"][data-kind="world-map"] [data-slot="title"],
+      [data-role="option"][data-kind="world-map"] [data-slot="info"],
+      [data-role="option"][data-kind="world-map"] [data-slot="eyebrow"]
+        text-align: left
+
+      [data-role="option"][data-kind="world-map"] [data-slot="info"]
+        white-space: normal
+
+      [data-role="option"][data-kind="world-map"]:hover [data-slot="trailing"] .icon,
+      [data-role="option"][data-kind="world-map"][aria-selected="true"] [data-slot="trailing"] .icon
+        opacity: 1
+
+    details[name="craftmaster_villages"] [data-popover="dropdown"] [data-role="list"]
+      padding: 0
+
+  // ----- Canvas ----------------------------------------------------
+  &__canvas
+    @include ws-craftmaster-panel($padding: $ws-craftmaster-gap, $overflow: visible)
+    @include ws-base.ws-region-slot(canvas)
+    min-width: 530px
+    min-height: 0
+    outline: 1px solid hsl(0 0% 100% / 0.06)
+
+    display: grid
+    height: 100%
+    width: 100%
+    gap: $ws-craftmaster-gap
+    grid-template-columns: 1fr
+    grid-template-rows: $ws-craftmaster-tools-h 1fr $ws-craftmaster-prompt-h
+    grid-template-areas: "canvas-toolbar" "canvas-view" "canvas-prompt"
+    z-index: 140
+
+    &--no-prompt
+      grid-template-rows: $ws-craftmaster-tools-h 1fr 0
+      grid-template-areas: "canvas-toolbar" "canvas-view" "."
+
+      .canvas-prompt, [data-craftmaster-prompt]
+        display: none
+
+  // optional: card sizing (skip if you already set .card-view sizes above) Note: Move to variables
+    $output-height: 440px
+    $output-width: 316px
+    $output-aspect: math.div(63, 88)
+
+  .canvas-toolbar, [data-craftmaster-toolbar]
+    @include ws-base.ws-region-slot(canvas-toolbar, 190)
+    // min-height: 56px
+    @include ws-base.ws-canvas-toolbar-shell($ws-craftmaster-gap)
+
+    @include ws-base.ws-canvas-toolbar-track-shell($ws-craftmaster-gap)
+
+    .toolbar-center
+
+      .icon-button-group
+        display: inline-flex
+        align-items: center
+        gap: ws.$space-xs
+        height: 40px
+        padding: ws.$space-xs
+        border-radius: 9999px
+        background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.02))
+        border: 1px solid hsla(0,0%,100%,.06)
+        box-shadow: inset 0 1px 0 hsla(0,0%,100%,.02)
+        /* no hover visual change for the group itself */
+        &:hover
+          /* intentionally empty to avoid hover effect */
+
+        button.icon-btn
+          @include ws-craftmaster-inline-button
+          border: none
+          background: transparent
+          width: 32px
+          height: 32px
+          padding: .02rem
+          display: inline-grid
+          place-items: center
+          border-radius: 9999px
+          color: #ddd
+          cursor: pointer
+          transition: none /* no hover animation for group items by request */
+
+          &:hover
+            background: hsla(220, 8%, 16%, 0.32)
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.672), 0 4px 12px rgba(0, 0, 0, .32)
+            color: #fff
+            & svg
+              transform: scale(1.1)
+
+    // visual toggle feedback for panel handles
+    @include ws-base.ws-toolbar-toggle-states()
+
+  .canvas-view, [data-craftmaster-view]
+    @include ws-craftmaster-canvas-view
+
+  .canvas-prompt, [data-craftmaster-prompt]
+    @include ws-base.ws-region-slot(canvas-prompt)
+    @include ws-base.ws-canvas-prompt-shell($ws-craftmaster-gap)
+
+    .prompt-panel
+      @include ws-base.ws-canvas-prompt-panel-shell($ws-craftmaster-gap, $ws-craftmaster-prompt-surface, $ws-craftmaster-prompt-border)
+
+      &__top
+        @include ws-base.ws-canvas-prompt-panel-top-shell(ws.$space-2xl, ws.$radius-md, ws.$space-sm)
+
+        .prompt-top__left
+          @include ws-base.ws-canvas-prompt-top-left-shell(ws.$space-sm)
+
+          label
+            font-weight: 600
+
+        .prompt-top__center
+          @include ws-base.ws-canvas-prompt-top-center-shell()
+
+          .prompt-stats
+            @include ws-base.ws-canvas-prompt-stats-shell($ws-craftmaster-highlight-color)
+
+        .prompt-top__right
+          @include ws-base.ws-canvas-prompt-top-right-shell(1rem)
+
+          .prompt-action
+            @include ws-craftmaster-inline-button
+            @include ws-base.ws-canvas-prompt-action-shell($ws-craftmaster-highlight-color)
+
+            svg.icon,
+            svg.icon use
+              width: 16px !important
+              height: 16px !important
+              display: block
+              overflow: visible
+              vector-effect: non-scaling-stroke
+              // fallback shadow in case sprite filters don't apply
+              // filter: drop-shadow(0 1px 2px rgba(0,0,0,0.55))
+              transition: transform 180ms ease
+
+            // // ensure the <use> element doesn't block sizing
+            // svg.icon use
+            //   display: block
+            //   overflow: visible
+            //   transition: transform 180ms ease
+
+      &__bottom
+        @include ws-base.ws-canvas-prompt-panel-bottom-shell(2.5rem, ws.$radius-md, ws.$space-sm)
+
+    form
+      @include ws-base.ws-canvas-prompt-form-shell($ws-craftmaster-gap)
+
+      // fixed label on the left
+      > label
+        @include ws-base.ws-canvas-prompt-form-fixed-label-shell()
+
+      [for="prompt-textarea-input"]
+        @include ws-base.ws-canvas-prompt-form-title-shell($ws-craftmaster-highlight-color)
+        // text-align: left
+
+      // flexible prompt area in the middle
+      > .prompt-input
+        @include ws-base.ws-canvas-prompt-input-shell()
+
+        textarea
+          @include ws-base.ws-canvas-prompt-textarea-shell()
+
+      // submit on the far right
+      > button
+        @include ws-base.ws-canvas-prompt-submit-anchor-shell()
+
+  > .prompt-submit
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    gap: ws.$space-xs
+    position: relative
+    min-width: 110px
+    font-weight: 600
+    padding: 0 ws.$space-sm
+    line-height: 1.2
+    background-image: linear-gradient(120deg, rgba(78, 115, 255, .35) 0%, rgba(124, 178, 255, .35) 50%, rgba(78, 115, 255, .35) 100%)
+    background-size: 220% 100%
+    background-position: 0% 50%
+    color: #fff
+    transition: background-position 180ms ease, box-shadow 180ms ease, color 120ms ease, filter 120ms ease
+
+    &:hover:not(.is-busy)
+      background-position: 100% 50%
+      box-shadow: 0 0 0 1px rgba(124, 178, 255, .25), 0 6px 16px rgba(0, 0, 0, .25)
+
+      &.is-busy
+        color: transparent
+        background-image: linear-gradient(120deg, rgba(78, 115, 255, .95) 0%, rgba(124, 178, 255, .95) 50%, rgba(78, 115, 255, .95) 100%)
+        background-size: 220% 100%
+        animation: craftmaster-progress 1.6s linear infinite
+        box-shadow: 0 0 0 1px rgba(124, 178, 255, .45), 0 6px 16px rgba(0, 0, 0, .35)
+        pointer-events: none
+
+        &::after
+          content: attr(data-label-busy)
+          position: absolute
+          inset: 0
+          display: grid
+          place-items: center
+          color: #fff
+          letter-spacing: .05em
+
+        &:hover::after
+          content: attr(data-label-hover)
+
+        &:hover
+          background-position: 100% 50%
+
+  .output-view
+    // border-radius: 1rem
+    // background-color: rgba(33, 33, 33, 1)
+    // box-shadow: 0 2px 4px rgba(0, 0, 0, 0.38), 0 2px 16px rgba(0, 0, 0, 0.38)
+
+    & [data-craftmaster-output-image]
+      display: block
+      width: 100% // min(100%, 512px)
+      max-width: 100%
+      max-height: $ws-craftmaster-output-max-height
+      // aspect-ratio: 1 / 1
+      height: auto
+      border-radius: ws.radius('lg')
+      background-color: rgba(33, 33, 33, .8)
+      box-shadow: 0 2px 6px rgba(0, 0, 0, .4)
+      object-fit: cover
+      // &:not([src]), &[src=""]
+      //   display: none
+
+  // ----- Right Panel ----------------------------------------------
+  &__right
+    @include ws-craftmaster-panel($border: left, $padding: 0, $overflow: clip)
+    @include ws-base.ws-region-slot(right, 180)
+    display: flex
+    flex-direction: column
+    position: relative
+
+    // Right panel split: fixed top (preview) + scrollable bottom (file area)
+    .drawer-right__top
+      flex: 0 0 auto
+      padding: ws.$space-sm ws.$space-sm 0 ws.$space-sm
+
+    .drawer-right__bottom
+      flex: 1 1 auto
+      padding: 0 ws.$space-sm ws.$space-sm ws.$space-sm
+      min-height: 0
+      overflow-y: auto
+
+  // ----- Bottom Panel ---------------------------------------------
+  &__bottom
+    @include ws-craftmaster-panel(
+      $border: top,
+      $padding: $ws-craftmaster-gap,
+      $overflow: auto,
+      $glass: $ws-craftmaster-bottom-glass-key
+    )
+    @include ws-base.ws-region-slot(bottom)
+
+// Export menu
+@include ws-base.ws-export-menu-shared(
+  $radius-md: ws.$radius-md,
+  $space-xs: ws.$space-xs,
+  $space-sm: ws.$space-sm,
+  $space-md: ws.$space-md
+)
+
+.export-menu
+  summary.icon-button
+    @include ws-craftmaster-inline-button
+    background: transparent
+    border-radius: .375rem
+    padding: .375rem
+    display: inline-grid
+    place-items: center
+
+// Hidden panel states (shared base mixin, workspace-scoped selectors)
+@include ws-base.ws-hide-modifiers(
+  $root: '.ws-craftmaster',
+  $left: '.ws-craftmaster__left',
+  $right: '.ws-craftmaster__right',
+  $left-width: $ws-craftmaster-left-w,
+  $right-width: $ws-craftmaster-right-w,
+  $toolbar: '.ws-craftmaster__toolbar'
+)
+
+@include ws-base.ws-promptcard-preview()
+
+// Shared workspace primitives
+@include ws-base.ws-panel-label(ws.$space-sm)
+
+
+// Shared keyed row cosmetics
+@include ws-base.ws-panel-item-keyed($ws-craftmaster-gap, 140ms ease)
+
+// reduced motion
+@media (prefers-reduced-motion: reduce)
+  .rec-area,
+  .panel-group .panel-item[data-key]
+    transition: none
+
+// Shared panel field rows
+@include ws-base.ws-panel-field-rows($ws-craftmaster-gap, $ws-craftmaster-gap, $ws-craftmaster-gap, ws.$space-xs, ws.$space-sm, ws.$radius-md)
+
+#avoid-text-input
+  height: auto
+  resize: none
+  field-sizing: auto
+
+@include ws-base.ws-checkbox-control('craftmaster-checkbox', ws.$space-sm)
+
+@keyframes craftmaster-progress
+  0%
+    background-position: 0% 50%
+  100%
+    background-position: 200% 50%
+
+// ===== craftmaster Chat Styles =====
+  // craftmaster Workspace
+  // - Left: craftmaster Plugins (select)
+  // - Center: fixed chat UI (output + input + send)
+  // - Right: plugin-defined controls from /Code/API/<Plugin>/<plugin.json>
+
+// Variables
+$cm-border-radius: 10px
+$cm-border-radius-large: 12px
+$cm-border-radius-extra-large: 14px
+$cm-padding-small: 10px
+$cm-padding-medium: 12px
+$cm-padding-large: 18px
+$cm-gap-small: 10px
+$cm-gap-medium: 12px
+$cm-gap-large: 220px
+$cm-font-size-small: 12px
+$cm-font-size-medium: 14px
+$cm-font-size-large: 13px
+$cm-line-height-small: 1.35
+$cm-line-height-medium: 1.35
+$cm-opacity-light: 0.7
+$cm-opacity-medium: 0.85
+$cm-opacity-dark: 0.92
+$cm-opacity-darker: 0.95
+$cm-opacity-darkest: 0.75
+
+// Main chat container
+.craftmaster-chat
+  display: flex
+  flex-direction: column
+  height: 100%
+  min-height: 0
+
+// Output container
+#craftmaster-output
+  flex: 1 1 auto
+  min-height: 0
+  overflow: auto
+  padding: 14px 18px // Pete's code // $cm-padding-large $cm-padding-large $cm-padding-small
+  width: 100% // Pete's code
+  max-width: 100% // Pete's code
+
+// Input bar
+.craftmaster-inputbar
+  flex: 0 0 auto
+  display: flex
+  gap: 10px // PEte's code // $cm-gap-small
+  align-items: flex-end
+  padding: 10px 1px 14px// Pete's code // $cm-padding-medium $cm-padding-large $cm-padding-large
+
+// Input field
+#craftmaster-input
+  flex: 1 1 auto
+  width: 100%
+  min-width: 0
+  resize: none
+  overflow: auto // Pete's code // hidden
+  /* auto-grow */
+  max-height: 40vh // Pete's code // $cm-gap-large
+  line-height: $cm-line-height-small
+  padding: $cm-padding-small $cm-padding-medium
+  border-radius: $cm-border-radius
+  border: 1px solid rgba(255, 255, 255, 0.12)
+  background: rgba(255, 255, 255, 0.06)
+  color: rgba(255, 255, 255, $cm-opacity-dark)
+
+// Send button
+#craftmaster-send
+  flex: 0 0 auto
+  padding: 8px 14px
+  border-radius: $cm-border-radius
+  border: 1px solid rgba(255, 255, 255, 0.14)
+  background: rgba(255, 255, 255, 0.10)
+  color: rgba(255, 255, 255, $cm-opacity-dark)
+  font-weight: 600
+  cursor: pointer
+
+  &:hover
+    background: rgba(255, 255, 255, 0.14)
+
+#craftmaster-output img,
+#craftmaster-output .craftmaster-image
+  display: block
+  max-width: 100%
+  width: auto
+  height: auto
+  margin: 12px auto
+  border-radius: 8px
+
+
+
+
+// Message bubbles
+.cmsg
+  margin: 0 0 $cm-gap-small 0
+
+  &__meta
+    opacity: $cm-opacity-light
+    font-size: $cm-font-size-small
+    margin: 0 0 6px 0
+
+  &__body
+    font-size: $cm-font-size-medium
+    line-height: $cm-line-height-small
+
+  &__pre
+    white-space: pre-wrap
+    word-break: break-word
+    margin: 8px 0 0
+    opacity: $cm-opacity-medium
+
+  &__img
+    max-width: 100%
+    border-radius: $cm-border-radius-large
+    margin-top: $cm-gap-small
+    border: 1px solid rgba(255, 255, 255, 0.10)
+
+// Right panel inputs
+.cinput,
+.ctextarea
+  width: 100%
+  box-sizing: border-box
+  padding: 8px 10px
+  border-radius: $cm-border-radius
+  border: 1px solid rgba(255, 255, 255, 0.12)
+  background: rgba(255, 255, 255, 0.06)
+  color: rgba(255, 255, 255, $cm-opacity-dark)
+
+  &.ctextarea
+    min-height: 70px
+    resize: none
+    overflow: clip
+
+.crange
+  width: calc(100% - 52px)
+  vertical-align: middle
+
+.output-value
+  display: inline-block
+  width: 44px
+  text-align: right
+  opacity: $cm-opacity-medium
+  font-size: $cm-font-size-small
+
+// Global styles
+// html,
+// body
+//   height: 100%
+
+//   body
+//     margin: 0
+
+// .generate-workspace,
+// .ws-craftmaster
+//   height: 100%
+
+//   &__canvas
+//     min-height: 0
+
+// .canvas-view
+//   min-height: 0
+
+// // craftmaster workspace layout fixes
+// .canvas-view
+//   display: flex
+//   flex-direction: column
+//   min-height: 0
+//   height: 100%
+
+//   .craftmaster-chat
+//     display: flex
+//     flex-direction: column
+//     flex: 1
+//     min-height: 0
+
+//     #craftmaster-output
+//       flex: 1
+//       min-height: 0
+//       overflow: auto
+//       padding: $cm-padding-large ($cm-padding-large + 4px)
+//       display: flex
+//       flex-direction: column
+//       gap: $cm-gap-small
+
+//     .craftmaster-inputbar
+//       display: flex
+//       gap: $cm-gap-small
+//       align-items: center
+//       padding: $cm-padding-medium ($cm-padding-medium - 2px) $cm-padding-large
+
+//     #craftmaster-input
+//       flex: 1
+//       min-width: 0
+//       resize: none
+//       min-height: 46px
+//       max-height: 180px
+
+//     #craftmaster-send
+//       flex: 0 0 auto
+
+
+[data-craftmaster-world-picker]
+  text-align: left
+  
+  [data-role="trigger"],
+  [data-role="option"][data-kind="world-map"]
+    text-align: left
+
+  [data-slot="label"],
+  [data-slot="center"]
+    justify-items: start
+
+  [data-slot="label-primary"],
+  [data-slot="label-meta"],
+  [data-slot="title"],
+  [data-slot="info"],
+  [data-slot="eyebrow"]
+    text-align: left
+
+  #craftmaster-world-picker-trigger[data-role="trigger"]
+    display: flex
+    align-items: center
+    justify-content: flex-start
+    text-align: left
+    overflow: clip
+
+    [data-slot="label"]
+      display: flex
+      flex-direction: column
+      flex-wrap: nowrap
+      align-items: stretch
+      justify-content: center
+      flex: 1 1 auto
+      min-inline-size: 0
+      overflow: clip
+      text-align: left
+
+      [data-slot="label-primary"]
+        font-weight: 600
+        font-size: $cm-font-size-medium
+        opacity: $cm-opacity-dark
+        inline-size: 100%
+        max-inline-size: 100%
+        min-inline-size: 0
+        display: block
+        align-self: stretch
+        overflow: clip
+        text-overflow: ellipsis
+        white-space: nowrap
+        text-align: left
+        justify-content: flex-start
+
+    [data-slot="trailing"]
+      margin-inline-start: auto
+
+    [data-slot="label-meta"]
+      inline-size: 100%
+      max-inline-size: 100%
+      min-inline-size: 0
+      display: block
+      align-self: stretch
+      overflow: clip
+      text-overflow: ellipsis
+      white-space: nowrap
+      text-align: left
+
+
+  #craftmaster-world-picker [data-layout="entity"]
+
+    [data-slot="center"]
+      display: flex
+      flex-direction: column
+      flex-wrap: nowrap
+      align-items: flex-start
+      min-inline-size: 0
+      text-align: left
+    
+    [data-slot="title"]
+      font-size: $cm-font-size-medium
+
+
+
+// Left plugin meta block
+.craftmaster-plugin-meta
+  margin-top: 14px
+  padding: $cm-padding-medium $cm-padding-medium ($cm-padding-small - 2px)
+  border-radius: $cm-border-radius-extra-large
+  background: rgba(255, 255, 255, 0.04)
+  border: 1px solid rgba(255, 255, 255, 0.06)
+
+  &__title
+    font-weight: 700
+    opacity: $cm-opacity-dark
+    margin-bottom: 6px
+
+  &__desc
+    font-size: $cm-font-size-large
+    opacity: $cm-opacity-darkest
+    line-height: $cm-line-height-small
+    margin-bottom: 10px
+
+  &__kv
+    display: grid
+    grid-template-columns: 1fr
+    gap: 6px
+    font-size: $cm-font-size-small
+    opacity: $cm-opacity-darker
+
+    .k
+      display: inline-block
+      min-width: 62px
+      opacity: $cm-opacity-light
+
+    .v
+      opacity: $cm-opacity-darker

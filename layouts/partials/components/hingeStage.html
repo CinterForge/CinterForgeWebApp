@@ -1,0 +1,35 @@
+{{- $id := .id | default "stage-main" -}}
+{{- $panels := .panels -}}
+<div class="layout layout--hinge">
+  <div class="stage" id="{{ $id }}">
+    {{- range $i, $p := $panels -}}
+    {{- $pid := $p.id -}}
+    {{- $side := $p.side | default "left" -}}
+    {{- $active := $p.active | default false -}}
+    <section
+      class='panel {{ if $active }}is-active{{ end }} {{ if eq $side "left" }}hinge-left{{ else }}hinge-right{{ end }}'
+      id='{{ $pid }}'>
+      {{- with $p.title }}<header class="panel__header">{{ . }}</header>{{ end -}}
+      <div class="panel__body">
+        {{- $p.content | safeHTML -}}
+      </div>
+    </section>
+    {{- end -}}
+  </div>
+
+  <nav class="controls" aria-label="Panel Controls">
+    {{- range $panels -}}
+    <button class="btn" data-target="{{ .id }}">{{ .label | default .id }}</button>
+    {{- end -}}
+  </nav>
+</div>
+
+<script>
+  // Auto-init this stage with our AnimationManager once per render
+  (function () {
+    if (!window.Cinter) window.Cinter = {};
+    if (!Cinter.cinterParentObject) Cinter.cinterParentObject = {};
+    if (!Cinter.cinterParentObject.AnimationManager || !Cinter.cinterParentObject.AnimationManager.registerStage) return;
+    Cinter.cinterParentObject.AnimationManager.registerStage("{{ $id }}");
+  })();
+</script>

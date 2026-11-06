@@ -1,0 +1,35 @@
+{{- $templateId := .templateId | default "" -}}
+<template data-cardpopover-template {{ if $templateId }}id="{{ $templateId }}"{{ end }}>
+  <div class="cardpopover" data-cardpopover role="dialog" aria-hidden="true" hidden>
+    <div class="cardpopover__panel" data-cardpopover-panel>
+      <button type="button" class="cardpopover__close" data-cardpopover-close aria-label="Close card details">
+        &times;
+      </button>
+      <div class="cardpopover__body" data-cardpopover-body>
+        <h3 class="cardpopover__title" data-cardpopover-name>-</h3>
+        <dl class="cardpopover__meta" data-cardpopover-meta>
+          <div class="cardpopover__meta-row" data-cardpopover-meta-row>
+            <dt>Name</dt>
+            <dd data-cardpopover-name-detail>-</dd>
+          </div>
+          <div class="cardpopover__meta-row" data-cardpopover-meta-row>
+            <dt>Type</dt>
+            <dd data-cardpopover-type>-</dd>
+          </div>
+          <div class="cardpopover__meta-row" data-cardpopover-meta-row>
+            <dt>Folder</dt>
+            <dd data-cardpopover-folder>-</dd>
+          </div>
+          <div class="cardpopover__meta-row" data-cardpopover-meta-row>
+            <dt>Created</dt>
+            <dd data-cardpopover-created>-</dd>
+          </div>
+          <div class="cardpopover__meta-row" data-cardpopover-meta-row>
+            <dt>Size</dt>
+            <dd data-cardpopover-size>-</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</template>

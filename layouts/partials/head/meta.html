@@ -1,0 +1,44 @@
+<meta charset="UTF-8">
+{{/*  <meta http-equiv="Content-Type" content="text/html;charset=utf-8">  */}} <!-- Deprecated in HTML5 -->
+
+<!-- Favicon & App Icons -->
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png">
+<link rel="manifest" href="./site.webmanifest">
+
+
+<!-- Apple Tags -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+
+<!--
+width=device-width : Sets the width to the "logical pixels" (affected by that 125% scaling).
+initial-scale=1 : Sets the default zoom level when the page loads.
+user-scalable=no : Prevents Steam users from accidentally zooming in with a mouse wheel or trackpad.
+viewport-fit=auto : Browser scales the content so it is fully visible within the safe area. This often results in "letterboxing".
+viewport-fit=cover : Forces the app to bleed into the "unsafe" edges of the screen.
+-->
+{{/*  <meta name="viewport" content="width=device-width, initial-scale=1.0">  */}}
+{{/*  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"> <!-- Default/Standard -->  */}}
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=auto">
+{{/*  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">  */}}
+
+
+
+<!-- Hugo Tags -->
+<meta name="cii:build-env" content="{{ hugo.Environment }}">
+<meta name="cii:page-type" content="{{ .Kind }}">
+<meta name='cii:debug-mode' content='{{ if eq hugo.Environment "development" }}true{{ else }}false{{ end }}'>
+
+{{/*  <meta name="title" content="{{ .Site.Title }}">  */}}
+{{/*  <meta name="description" content="{{ .Site.Params.description }}">  */}}
+<meta name="author" content="{{ .Site.Params.author }}">
+{{/*  <meta name="keywords" content="{{ .Site.keywords }}">  */}}
+
+<!-- 3. SEO, Titles, and Stylesheets follow (MOVE TO ./seo.html -->
+<title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ .Title }} | {{ .Site.Title }}{{ end }}</title>
+<meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ if .IsPage }}{{ .Summary }}{{ else }}{{ .Site.Params.description }}{{ end }}{{ end }}">
+
+

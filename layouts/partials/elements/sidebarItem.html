@@ -1,0 +1,81 @@
+{{/* 
+  Sidebar Item (recursive)
+  Props (dict):
+    id           (string)  unique id (optional)
+    href         (string)  link target (optional when header)
+    title        (string)  required
+    subtitle     (string)  optional
+    icon         (string)  inline SVG or <img> HTML (safeHTML)
+    level        (int)     0..N indentation level
+    header       (bool)    if true, renders as a group header
+    active       (bool)
+    disabled     (bool)
+    count        (int|string) optional badge on trailing
+    menu         (bool)    show "more" menu button on hover
+    collapsible  (bool)    shows disclosure caret
+    expanded     (bool)    initial expanded state
+    children     ([]dict)  recursive children (optional)
+*/}}
+
+{{- $id := .id | default (printf "sb_%d" now.UnixNano) -}}
+{{- $isHeader := cond .header true false -}}
+{{- $level := .level | default 0 -}}
+{{- $children := or .children (slice) -}}
+{{- $hasChildren := gt (len $children) 0 -}}
+{{- $collapsible := or .collapsible $hasChildren -}}
+{{- $expanded := or .expanded false -}}
+{{- $role := cond $isHeader "none" "treeitem" -}}
+
+<li class="sidebar-item{{ if $isHeader }} sidebar-item--header{{ end }}{{ if .active }} is-active{{ end }}{{ if .disabled }} is-disabled{{ end }}"
+    {{- if not $isHeader }} role="{{ $role }}" aria-level="{{ add $level 1 }}" {{- end -}}
+    data-level="{{ $level }}"
+    {{- if $collapsible }} aria-expanded="{{ if $expanded }}true{{ else }}false{{ end }}" {{ end -}}
+    id="{{ $id }}">
+
+  <div class="sidebar-item__row">
+    {{- if $collapsible -}}
+    <button class="sidebar-item__disclosure"
+            type="button"
+            aria-controls="{{ $id }}__group"
+            aria-label="Toggle {{ .title }}"
+            aria-expanded="{{ if $expanded }}true{{ else }}false{{ end }}">
+      <span class="visually-hidden">Toggle</span>
+    </button>
+    {{- else -}}
+    <span class="sidebar-item__disclosure placeholder" aria-hidden="true"></span>
+    {{- end }}
+
+    <a class="sidebar-item__link{{ if $isHeader }} is-header{{ end }}"
+       {{ if .href }} href="{{ .href }}"{{ else }} role="button" tabindex="0"{{ end }}
+       {{ if .disabled }} aria-disabled="true"{{ end }}>
+      <span class="sidebar-item__leading" aria-hidden="{{ if .icon }}false{{ else }}true{{ end }}">
+        {{- with .icon -}}{{ . | safeHTML }}{{- end -}}
+      </span>
+      <span class="sidebar-item__body">
+        <span class="sidebar-item__title">{{ .title }}</span>
+        {{- with .subtitle }}<span class="sidebar-item__subtitle">{{ . }}</span>{{ end -}}
+      </span>
+      <span class="sidebar-item__trailing">
+        {{- with .detail }}<span class="sidebar-item__detail">{{ . }}</span>{{ end -}}
+        {{- with .count }}<span class="sidebar-item__badge" aria-label="Count">{{ . }}</span>{{ end -}}
+        {{- if .menu -}}
+          <button class="sidebar-item__more" type="button" aria-label="More options">•••</button>
+        {{- end -}}
+      </span>
+    </a>
+  </div>
+
+  {{- if $hasChildren -}}
+  <ul class="sidebar-item__group"
+      id="{{ $id }}__group"
+      role="group"
+      {{ if not $expanded }}hidden{{ end }}>
+    {{- range $children -}}
+      {{- partial "elements/sidebarItem.html" (merge . (dict "level" (add $level 1))) -}}
+    {{- end -}}
+  </ul>
+  {{- end -}}
+</li>
+
+
+<!-- item: {{ .title }} level: {{ .level }} -->

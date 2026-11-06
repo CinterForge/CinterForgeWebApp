@@ -1,0 +1,75 @@
+id: character-picker
+type: dropdown
+variant: select
+name: character
+label: Choose character
+selectedTitle: Marina Vale
+value: marina
+density: default
+popover: auto
+popoverSide: bottom
+popoverAlign: start
+includeTemplate: true
+
+trigger:
+  variant: inline
+  ariaLabel: Choose character
+  leading:
+    type: image
+    src: /images/characters/marina.jpg
+    alt: ""
+  label:
+    primary: Marina Vale
+    meta: Active selection
+  trailing:
+    type: icon
+    value: ⌄
+
+header:
+  title: Characters
+  info: Choose one option
+
+groups:
+  - label: Characters
+    name: characters
+    items:
+      - value: marina
+        layout: entity
+        title: Marina Vale
+        info: Support mage · Forest faction
+        meta: Level 42 · Rare
+        selected: true
+        progress: 68
+        leading:
+          type: image
+          src: /images/characters/marina.jpg
+          alt: ""
+        trailing:
+          - type: icon
+            value: ✦
+
+      - value: doran
+        layout: entity
+        title: Doran Flint
+        info: Tank · Unavailable
+        meta: Locked
+        disabled: true
+        progress: 0
+        leading:
+          type: icon
+          value: ⬢
+        trailing:
+          - type: icon
+            value: 🔒
+      - value: sela
+        layout: entity
+        title: Sela Rune
+        info: Scout · Sky faction
+        meta: Level 39 · Epic
+        progress: 54
+        leading:
+          type: icon
+          value: ✧
+        trailing:
+          - type: icon
+            value: ➜

@@ -1,0 +1,861 @@
+@use 'sass:color'
+@use 'sass:list'
+// @use 'sass:map'
+@use 'sass:math'
+
+@use '../core/mixins'
+@use './base' as ws-base
+@use './tokens' as ws
+
+// ====================================================================
+// Workspace tokens (local aliases for shared design tokens)
+// ====================================================================
+// Local aliases keep Forge readable while still sourcing shared workspace
+// primitives from workspaces/_tokens.sass. Keep these aliases during broader
+// workspace normalization to avoid a large selector/variable rename at once.
+$ws-gen-panel-width: ws.$layout-panel-width
+$ws-gen-left-w: $ws-gen-panel-width // 280px
+$ws-gen-right-w: $ws-gen-panel-width
+$ws-gen-bottom-h: ws.$layout-bottom-height
+$ws-gen-gap: ws.$layout-gap
+$ws-gen-tools-h: 64px // ws.$layout-toolbar-height
+$ws-gen-prompt-h: 160px
+$ws-gen-canvas-max-height: 700px
+$ws-gen-output-max-height: 700px
+
+// Drawer/panel surface defaults. The panel mixin below applies the glass preset
+// and these workspace-specific surface, radius, and divider values.
+$ws-gen-panel-radius: ws.$radius-lg
+$ws-gen-panel-padding: calc($ws-gen-gap * 2)
+$ws-gen-panel-surface: hsla(220, 8%, 8%, 0.162)
+$ws-gen-panel-glass-key: 'panel'
+$ws-gen-panel-divider: 1px solid hsl(0 0% 100% / 0.08)
+$ws-gen-bottom-glass-key: 'panel-strong'
+
+$ws-gen-toolbar-bg: hsla(220, 10%, 12%, 0.162)
+$ws-gen-toolbar-divider: 1px solid hsl(0 0% 100% / 0.08)
+
+// Prompt bar styling. These values are intentionally local because Forge owns
+// the image-generation prompt surface and button state treatment.
+$ws-gen-prompt-surface: hsla(220, 6.1%, 33.93%, 0.8)
+$ws-gen-prompt-border: 1px solid hsl(0 0% 62% / 0.62)
+$ws-gen-highlight-color: rgba(204, 204, 204, 0.62)
+
+// ====================================================================
+// Shared mixins
+// ====================================================================
+// Standard Forge panel shell for left/right/canvas/bottom regions. It layers
+// the shared glass preset with Forge's local divider and surface choices.
+@mixin ws-gen-panel($border: null, $padding: $ws-gen-panel-padding, $overflow: auto, $glass: $ws-gen-panel-glass-key, $surface: $ws-gen-panel-surface)
+  @include mixins.glass($glass)
+  pointer-events: auto
+  background: $surface
+  border-radius: $ws-gen-panel-radius
+  padding: $padding
+  min-width: 0
+  min-height: 0
+  overflow: $overflow
+
+  @if $border == left
+    border-left: $ws-gen-panel-divider
+  @else if $border == right
+    border-right: $ws-gen-panel-divider
+  @else if $border == top
+    border-top: $ws-gen-panel-divider
+
+// Reset + inline centering for small Forge action buttons.
+@mixin ws-gen-inline-button
+  @include mixins.control-reset
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  cursor: pointer
+
+// Shared canvas output area for Forge's artwork/card preview surfaces.
+@mixin ws-gen-canvas-view
+  @include ws-base.ws-region-slot(canvas-view)
+  min-width: 0
+  min-height: 0
+  height: 100%
+  width: 100%
+  display: flex
+  justify-content: stretch
+  align-items: stretch
+  gap: $ws-gen-gap
+  overflow: clip
+  position: relative
+  z-index: 186
+
+  & [data-gen-output-image],
+  & img[data-gen-output-image]
+    display: block
+    width: auto // min(100%, 512px)
+    height: auto // min(100%, 700px) // auto
+    max-height: 700px
+    border-radius: ws.radius('lg')
+    background-color: rgba(33, 33, 33, 0.8)
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4)
+    object-fit: cover
+    object-position: center
+
+// Accent colors base (adapt for highlights, hovers, etc.)
+// #F26520 
+// #EF5927
+// #E16F37 // probably most accurate
+// ====================================================================
+// Workspace layout
+// ====================================================================
+
+// Workspace root. The content-tone include overrides the global panel text gray
+// only inside Forge, leaving shared panel defaults untouched elsewhere.
+.forge-workspace
+  height: 100%
+  @include ws-base.ws-panel-content-tone(rgba(238, 238, 255, .85))
+
+// Fix: display: absolute → position: absolute
+// .forge-workspace #forge-panel-1,
+.forge-workspace #forge-wrapper
+  @include ws-base.ws-workspace-wrapper-shell('cosmic-sky')
+
+.ws-generate
+  @include ws-base.ws-shell-grid($ws-gen-gap, $ws-gen-left-w, $ws-gen-right-w, $ws-gen-tools-h, $ws-gen-bottom-h)
+
+  // ----- Toolbar ---------------------------------------------------
+  // Legacy top toolbar row. Most active controls now live in the canvas toolbar.
+  &__toolbar
+    @include ws-base.ws-toolbar-shell($ws-gen-gap, ws.$space-md, $ws-gen-tools-h)
+    // border-bottom: $ws-gen-toolbar-divider
+    // background: $ws-gen-toolbar-bg
+    @include ws-base.ws-toolbar-button-shell(ws.$radius-md)
+
+  // ----- Left Panel ------------------------------------------------
+  // Left drawer region. Drawer internals are normalized below via .forge-drawer.
+  &__left
+    @include ws-gen-panel($border: right, $padding: 0, $overflow: clip)
+    @include ws-base.ws-region-slot(left, 160)
+
+  // ----- Canvas ----------------------------------------------------
+  // Central Forge surface: canvas toolbar, preview stage, and prompt input.
+  &__canvas
+    @include ws-gen-panel($padding: $ws-gen-gap, $overflow: visible)
+    @include ws-base.ws-region-slot(canvas)
+    min-width: 0
+    min-height: 0
+    outline: 1px solid hsl(0 0% 100% / 0.06)
+
+    display: grid
+    // height: calc(100dvh - 112px)
+    width: 100%
+    gap: $ws-gen-gap
+    grid-template-columns: 1fr
+    grid-template-rows: $ws-gen-tools-h minmax(0, 1fr) $ws-gen-prompt-h
+    grid-template-areas: "canvas-toolbar" "canvas-view" "canvas-prompt"
+    z-index: 140
+
+    &--no-prompt
+      grid-template-rows: $ws-gen-tools-h minmax(0, 1fr) 0
+      grid-template-areas: "canvas-toolbar" "canvas-view" "."
+
+      .canvas-prompt, [data-gen-prompt]
+        display: none
+
+  // Local output sizing placeholders. Keep nearby until card/view sizing is
+  // moved into shared viewer tokens.
+  $output-height: 440px
+  $output-width: 316px
+  $output-aspect: math.div(63, 88)
+
+  .canvas-toolbar, [data-gen-toolbar]
+    @include ws-base.ws-region-slot(canvas-toolbar, 190)
+    // min-height: 56px
+    @include ws-base.ws-canvas-toolbar-shell($ws-gen-gap)
+
+    @include ws-base.ws-canvas-toolbar-track-shell($ws-gen-gap)
+
+    // Hidden utility group retained for small canvas-tool experiments.
+    .toolbar-center
+
+      .icon-button-group
+        display: inline-flex
+        align-items: center
+        gap: ws.$space-xs
+        height: 40px
+        padding: ws.$space-xs
+        border-radius: 9999px
+        background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.02))
+        border: 1px solid hsla(0,0%,100%,.06)
+        box-shadow: inset 0 1px 0 hsla(0,0%,100%,.02)
+        /* no hover visual change for the group itself */
+        &:hover
+          /* intentionally empty to avoid hover effect */
+
+        button.icon-btn
+          @include ws-gen-inline-button
+          border: none
+          background: transparent
+          width: 32px
+          height: 32px
+          padding: .02rem
+          display: inline-grid
+          place-items: center
+          border-radius: 9999px
+          color: #ddd
+          cursor: pointer
+          transition: none /* no hover animation for group items by request */
+
+          &:hover
+            background: hsla(220, 8%, 16%, 0.32)
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.672), 0 4px 12px rgba(0, 0, 0, .32)
+            color: #fff
+            & svg
+              transform: scale(1.1)
+
+    // visual toggle feedback for panel handles
+    @include ws-base.ws-toolbar-toggle-states()
+
+  .canvas-view
+    @include ws-gen-canvas-view
+
+  [data-gen-view]
+    @include ws-gen-canvas-view
+
+  // Prompt composer anchored below the canvas preview.
+  .canvas-prompt, [data-gen-prompt]
+    @include ws-base.ws-region-slot(canvas-prompt)
+    @include ws-base.ws-canvas-prompt-shell($ws-gen-gap)
+
+    .prompt-panel
+      @include ws-base.ws-canvas-prompt-panel-shell($ws-gen-gap, $ws-gen-prompt-surface, $ws-gen-prompt-border)
+
+      &__top
+        @include ws-base.ws-canvas-prompt-panel-top-shell(ws.$space-2xl, ws.$radius-md, ws.$space-sm)
+
+        .prompt-top__left
+          @include ws-base.ws-canvas-prompt-top-left-shell(ws.$space-sm)
+
+          label
+            font-weight: 600
+
+        .prompt-top__center
+          @include ws-base.ws-canvas-prompt-top-center-shell()
+
+          .prompt-stats
+            @include ws-base.ws-canvas-prompt-stats-shell($ws-gen-highlight-color)
+
+        .prompt-top__right
+          @include ws-base.ws-canvas-prompt-top-right-shell(1rem)
+
+          .prompt-action
+            @include ws-gen-inline-button
+            @include ws-base.ws-canvas-prompt-action-shell(rgba(255,255,255,0.82), hsla(220, 8%, 8%, 0.62))
+
+            svg.icon,
+            svg.icon use
+              width: 20px !important
+              height: 20px !important
+              display: block
+              overflow: visible
+              vector-effect: non-scaling-stroke
+              // fallback shadow in case sprite filters don't apply
+              filter: drop-shadow(0 1px 2px rgba(0,0,0,0.55))
+              transition: transform 180ms ease
+
+            // // ensure the <use> element doesn't block sizing
+            // svg.icon use
+            //   display: block
+            //   overflow: visible
+            //   transition: transform 180ms ease
+
+      &__bottom
+        @include ws-base.ws-canvas-prompt-panel-bottom-shell(2.5rem, ws.$radius-md, ws.$space-sm)
+        display: none
+
+    form
+      display: grid
+      grid-template-columns: auto 1fr auto
+      align-items: center
+      gap: $ws-gen-gap
+      width: 100%
+      min-height: 0
+
+      .prompt-form__leading,
+      .prompt-form__trailing
+        display: inline-flex
+        align-items: center
+        gap: $ws-gen-gap
+        min-width: 0
+
+      .prompt-form__center
+        display: flex
+        align-items: stretch
+        width: 100%
+        min-width: 0
+
+      .prompt-top__left
+        display: inline-flex
+        align-items: center
+        gap: $ws-gen-gap
+
+        label
+          @include ws-base.ws-canvas-prompt-form-fixed-label-shell()
+
+      .prompt-top__center
+        flex: 1
+        display: flex
+        align-items: center
+        justify-content: center
+
+      .prompt-top__right
+        display: inline-flex
+        align-items: center
+        gap: $ws-gen-gap
+
+      .prompt-form__leading
+        .prompt-action
+          @include ws-base.ws-canvas-prompt-action-shell(rgba(255,255,255,0.82), hsla(220, 8%, 8%, 0.62))
+          width: 32px
+          height: 32px
+          padding: 0
+          min-width: auto
+
+      .prompt-form__center
+        .prompt-input
+          @include ws-base.ws-canvas-prompt-input-shell()
+          position: relative
+          min-width: 0
+
+          textarea
+            @include ws-base.ws-canvas-prompt-textarea-shell(rgba(255,255,255,.062), (inset 0.25px -0.62px 1.62px rgba(255,255,256,0.162), 0.25px 1.62px 3.8px rgba(0,0,1,0.162)), rgba(255, 255, 255, 0.62))
+            height: 40px
+            max-height: 120px
+            min-height: 40px
+            resize: vertical
+            padding-right: 2.75rem
+            scroll-y: scroll
+            @inclide hide-scrollbars
+
+          .prompt-input__clear
+            @include ws-base.ws-canvas-prompt-action-shell(rgba(255,255,255,0.82), hsla(220, 8%, 8%, 0.62))
+            position: absolute
+            top: 50%
+            right: 1.25rem
+            transform: translateY(-50%)
+            width: 32px
+            height: 32px
+            padding: 0
+            border-radius: 9999px
+            z-index: 1
+
+      .prompt-form__trailing
+        justify-self: end
+
+        > .prompt-submit
+          @include ws-base.ws-canvas-prompt-submit-anchor-shell()
+          margin-left: 0
+        align-self: center
+
+  // hide the legacy bottom-row submit if present in the DOM
+  .prompt-panel__bottom > .prompt-submit
+    display: none !important
+
+  // Ensure a prompt-submit placed inside the inline form is styled compactly
+  form > .prompt-submit,
+  form > button.prompt-submit
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    gap: ws.$space-xs
+    position: relative
+    width: 32px
+    height: 32px
+    font-weight: 600
+    border-radius: 50%
+    padding: 0
+    line-height: 1
+    background-image: linear-gradient(120deg, rgba(78, 115, 255, .35) 0%, rgba(124, 178, 255, .35) 50%, rgba(78, 115, 255, .35) 100%)
+    background-size: 220% 100%
+    background-position: 0% 50%
+    color: #fff
+    transition: background-position 180ms ease, box-shadow 180ms ease, color 120ms ease, filter 120ms ease
+
+    &:hover:not(.is-busy)
+      background-position: 100% 50%
+      box-shadow: 0 0 0 1px rgba(124, 178, 255, .25), 0 6px 16px rgba(0, 0, 0, .25)
+
+    &.is-busy
+      color: transparent
+      background-image: linear-gradient(120deg, rgba(78, 115, 255, .95) 0%, rgba(124, 178, 255, .95) 50%, rgba(78, 115, 255, .95) 100%)
+      background-size: 220% 100%
+      animation: gen-progress 1.6s linear infinite
+      box-shadow: 0 0 0 1px rgba(124, 178, 255, .45), 0 6px 16px rgba(0, 0, 0, .35)
+      pointer-events: none
+
+      &::after
+        content: attr(data-label-busy)
+        position: absolute
+        inset: 0
+        display: grid
+        place-items: center
+        color: #fff
+        letter-spacing: .05em
+
+      &:hover::after
+        content: attr(data-label-hover)
+
+      &:hover
+        background-position: 100% 50%
+
+  .output-view
+    // border-radius: 1rem
+    // background-color: rgba(33, 33, 33, 1)
+    // box-shadow: 0 2px 4px rgba(0, 0, 0, 0.38), 0 2px 16px rgba(0, 0, 0, 0.38)
+
+    & [data-gen-output-image]
+      display: block
+      width: 100% // min(100%, 512px)
+      max-width: 100%
+      max-height: $ws-gen-output-max-height
+      // aspect-ratio: 1 / 1
+      height: auto
+      border-radius: ws.radius('lg')
+      background-color: rgba(33, 33, 33, .8)
+      box-shadow: 0 2px 6px rgba(0, 0, 0, .4)
+      object-fit: cover
+      // &:not([src]), &[src=""]
+      //   display: none
+
+  // ----- Right Panel ----------------------------------------------
+  // Right drawer region. Runtime template controls mount inside this drawer.
+  &__right
+    @include ws-gen-panel($border: left, $padding: 0, $overflow: clip)
+    @include ws-base.ws-region-slot(right, 180)
+    position: relative
+      
+
+  // ----- Bottom Panel ---------------------------------------------
+  // Reserved bottom drawer/gallery region.
+  &__bottom
+    @include ws-gen-panel(
+      $border: top,
+      $padding: $ws-gen-gap,
+      $overflow: auto,
+      $glass: $ws-gen-bottom-glass-key
+    )
+    @include ws-base.ws-region-slot(bottom)
+
+[data-popover-id="forge-save-menu"],
+[data-popover-id="forge-share-menu"]
+  --panel-min-inline-size: 12rem
+
+  .icon-button
+    @include ws-gen-inline-button
+
+[data-popover-id="forge-save-menu"] .forge-save-trigger
+  min-block-size: auto
+  padding: 0.45rem 0.95rem
+  border: 1px solid rgba(102, 170, 245, .72)
+  border-radius: 999rem
+  background: linear-gradient(145deg, rgba(57, 148, 245, .92), rgba(79, 91, 226, .92))
+  color: rgba(246, 250, 255, .96)
+  box-shadow: 0 16px 30px rgba(39, 128, 235, .34), 0 0 18px rgba(66, 190, 255, .24), inset 0 1px 0 rgba(255,255,255,.26)
+  font-size: .82rem
+  font-weight: 600
+  letter-spacing: .03em
+  line-height: 1.15
+  transition: transform 160ms ease, background 200ms ease, border-color 200ms ease, box-shadow 200ms ease, color 200ms ease, opacity 160ms ease
+
+  &:not([aria-disabled="true"]):hover
+    background: linear-gradient(135deg, rgba(36, 175, 230, .98), rgba(74, 88, 226, .98))
+    color: #050505
+    border-color: rgba(122, 194, 255, .92)
+    box-shadow: 0 20px 36px rgba(40, 135, 235, .48), 0 0 24px rgba(66, 190, 255, .36)
+    transform: translateY(-1px)
+
+  &:not([aria-disabled="true"]):focus-visible
+    outline: 2px solid rgba(116, 202, 255, .86)
+    outline-offset: 2px
+    background: linear-gradient(135deg, rgba(36, 175, 230, .98), rgba(74, 88, 226, .98))
+    color: #050505
+    border-color: rgba(122, 194, 255, .92)
+    box-shadow: 0 20px 36px rgba(40, 135, 235, .48), 0 0 24px rgba(66, 190, 255, .36)
+
+  &:not([aria-disabled="true"]):active
+    transform: translateY(1px)
+
+  &[aria-disabled="true"],
+  &[data-disabled="true"]
+    opacity: .38
+    cursor: not-allowed
+    color: rgba(218, 232, 249, .92)
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.16)
+    transform: none
+
+[data-popover-id="forge-save-menu"]:has([data-role="panel"]:popover-open) .forge-save-trigger:not([aria-disabled="true"]),
+[data-popover-id="forge-save-menu"]:has([data-role="panel"][data-open="true"]) .forge-save-trigger:not([aria-disabled="true"])
+  background: linear-gradient(135deg, rgba(36, 175, 230, .98), rgba(74, 88, 226, .98))
+  color: #050505
+  border-color: rgba(122, 194, 255, .92)
+  box-shadow: 0 20px 36px rgba(40, 135, 235, .48), 0 0 24px rgba(66, 190, 255, .36)
+
+.ws-generate [data-panel-footer] .panel-footer__cluster--actions
+  width: 100%
+  justify-content: space-between
+  align-items: center
+  flex-wrap: wrap
+  row-gap: ws.$space-sm
+
+  .panel-footer__group
+    display: flex
+    align-items: center
+    gap: 0.75rem
+
+  .panel-footer__group--left
+    justify-content: flex-start
+
+  .panel-footer__group--right
+    justify-content: flex-end
+
+.forge-import-controls
+  // Import file input and clear action in the Card Viewer panel footer.
+  display: inline-flex
+  align-items: center
+  gap: ws.$space-xs
+  width: 100%
+
+  #imported-control_card
+    flex: 1 1 auto
+    min-width: 0
+
+  &__clear
+    flex: 0 0 auto
+    min-height: 2rem
+    padding: 0 ws.$space-sm
+    border-radius: ws.$radius-md
+    border: 1px solid hsl(0 0% 100% / 0.16)
+    background: hsl(220 10% 16% / 0.72)
+    color: rgba(255,255,255,0.9)
+    font-size: 0.75rem
+
+    &:hover:not(:disabled)
+      border-color: hsl(0 0% 100% / 0.3)
+      background: hsl(220 10% 20% / 0.82)
+
+    &:disabled
+      opacity: 0.5
+      cursor: not-allowed
+
+// Hidden panel states (shared base mixin, workspace-scoped selectors)
+// Keep the emitted selectors scoped to .ws-generate because that is the actual
+// Forge wrapper class used by runtime drawer toggles.
+@include ws-base.ws-hide-modifiers(
+  $root: '.ws-generate',
+  $left: '.ws-generate__left',
+  $right: '.ws-generate__right',
+  $left-width: $ws-gen-left-w,
+  $right-width: $ws-gen-right-w,
+  $toolbar: '.ws-generate__toolbar'
+)
+     
+
+// Prompt-card preview internals shared with other prompt/card workspaces.
+@include ws-base.ws-promptcard-preview()
+  
+
+// Shared workspace primitives
+@include ws-base.ws-panel-label(ws.$space-sm)
+
+.forge-drawer
+  // Normalized drawer contract: header, body, optional footer. This mirrors
+  // Cinter's drawer composition while keeping Forge-specific class names.
+  @include ws-base.ws-drawer-composition('forge-drawer', ws.$space-lg, ws.$space-sm, $ws-gen-panel-divider)
+  min-width: 0
+  overflow: clip
+
+  &__header,
+  &__body,
+  &__footer
+    // padding-inline: ws.$space-sm
+    padding-left: ws.$space-lg
+
+  // Forge width guard: keep drawer internals from increasing intrinsic width.
+  // Collection's right panel uses the same strategy (min-width: 0 + x-clipping).
+  &__body
+    min-width: 0
+    overflow-x: hidden
+
+    details[data-panel]
+      width: 100%
+      max-width: 100%
+      min-width: 0
+      overflow: clip
+
+      > [data-panel-content]
+        width: 100%
+        max-width: 100%
+        min-width: 0
+        overflow-x: hidden
+  &__header
+    padding-top: ws.$space-lg
+
+  &__footer
+    padding-bottom: ws.$space-lg
+
+  // Forge override: the drop-uploader drag area lives inside a narrow drawer.
+  // Remove internal padding so the box fits without widening the panel.
+  // Keep it centered horizontally so the visual alignment is unchanged.
+  #forge-panel-drop-uploader [data-dropUploader-dragArea],
+  #forge-panel-drop-uploader .dragArea
+    padding: 0
+    margin-left: auto
+    margin-right: auto
+
+  // Forge override: source-image preview button in the drop-uploader results
+  // area should cap at card width and scale naturally with auto height.
+  #forge-panel-drop-uploader [data-source-image-preview]
+    max-width: 240px
+    width: 100%
+    height: auto
+    margin-left: auto
+    margin-right: auto
+
+  // Forge override: panel summary text must not force drawer expansion.
+  // Reserve space for the +/- marker and truncate long summary titles.
+  details[data-panel] > summary[data-panel-summary]
+    min-width: 0
+    overflow: clip
+    text-overflow: ellipsis
+    white-space: nowrap
+    padding-right: 2.25rem
+
+    > span:first-child
+      min-width: 0
+      overflow: clip
+      text-overflow: ellipsis
+      white-space: nowrap
+
+  .forge-source-card-summary-badge
+    margin-left: auto
+    margin-right: .85rem
+    min-width: 1.35rem
+    height: 1.35rem
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    border: 1px solid rgba(126, 196, 255, .42)
+    border-radius: 9999px
+    padding: 0 .38rem
+    color: rgba(230, 245, 255, .96)
+    background: linear-gradient(180deg, rgba(126, 196, 255, .3), rgba(24, 88, 168, .24))
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 0 14px rgba(44, 134, 244, .2)
+    font-size: .68rem
+    line-height: 1
+    backdrop-filter: blur(10px) saturate(135%)
+
+    &[hidden]
+      display: none
+
+  #forge-template-properties
+    display: flex
+    flex-direction: column
+    gap: ws.$space-lg
+    min-width: 0
+    width: 100%
+    max-width: 100%
+
+    // Forge width guard: HopeUI panel-group rows can still drive overflow when
+    // labels are nowrap. Constrain row containers and truncate label text.
+    .panel-group,
+    .panel-item,
+    .pi-field
+      width: 100%
+      max-width: 100%
+      min-width: 0
+
+    .pi-field__label
+      min-width: 0
+      max-width: 45%
+      overflow: clip
+      text-overflow: ellipsis
+      white-space: nowrap
+
+    .pi-field__input,
+    .pi-field__input--value
+      min-width: 0
+      max-width: 100%
+
+    // Forge override: dynamic rows from PanelRenderer/inline enhancers can
+    // inject long labels and extra controls. Constrain each row to the drawer
+    // width and force text truncation instead of horizontal growth.
+    .form-group,
+    .forge-control-grid,
+    .forge-range-grid
+      display: flex
+      align-items: center
+      width: 100%
+      max-width: 100%
+      min-width: 0
+      flex-wrap: nowrap
+      gap: ws.$space-sm
+
+      > label
+        flex: 0 1 8rem
+        min-width: 0
+        max-width: 45%
+        overflow: clip
+        text-overflow: ellipsis
+        white-space: nowrap
+
+    // Forge override: JS-injected main control wrapper should be shrinkable.
+    .forge-control-main
+      display: flex
+      flex: 1 1 auto
+      min-width: 0
+      max-width: 100%
+
+      > input,
+      > textarea,
+      > select
+        width: 100%
+        min-width: 0
+        max-width: 100%
+        box-sizing: border-box
+
+    // Forge override: range numeric mirror and action cluster are fixed-size
+    // accessories so they cannot expand the row beyond drawer bounds.
+    .forge-range-value
+      flex: 0 0 5rem
+      width: 5rem
+      min-width: 0
+      max-width: 5rem
+      box-sizing: border-box
+
+    .forge-inline-action-cluster
+      flex: 0 0 auto
+      display: inline-flex
+      align-items: center
+      gap: ws.$space-xs
+
+    // Generated template controls do not always use the shared panel-row
+    // classes, so Forge lifts their labels/values explicitly here.
+    .forge-control-grid > label,
+    .forge-range-grid > label,
+    .form-group > label
+      color: rgba(255, 255, 255, .82)
+
+    .forge-control-main,
+    .forge-control-main > input,
+    .forge-control-main > textarea,
+    .forge-control-main > select,
+    .forge-range-value
+      color: rgba(255, 255, 255, .9)
+
+  // PanelRenderer popover controls use rich, taller trigger cells. Give those
+  // rows a fixed label/control grid so adjacent dropdowns cannot overlap.
+  #forge-template-properties
+    .form-group--popover-dropdown
+      display: grid
+      grid-template-columns: 8rem minmax(0, 1fr)
+      align-items: center
+      column-gap: ws.$space-sm
+      min-height: 46px
+      height: auto
+      flex: none
+      margin-block: 0 ws.$space-sm
+      position: relative
+      contain: layout
+
+      > label
+        grid-column: 1
+        align-self: center
+        width: 8rem
+        max-width: none
+
+      > [data-popover="dropdown"]
+        grid-column: 2
+        align-self: center
+        display: block
+        width: 100% !important
+        min-width: 0
+        min-height: 46px
+        position: relative !important
+        inset: auto !important
+        margin: 0
+        transform: none !important
+
+        > [data-role="trigger"]
+          position: relative !important
+          inset: auto !important
+          margin: 0
+          transform: none !important
+          width: 100%
+          min-height: 46px
+
+// Shared keyed row cosmetics
+@include ws-base.ws-panel-item-keyed($ws-gen-gap, 140ms ease)
+
+// Reduced motion: remove row transition effects when requested by the OS.
+@media (prefers-reduced-motion: reduce)
+  .rec-area,
+  .panel-group .panel-item[data-key]
+    transition: none
+
+// Shared panel field rows
+// Applies to template sections that render through the shared panel-row classes.
+@include ws-base.ws-panel-field-rows($ws-gen-gap, $ws-gen-gap, $ws-gen-gap, ws.$space-xs, ws.$space-sm, ws.$radius-md)
+
+// Textarea autosize target used by the avoid/negative prompt control.
+#avoid-text-input
+  height: auto
+  resize: none
+  field-sizing: auto
+
+// Forge checkbox controls generated by prompt/template metadata.
+@include ws-base.ws-checkbox-control('generate-checkbox', ws.$space-sm)
+
+// Busy/generating animation used by the prompt submit button.
+@keyframes gen-progress
+  0%
+    background-position: 0% 50%
+  100%
+    background-position: 200% 50%
+// // Card file overrides ------------------------------------------------
+// #forge-cardfile
+//   .promptcard-view--browser
+//     display: flex
+//     flex-direction: column
+//     gap: 0.75rem
+
+//   .promptcard-tree
+//     order: 0
+//     padding-block: 0.25rem 0.5rem
+
+//     &__heading
+//       margin-bottom: 0.25rem
+//       font-size: 0.75rem
+//       text-transform: uppercase
+//       color: rgba(255,255,255,.65)
+
+//     &__list
+//       display: inline-flex
+//       flex-wrap: nowrap
+//       gap: 0.5rem
+//       overflow-x: auto
+//       overflow-y: hidden
+//       padding: 0.25rem 0.5rem
+//       margin: 0
+//       list-style: none
+//       scroll-snap-type: x proximity
+//       > li
+//         flex: 0 0 auto
+//         scroll-snap-align: start
+
+//     &__item
+//       flex: 0 0 auto
+
+//     &__toggle
+//       width: auto
+//       min-width: 140px
+//       white-space: nowrap
+
+//   .promptcard-gallery
+//     order: 1

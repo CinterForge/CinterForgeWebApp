@@ -1,0 +1,34 @@
+{{/* layouts/partials/components/converse.html */}}
+{{ $file := .Page.File }}
+{{ $workspace := path.Base $file.Dir }}
+<section
+  id="converse-{{ $workspace }}"
+  class="converse"
+  data-converse
+  data-workspace="{{ $workspace }}"
+  data-mode="docked"
+  aria-label="Conversation Panel"
+  aria-live="polite">
+
+  <header class="converse__bar" role="toolbar">
+    <strong class="converse__title">Chat / Notes</strong>
+    <div class="converse__spacer"></div>
+    <button class="sprite-button" data-action="converse-toggle-mode" title="Dock / Float">
+      {{ partial "sprite.html" (dict "name" "rectangle2Swap" "title" "Dock / Float") }}
+    </button>
+    <button class="sprite-button" data-action="converse-minimize" title="Minimize">–</button>
+    <button class="sprite-button" data-action="converse-close" title="Close">×</button>
+  </header>
+
+  <div class="converse__body" tabindex="0">
+    <div class="converse__scroll">
+      <!-- messages go here -->
+    </div>
+    <form class="converse__input" onsubmit="return Cinter.HandleCommand(this)">
+      <textarea name="converse-text" rows="2" placeholder="Type a message…"></textarea>
+      <button class="prompt-submit" data-variant="prompt-submit" type="submit">⬆</button>
+    </form>
+  </div>
+
+  <div class="converse__resize-handle" aria-hidden="true"></div>
+</section>

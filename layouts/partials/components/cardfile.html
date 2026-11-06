@@ -1,0 +1,57 @@
+{{- $id := .id | default "" -}}
+{{- $scope := .scope | default "cards" -}}
+{{- $baseUrl := .baseUrl | default "" -}}
+{{- $baseUrls := .baseUrls | default slice -}}
+{{- $imageBase := .imageBase | default "" -}}
+{{- $enableAssets := .enableAssets | default false -}}
+{{- $searchPlaceholder := .searchPlaceholder | default "Search cards" -}}
+{{- $ariaLabelledby := .ariaLabelledby | default "promptcard-tab-browser" -}}
+{{- $searchId := .searchId -}}
+{{- if not $searchId -}}
+{{- if $id -}}
+{{- $searchId = (printf "%s-search-input" $id) -}}
+{{- else -}}
+{{- $searchId = "promptcard-search-input" -}}
+{{- end -}}
+{{- end -}}
+
+<div class="promptcard-panel__body"
+  data-cardfile
+  {{- if $id }} id="{{ $id }}"{{ end }}
+  data-cardfile-scope="{{ $scope }}"
+  {{- if $enableAssets }} data-cardfile-enable-assets="true"{{ end }}
+  {{- if $baseUrl }} data-cardfile-base-url="{{ $baseUrl }}"{{ end }}
+  {{- if $imageBase }} data-cardfile-image-base="{{ $imageBase }}"{{ end }}
+  {{- if gt (len $baseUrls) 0 }} data-cardfile-base-urls="{{ delimit $baseUrls "," }}"{{ end }}>
+
+  <section class="promptcard-view promptcard-view--browser" aria-labelledby="{{ $ariaLabelledby }}">
+
+    <section class="promptcard-gallery" aria-label="Recent media" data-cardfile-gallery>
+
+      <header class="promptcard-gallery__header">
+        <span class="promptcard-gallery__title" data-cardfile-gallery-title>—</span>
+        <span class="promptcard-gallery__meta" data-cardfile-gallery-meta>No items</span>
+      </header>
+
+      <section class="collection-story-surface" data-story-gallery-surface hidden aria-live="polite">
+        <header class="collection-story-surface__header">
+          <h1 class="collection-story-surface__title" data-story-gallery-title>Stories</h1>
+          <p class="collection-story-surface__description" data-story-gallery-description></p>
+        </header>
+        <nav class="collection-story-surface__categories" aria-label="Story categories" data-story-gallery-categories></nav>
+        <section class="collection-story-hero" data-story-gallery-hero></section>
+      </section>
+
+      <div class="promptcard-gallery__grid" role="list" data-cardfile-gallery-grid></div>
+
+    </section>
+
+    <section class="promptcard-tree" aria-label="Media folders">
+      <h2 class="promptcard-tree__heading">Folders</h2>
+
+      <ul class="promptcard-tree__list" role="tree" data-cardfile-tree></ul>
+
+    </section>
+
+  </section>
+</div>

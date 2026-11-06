@@ -1,0 +1,400 @@
+<div id="WorkspaceUI" class="app-shell app-shell-compact" onload="">
+  <div class="forge-workspace" data-forge>
+    <div id="forge-wrapper" class="ws-generate ws--no-footer __ws--no-toolbar" data-ui="mac">
+
+
+      <!-- ** –– –– –– –– –– –– –– –– –– ** -->
+      <!-- ** Forge Workspace Toolbar ** -->
+      <!-- ** –– –– –– –– –– –– –– –– –– ** -->
+      <!-- Forge Workspace Main Toolbar (change to Menubar) -->
+      <!-- Note: Moved controls to CanvasToolbar (to deprecate)-->
+      <header class="ws-generate__toolbar" role="toolbar">
+
+      </header>
+
+
+
+      <!-- ** –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– ** -->
+      <!-- ** LEFT PANEL -- Promt Settings and SourceImage Area ** -->
+      <!-- ** –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– ** -->
+      <aside id="left-drawer" class="ws-generate__left forge-drawer" data-drawer="left" data-drawer-id="left-drawer"
+        data-animation="slideInLeft" data-anim-when="once" data-anim-duration="750" data-anim-delay="500">
+        <header class="forge-drawer__header">
+          <h2 data-context-label></h2>
+          <div class="panel-label">Forge</div>
+        </header>
+
+        <div class="forge-drawer__body">
+          <!-- Prompt Card Preview Widget -->
+          <details id="forge-panel-promptcard-viewer" data-component="panel" data-workspace="forge" data-panel
+            name="forge-panel-promptcard-viewer" open>
+            <summary data-panel-summary title="Card Viewer: preview the AI Control Card and see export/import actions">
+              Card Viewer</summary>
+            <div data-panel-content data-panel-module>
+              {{ partial "elements/PromptCardViewer.html" . }}
+            </div>
+
+            <!-- Footer with actions -->
+            <div data-panel-footer data-panel-content data-panel-controls>
+
+              <div class="panel-footer__container">
+
+                <div class="panel-footer__cluster">
+                  <form id="template-form" method="post" action="/template">
+                    <div class="form-group">
+                      <label for="template-select">Template:</label>
+                      <select id="template-select" name="template" class="template-select"
+                        onchange="Cinter.HandleCommand(this);">
+                        <option value="" selected>Loading templates…</option>
+                      </select>
+
+                      <!-- ensure this exists for the onchange handler -->
+                      <input type="hidden" id="template-descriptor" name="template_descriptor" value="" />
+
+                    </div>
+                  </form>
+
+                </div>
+              </div>
+
+              <div class="panel-footer__container">
+
+                <div class="panel-footer__cluster left panel-footer__cluster--actions">
+                  <div class="panel-footer__group panel-footer__group--left">
+                    {{ partial "components/popover_dropdown/popover_dropdown.html" (dict
+                    "id" "forge-save-menu"
+                    "name" "forge-save-menu"
+                    "variant" "menu"
+                    "density" "compact"
+                    "popoverSide" "top"
+                    "popoverAlign" "start"
+                    "trigger" (dict
+                    "variant" "text"
+                    "class" "icon-button forge-save-trigger"
+                    "ariaLabel" "Save"
+                    "title" "Save"
+                    "label" (dict "primary" "Save")
+                    )
+                    "groups" (slice (dict "items" (slice
+                    (dict "title" "Save Card to Collection" "name" "save-to-collection" "action" "save-to-collection")
+                    (dict "title" "Save artwork as..." "name" "save-artwork-as" "action" "save-artwork-as")
+                    )))
+                    ) }}
+
+                    {{ partial "components/popover_dropdown/popover_dropdown.html" (dict
+                    "id" "forge-share-menu"
+                    "name" "forge-share-menu"
+                    "variant" "menu"
+                    "density" "compact"
+                    "popoverSide" "top"
+                    "popoverAlign" "start"
+                    "trigger" (dict
+                    "variant" "icon"
+                    "class" "icon-button"
+                    "ariaLabel" "Share"
+                    "title" "Share"
+                    "leading" (dict "type" "icon" "name" "upload" "title" "Export/Save")
+                    )
+                    "groups" (slice (dict "items" (slice
+                    (dict "title" "Share Artwork..." "name" "jpeg-export" "exportAction" "jpeg")
+                    (dict "title" "Save UCI file" "class" "visually-hidden" "name" "uci-export" "exportAction" "uci")
+                    (dict "title" "Share Card..." "name" "aictrl-export" "exportAction" "aictrl")
+                    (dict "title" "Share to Discord" "name" "aictrl-export" "exportAction" "discord")
+                    (dict "title" "Setup Discord" "name" "aictrl-export" "action" "setup_discord")
+                    )))
+                    ) }}
+                  </div>
+
+                  <div class="panel-footer__group panel-footer__group--right">
+                    <button data-toolbar-button class="icon-button" type="button" aria-label="Export" onclick="">
+                      {{ partial "sprite.html" (dict "name" "upload" "title" "Export") }}
+                    </button>
+                    <button data-toolbar-button class="icon-button" type="button" aria-label="Import" onclick="">
+                      {{ partial "sprite.html" (dict "name" "download" "title" "Import") }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel-footer__container">
+                <div class="panel-footer__cluster right">
+                  <div class="forge-import-controls">
+                    <input type="file" id="imported-control_card" accept="image/jpeg">
+                    <button type="button" id="clear-imported-control_card"
+                      class="icon-button forge-import-controls__clear" aria-label="Clear imported control card"
+                      title="Clear imported control card" hidden>
+                      Clear
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
+          </details>
+        </div>
+
+      </aside>
+
+
+      <!-- ** –– –– –– –– –– –– –– –– –– –– –– –– ** -->
+      <!-- ** CENTER PANEL - Canvas & Prompt Area ** -->
+      <!-- ** –– –– –– –– –– –– –– –– –– –– –– –– ** -->
+      <main class="ws-generate__canvas" data-animation="zoomIn" data-anim-when="once" data-anim-duration="750"
+        data-anim-delay="500">
+
+        <!-- Canvas Toolbar -->
+        <div class="canvas-toolbar" data-gen-toolbar>
+
+          <div class="toolbar-left">
+            <button data-toolbar-button class="sprite-button" data-toggle="left" aria-controls="left-drawer"
+              data-controls-drawer="left-drawer" aria-expanded="true" onclick="">
+              {{ partial "sprite.html" (dict "name" "sidebarSquaresLeft" "title" "Show/Hide left panel") }}
+            </button>
+            {{/* <button class="properties-handle" data-toggle="left" aria-controls="left-drawer"
+              aria-expanded="true">Generate</button> */}}
+          </div>
+
+          <div class="toolbar-center">
+            <button data-toolbar-button class="sprite-button" type="button" data-forge-open-collection-browser
+              data-collection-browser-open aria-controls="CollectionBrowser" aria-haspopup="dialog"
+              aria-expanded="false">
+              {{ partial "sprite.html" (dict "name" "triptychFramed" "title" "Open Collection Browser component") }}
+            </button>
+            <button data-toolbar-button class="sprite-button" name="Swap Views" aria-label="Swap Views"
+              onclick="Cinter.HandleCommand(this)">
+              {{ partial "sprite.html" (dict "name" "rectangle2Swap" "title" "Swap artwork/card view") }}
+            </button>
+            <!-- new right-aligned small group -->
+            <div class="icon-button-group visually-hidden" role="group" aria-label="Generate tools">
+              <button class="icon-btn" aria-label="Tool A">
+                {{ partial "sprite.html" (dict "name" "chevronLeft" "title" "Swap artwork/card view") }}
+              </button>
+              <button class="icon-btn visually-hidden" aria-label="Tool B">
+                {{ partial "sprite.html" (dict "name" "chevronRight" "title" "Swap artwork/card view") }}
+              </button>
+            </div>
+
+          </div>
+
+          <div class="toolbar-right">
+            <button data-toolbar-button class="sprite-button" data-toggle="right" aria-controls="right-drawer"
+              data-controls-drawer="right-drawer" aria-expanded="true" onclick="">
+              {{ partial "sprite.html" (dict "name" "sidebarSquaresRight" "title" "Show/Hide right panel") }}
+            </button>
+          </div>
+
+        </div>
+
+
+        <!-- Canvas View (output) -->
+
+        <div class="canvas-view" data-gen-view>
+          <!-- <img id="ai-image" alt="" data-gen-output-image data-animation="rotateY3D" data-anim-duration="6000"
+            data-anim-iter="100" data-anim-hover="rubberBand" data-anim-hover-out="defaultState"> -->
+          {{ partial "elements/ForgeCardViewer.html" . }}
+
+        </div>
+
+        <!-- Canvas Prompt -->
+        <div class="canvas-prompt" data-gen-prompt>
+          <div class="prompt-panel">
+            <form id="prompt-form" method="post" action="/cinterimage" name="generate-image" onsubmit="return false">
+
+              {{/* Note: Prompt Component - Leading Section */}}
+              <div class="prompt-form__leading">
+                <div class="prompt-top__left">
+                  <label for="prompt-textarea-input">Prompt:</label>
+                </div>
+
+                <div class="prompt-top__center">
+                  <div class="prompt-stats visually-hidden" aria-hidden="true">
+                    <span class="prompt-stats__words">0 prompt tokens</span>
+                    <span class="prompt-stats__sep" aria-hidden="true">•</span>
+                    <span class="prompt-stats__chars">0 total tokens</span>
+                  </div>
+                </div>
+
+                <div class="prompt-top__right" role="toolbar" aria-label="Prompt actions">
+                  <button type="button" class="sprite-button prompt-action" data-action="generate-prompt"
+                    data-tooltip="forge-variation" title="Generate Prompt" aria-label="Generate Prompt"
+                    onclick="return Cinter.HandleCommand(this)">
+                    {{ partial "sprite.html" (dict "name" "sparks" "title" "Generate Prompt" "width" "14" "height"
+                    "24") }}
+                  </button>
+                </div>
+              </div>
+
+              {{/* Note: Prompt Component - Center Section */}}
+              <div class="prompt-form__center">
+                <div class="prompt-input">
+                  <textarea id="prompt-textarea-input" name="prompt" rows="2" cols="80" required></textarea>
+                  <button type="button" class="sprite-button prompt-action prompt-input__clear"
+                    data-action="clear-prompt" title="Clear Prompt" aria-label="Clear Prompt"
+                    onclick="return Cinter.HandleCommand(this)">
+                    {{ partial "sprite.html" (dict "name" "xmark" "title" "Clear Prompt" "width" "12" "height" "12") }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="prompt-form__trailing">
+                <button class="prompt-submit" name="prompt-submit-button" data-variant="prompt-submit" type="button"
+                  onclick="return Cinter.HandleCommand(this)" data-label-default="⬆" data-label-busy="✖"
+                  data-label-hover="✖">⬆</button>
+              </div>
+
+              <input type="hidden" id="uci" name="uci" value="">
+              <input type="hidden" id="date" name="date" value="">
+
+              <!-- Source Image state -->
+              <input type="hidden" id="source-image-id" name="source_image_id" value="">
+              <input type="hidden" id="source-image-uri" name="source_image_uri" value="">
+              <input type="hidden" id="source-image-strength" name="source_image_strength" value="">
+
+              <!-- Model state -->
+              <input type="hidden" id="model-id" name="model_id" value="">
+              <input type="hidden" id="model-name" name="model_name" value="">
+              <input type="hidden" id="model-desc" name="model_desc" value="">
+              <input type="hidden" id="model-size" name="model_size" value="">
+              <input type="hidden" id="model-tested" name="model_tested" value="">
+              <input type="hidden" id="model-available" name="model_available" value="">
+              <input type="hidden" id="model-updatable" name="model_updatable" value="">
+              <input type="hidden" id="model-single_file" name="model_single_file" value="">
+              <input type="hidden" id="model-prompt_injection" name="model_prompt_injection" value="">
+              <input type="hidden" id="model-prompt_key" name="model_prompt_key" value="">
+              <input type="hidden" id="model-card_uri" name="model_card_uri" value="">
+              <input type="hidden" id="model-model_uri" name="model_model_uri" value="">
+              <input type="hidden" id="model-file_name" name="model_file_name" value="">
+              <input type="hidden" id="model-repo_id" name="model_repo_id" value="">
+              <input type="hidden" id="model-bucket" name="model_bucket" value="">
+              <input type="hidden" id="model-dlc_name" name="model_dlc_name" value="">
+              <input type="hidden" id="model-dlc_path" name="model_dlc_path" value="">
+              <input type="hidden" id="model-path" name="model_path" value="">
+              <input type="hidden" id="model-output_path" name="model_output_path" value="">
+              <input type="hidden" id="model-runtime" name="model_runtime" value="">
+              <input type="hidden" id="model-family" name="model_family" value="">
+              <input type="hidden" id="model-source" name="model_source" value="">
+              <input type="hidden" id="model-has_onnx" name="model_has_onnx" value="">
+              <input type="hidden" id="model-has_baked_diffusers" name="model_has_baked_diffusers" value="">
+              <input type="hidden" id="model-onnx_dir" name="model_onnx_dir" value="">
+              <input type="hidden" id="model-baked_diffusers_dir" name="model_baked_diffusers_dir" value="">
+              <input type="hidden" id="model-base_model_id" name="model_base_model_id" value="">
+              <input type="hidden" id="model-base_path" name="model_base_path" value="">
+              <input type="hidden" id="model-lora_model_id" name="model_lora_model_id" value="">
+              <input type="hidden" id="model-lora_path" name="model_lora_path" value="">
+
+              <!-- Styles state -->
+              <input type="hidden" id="style-name" name="style_name" value="">
+              <input type="hidden" id="style-description" name="style_description" value="">
+
+              <!-- Avoidable state -->
+              <input type="hidden" id="avoid-text" name="avoid_text" value="">
+
+              <!-- Settings state -->
+              <input type="hidden" id="seed-value" name="seed_value" value="">
+              <input type="hidden" id="seed-randomize-hidden" name="seed_randomize" value="1">
+              <input type="hidden" id="steps-amount" name="steps_amount" value="">
+              <input type="hidden" id="match-amount" name="match_amount" value="">
+
+              <!-- Prompt state (not used yet) -->
+              <input type="hidden" id="prompt-text" name="prompt_text" value="">
+
+              <!-- ControlNet Image state -->
+              <input type="hidden" id="controlnet-image-id" name="cn_image_id" value="">
+              <input type="hidden" id="controlnet-image-uri" name="controlnet_image_uri" value="">
+              <input type="hidden" id="controlnet-image-strength" name="controlnet_image_strength" value="">
+
+              <!-- ControlNet state -->
+              <input type="hidden" id="controlnet-id" name="controlnet_id" value="">
+              <input type="hidden" id="controlnet-name" name="controlnet_name" value="">
+              <input type="hidden" id="controlnet-desc" name="controlnet_desc" value="">
+              <input type="hidden" id="controlnet-size" name="controlnet_size" value="">
+              <input type="hidden" id="controlnet-tested" name="controlnet_tested" value="">
+              <input type="hidden" id="controlnet-available" name="controlnet_available" value="">
+              <input type="hidden" id="controlnet-updatable" name="controlnet_updatable" value="">
+              <input type="hidden" id="controlnet-bucket" name="controlnet_bucket" value="">
+
+              <!-- Canny state -->
+              <input type="hidden" id="canny-number" name="canny_value" value="">
+              <input type="hidden" id="canny-amount" name="canny_amount" value="">
+
+              <!-- CN-Depth state -->
+              <input type="hidden" id="depth-amount" name="depth_amount" value="">
+
+              <!-- Options state -->
+              <input type="hidden" id="options-a-text" name="options_a_text" value="">
+              <input type="hidden" id="options-b-range" name="options_b_amount" value="">
+              <input type="hidden" id="options-c-number" name="options_c_value" value="">
+
+              <input type="hidden" id="card-title" name="card_title" value="">
+              <input type="hidden" id="template-name" name="template_name" value="">
+              <input type="hidden" id="steam-user-name" name="steam_user_name" value="">
+
+            </form>
+          </div>
+
+        </div>
+      </main>
+
+
+
+      <!-- ** –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– ** -->
+      <!-- ** RIGHT PANEL -- AIControl Card preview and Card File Area ** -->
+      <!-- ** –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– –– ** -->
+      <aside id="right-drawer" class="ws-generate__right forge-drawer" data-drawer="right" data-drawer-id="right-drawer"
+        data-animation="slideInRight" data-anim-when="once" data-anim-duration="750" data-anim-delay="500">
+        <header class="forge-drawer__header">
+          <div class="panel-label">Card Properties</div>
+        </header>
+
+        <div class="forge-drawer__body scroll-hidden">
+
+          <details id="forge-panel-drop-uploader" data-component="panel" data-workspace="forge" data-panel
+            name="forge-panel-drop-uploader">
+            <summary data-panel-summary
+              title="Source Image: upload or drop an image to use as the source for generation">
+              <span>Source Image</span>
+              <span class="forge-source-card-summary-badge" data-source-card-summary-badge hidden>0</span>
+            </summary>
+            <div data-panel-content data-panel-module>
+              {{ partial "components/drop_uploader.html" (dict
+              "name" "imageSource"
+              "context" .
+              "listView" false
+              "single" true
+              "collectionPicker" true
+              ) }}
+            </div>
+          </details>
+
+          <!-- Experience Cards carry independent payload assets, separate from artwork. -->
+          <details id="forge-experience-payload-panel" data-component="panel" data-panel hidden open>
+            <summary data-panel-summary>Payload <span id="forge-experience-payload-count">0</span></summary>
+            <div data-panel-content>
+              <div id="forge-experience-payload-list" role="list" aria-live="polite"></div>
+            </div>
+          </details>
+
+          <div id="forge-template-properties" data-forge-template-properties></div>
+        </div>
+
+        <footer class="forge-drawer__footer">
+          <div id="forge-template-actions" data-forge-template-actions></div>
+        </footer>
+
+
+      </aside>
+
+      <!--  Gallery Bar  -->
+      <section id="bottom-drawer" class="ws__bottom bottom-drawer" data-drawer="bottom" data-drawer-id="bottom-drawer"
+        aria-hidden="true">…bottom panel…</section>
+
+    </div>
+
+  </div>
+</div>
+
+{{ partial "components/cardpopover.html" (dict "templateId" "generate-cardpopover-template") }}
+
+<!-- Script moved to ForgeWorkspace.FillOptions() for SPA safety -->

@@ -1,0 +1,174 @@
+
+<div id="WorkspaceUI" class="app-shell app-shell-compact">
+  <div class="lobby-workspace">
+    <div id="lobby-wrapper" class="ws-lobby ws--no-footer __ws--no-toolbar" data-ui="mac" data-lobby data-lobby-mode="browse">
+
+      <header class="ws-lobby__toolbar" role="toolbar"></header>
+
+      <aside id="left-drawer" class="ws-lobby__left left-drawer" data-drawer="left" data-drawer-id="left-drawer" data-animation="slideInLeft" data-anim-when="once"
+        data-anim-duration="750" data-anim-delay="250">
+        <header class="drawer-left__header">
+          <div class="panel-label">Lobby</div>
+        </header>
+
+        <div class="drawer-left__body scroll-hidden">
+          <nav class="lobby-directory" aria-label="Lobby directory">
+            <div class="lobby-directory__tabs" role="tablist" aria-label="Library type">
+              <button type="button" role="tab" aria-selected="true" data-lobby-directory-tab="games">Games</button>
+              <button type="button" role="tab" aria-selected="false" data-lobby-directory-tab="apps">Apps</button>
+            </div>
+            <div data-lobby-directory-panel="games">
+              <button type="button" class="lobby-directory__item lobby-nav-button is-active" data-lobby-directory-filter="all">All Games</button>
+              <button type="button" class="lobby-directory__item lobby-nav-button" data-lobby-directory-filter="ifccg">IFCCG</button>
+              <button type="button" class="lobby-directory__item lobby-nav-button" data-lobby-directory-filter="arcade">Arcade</button>
+            </div>
+            <div data-lobby-directory-panel="apps" hidden>
+              <p class="lobby-directory__empty">Apps will appear here as Steam-connected tools become available.</p>
+            </div>
+          </nav>
+          <details id="lobby-panel-notes" data-component="panel" data-workspace="lobby" data-panel name="lobby-panel-notes" open>
+            <summary data-panel-summary title="Lobby notes: what this workspace is for">What This Is</summary>
+            <div data-panel-content data-panel-controls>
+              <div class="lobby-card">
+                <div class="lobby-card__title">Lobby Game Development Workspace</div>
+                <p>This workspace is for developing a lobby game using a to-be-defined model or engine.</p>
+                <p>Use it to explore rules, content structures, entities, turns, interactions, and supporting tools.</p>
+              </div>
+            </div>
+          </details>
+
+          <details id="lobby-panel-focus" data-component="panel" data-workspace="lobby" data-panel name="lobby-panel-focus" open>
+            <summary data-panel-summary title="Lobby focus: early development areas">Current Focus</summary>
+            <div data-panel-content data-panel-controls>
+              <ul class="lobby-checklist">
+                <li>Define the engine or simulation model.</li>
+                <li>Map out board state, pieces, cards, or encounters.</li>
+                <li>Decide how turns, actions, and rules resolve.</li>
+                <li>Keep the shell stable while the underlying model evolves.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details id="lobby-panel-file-set" data-component="panel" data-workspace="lobby" data-panel name="lobby-panel-file-set" open>
+            <summary data-panel-summary title="Lobby file set: current workspace files">Workspace File Set
+            </summary>
+            <div data-panel-content data-panel-controls>
+              <ul class="lobby-checklist">
+                <li><code>layouts/workspace/lobby.html</code></li>
+                <li><code>Assets/SASS/workspaces/_lobby.sass</code></li>
+                <li><code>static/Code/Workspaces/Lobby/Lobby.js</code></li>
+                <li><code>static/Code/Workspaces/Lobby/LobbyIFPlayerViewer.js</code></li>
+                <li><code>layouts/partials/elements/IFPlayerViewer.html</code></li>
+                <li><code>static/Code/Workspaces/Lobby/Lobby.json</code></li>
+                <li><code>content/Workspaces/Lobby/Lobby.md</code></li>
+              </ul>
+            </div>
+          </details>
+        </div>
+
+        <footer class="drawer-left__footer"></footer>
+      </aside>
+
+      <main class="ws-lobby__canvas" data-layout-no-prompt data-animation="zoomIn" data-anim-when="once"
+        data-anim-duration="1000" data-anim-delay="0">
+        <div class="canvas-toolbar" data-lobby-toolbar>
+          <div class="toolbar-left">
+            <button data-toolbar-button class="sprite-button" data-toggle="left" aria-controls="left-drawer" data-controls-drawer="left-drawer"
+              aria-expanded="true">
+              {{ partial "sprite.html" (dict "name" "sidebarSquaresLeft" "title" "Show/Hide left panel") }}
+            </button>
+          </div>
+          <div class="toolbar-center" data-lobby-play-controls></div>
+          <div class="toolbar-right">
+            <button data-toolbar-button class="sprite-button" data-toggle="right" aria-controls="right-drawer" data-controls-drawer="right-drawer"
+              aria-expanded="true">
+              {{ partial "sprite.html" (dict "name" "sidebarSquaresRight" "title" "Show/Hide right panel") }}
+            </button>
+          </div>
+        </div>
+
+        <div class="canvas-view" data-lobby-view>
+          <section class="lobby-library" aria-labelledby="lobby-library-title">
+            <header class="lobby-library__header">
+              <h1 id="lobby-library-title">Games</h1>
+              <p>Explore games and interactive experiences from your Steam catalog.</p>
+            </header>
+            <nav class="lobby-category-rail" aria-label="Game categories" data-lobby-category-rail></nav>
+            <section class="lobby-hero" aria-label="Featured game" data-lobby-hero></section>
+            <div class="lobby-shelves" data-lobby-shelves aria-live="polite"></div>
+          </section>
+          <section class="lobby-game-surface" data-lobby-game-root hidden aria-label="Game surface">
+            <div class="lobby-game-package-root" data-lobby-game-package-root></div>
+            {{ partial "elements/IFPlayerViewer.html" . }}
+          </section>
+
+        </div>
+      </main>
+
+      <aside id="right-drawer" class="ws-lobby__right right-drawer" data-drawer="right" data-drawer-id="right-drawer" data-animation="slideInRight" data-anim-when="once"
+        data-anim-duration="750" data-anim-delay="250">
+        <div class="drawer-right__top">
+          <div class="panel-label">Process</div>
+          <div id="lobby-right-controls">
+            <details class="lobby-panel" open>
+              <summary class="panel-label">Online Friends <span class="lobby-panel__badge" aria-label="2 friends online">2</span></summary>
+              <div class="lobby-panel__body" data-lobby-friends>
+                <div class="lobby-friend-row">
+                  <span class="lobby-friend-row__status" aria-label="Online"></span>
+                  <span class="lobby-friend-row__name">Alex</span>
+                  <span class="lobby-friend-row__actions">
+                    <button type="button" title="View achievements" aria-label="View Alex's achievements" data-lobby-action="achievements" data-friend-id="alex">★</button>
+                    <button type="button" title="Chat" aria-label="Chat with Alex" data-lobby-action="chat" data-friend-id="alex">◌</button>
+                  </span>
+                </div>
+                <div class="lobby-friend-row">
+                  <span class="lobby-friend-row__status" aria-label="Online"></span>
+                  <span class="lobby-friend-row__name">Morgan</span>
+                  <span class="lobby-friend-row__actions">
+                    <button type="button" title="View achievements" aria-label="View Morgan's achievements" data-lobby-action="achievements" data-friend-id="morgan">★</button>
+                    <button type="button" title="Chat" aria-label="Chat with Morgan" data-lobby-action="chat" data-friend-id="morgan">◌</button>
+                  </span>
+                </div>
+              </div>
+            </details>
+            <details class="lobby-panel">
+              <summary class="panel-label">Chat</summary>
+              <div class="lobby-panel__body" data-lobby-chat>
+                <p class="lobby-panel__empty">Chat is unavailable until Steam friends are connected.</p>
+                <button type="button" data-lobby-action="chat" disabled>Open chat</button>
+              </div>
+            </details>
+            <details class="lobby-panel">
+              <summary class="panel-label">Achievements</summary>
+              <div class="lobby-panel__body" data-lobby-achievements>
+                <p class="lobby-panel__empty">Achievements will appear here when Steam achievements are available.</p>
+                <button type="button" data-lobby-action="achievements" disabled>View achievements</button>
+              </div>
+            </details>
+            <div class="lobby-card lobby-card--subtle">
+              <div class="lobby-card__title">Early Implementation Goals</div>
+              <ol class="lobby-steps">
+                <li>Choose the first playable concept to prototype.</li>
+                <li>Define the minimum board, token, or card objects needed.</li>
+                <li>Establish how rules are represented and updated.</li>
+                <li>Add workspace-specific controls as the engine becomes clearer.</li>
+                <li>Keep the shell stable while the model changes underneath it.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+        <div class="drawer-right__bottom">
+          <button type="button" class="lobby-action-button" data-lobby-return-to-library onclick="return window.Cinter && window.Cinter.gWorkspaces && window.Cinter.gWorkspaces.Lobby ? window.Cinter.gWorkspaces.Lobby.returnToLibrary() : false;">Return to library</button>
+          <div class="lobby-card lobby-card--subtle">
+            <div class="lobby-card__title">Notes</div>
+            <p>Lobby starts as a development workspace, not a production runtime.</p>
+            <p>The center stage can evolve into a board, simulation viewport, map, encounter surface, or rules editor
+              depending on the game model.</p>
+          </div>
+        </div>
+      </aside>
+
+      <section id="bottom-drawer" class="ws__bottom bottom-drawer" data-drawer="bottom" data-drawer-id="bottom-drawer" aria-hidden="true"></section>
+    </div>
+  </div>
+</div>

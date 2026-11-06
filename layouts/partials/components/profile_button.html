@@ -1,0 +1,15 @@
+{{ $profileMenu := hugo.Data.components.dropdowns.profile_menu }}
+<div
+  id="ProfileButton"
+  data-component="profile-button"
+  class="shadowfilter grow"
+  data-animation="pulse"
+  data-anim-duration="1200"
+  data-anim-iter="infinite"
+  data-anim-hover="rubberBand"
+  data-anim-hover-out="pulse"
+  data-popover-content="Profile options"
+  data-steam-user=""
+>
+  {{ partial "components/popover_dropdown/popover_dropdown.html" $profileMenu }}
+</div>

@@ -1,0 +1,86 @@
+@use 'sass:map'
+@use '../core/tokens/foundations' as f
+
+$-ws-label: map.get(f.$workspace-switcher, 'label')
+
+.ds-panel--typography
+  background: rgba(0,0,0,.08)
+  border: 1px solid rgba(255,255,255,.04)
+  border-radius: .75rem
+  padding: 1rem
+  margin-bottom: 1.5rem
+  overflow-y: auto
+
+.ds-typo__group
+  margin-bottom: 1rem
+
+.ds-typo__group-title
+  font-family: f.$cf-font-sans-primary
+  font-size: .7rem
+  text-transform: uppercase
+  letter-spacing: .08em
+  color: rgba(255,255,255,.55)
+  margin-bottom: .4rem
+
+.ds-typo__sample
+  background: rgba(0,0,0,.12)
+  border: 1px solid rgba(255,255,255,.03)
+  border-radius: .5rem
+  padding: .6rem .7rem .7rem
+  margin-bottom: .5rem
+  position: relative
+
+.ds-typo__meta
+  display: block
+  margin-top: .4rem
+  font-size: .6rem
+  color: rgba(255,255,255,.4)
+
+// Headings (CinterForge display)
+// Display examples previously used Orbitron; routed through the Inter display token for now.
+.ds-typo--h1
+  font-family: f.$cf-font-sans-display
+  font-size: 2.3rem
+  line-height: 1.05
+  color: map.get(f.$colors, 'forge-text')
+
+.ds-typo--h2
+  font-family: f.$cf-font-sans-display
+  font-size: 1.5rem
+  line-height: 1.1
+  color: map.get(f.$colors, 'forge-text')
+
+.ds-typo--h3
+  font-family: f.$cf-font-sans-display
+  font-size: 1.2rem
+  line-height: 1.1
+  color: map.get(f.$colors, 'forge-text')
+
+// Body
+.ds-typo--body
+  font-family: f.$cf-font-sans-primary
+  font-size: 1rem
+  line-height: 1.45
+  color: map.get(f.$colors, 'forge-muted')
+
+.ds-typo--body-sm
+  font-family: f.$cf-font-sans-primary
+  font-size: .85rem
+  line-height: 1.4
+  color: rgba(255,255,255,.55)
+
+// Mono / IDs
+// Previously used Space Mono; routed through the Inter mono token for now.
+.ds-typo--mono
+  font-family: f.$cf-font-mono
+  font-size: .85rem
+  line-height: 1.35
+  color: map.get(f.$colors, 'forge-text')
+
+.ds-typo--workspace-label
+  font-family: f.$cf-font-sans-primary
+  font-size: .9rem
+  font-weight: 600
+  letter-spacing: .03em
+  color: map.get(f.$colors, 'forge-text')
+  text-shadow: map.get($-ws-label, 'text-shadow')

@@ -1,0 +1,383 @@
+@use "sass:map"
+@use 'sass:meta'
+@use './variables' as vars
+@use "./tokens/foundations" as f
+@use "./tokens/access" as token
+
+$tokens: token.$status-bar
+
+
+@mixin control-reset
+  appearance: none
+  border: 0
+  background: none
+  color: inherit
+  font: inherit
+  line-height: inherit
+  padding: 0
+  margin: 0
+  cursor: pointer
+
+// Flexible glassmorphism helper mixin that supports multiple configuration methods:
+// 1. Preset key lookup from vars.$glass-surfaces map
+// 2. Ad-hoc map configuration with custom settings
+// 3. Legacy argument-based approach with individual parameters
+// 4. Direct background color specification
+//
+// Parameters:
+// - $config: String key for preset lookup, map for custom config, or color value
+// - $blur: Backdrop blur value (defaults to 8px)
+// - $saturate: Backdrop saturation value (defaults to 200%)
+// - $borderRadius: Border radius value (defaults to 1rem)
+// - $borderColor: Border color value (defaults to rgba(255, 255, 255, 0.62))
+//
+// Falls back to default values defined in vars.$glass-surfaces['default'] or
+// internal fallback values if no preset is found. Supports full customization
+// while maintaining backward compatibility with legacy usage patterns.
+// Example usage of the glass mixin with different configuration methods:
+
+// // 1. Using preset key from vars.$glass-surfaces
+// .glass-card {
+//   @include glass('default');
+// }
+
+// // 2. Using ad-hoc map configuration
+// .glass-custom {
+//   @include glass((
+//     'bg': rgba(255, 255, 255, 0.2),
+//     'blur': 12px,
+//     'saturate': 150%,
+//     'radius': 12px,
+//     'border': rgba(255, 255, 255, 0.3)
+//   ));
+// }
+
+// // 3. Using legacy argument approach
+// .glass-legacy {
+//   @include glass(null, 10px, 180%, 8px, rgba(255, 255, 255, 0.4));
+// }
+
+// // 4. Direct background color specification
+// .glass-color {
+//   @include glass(rgba(255, 255, 255, 0.15));
+// }
+
+// // 5. Combining preset with additional overrides
+// .glass-override {
+//   @include glass('default', 15px, null, null, rgba(255, 255, 255, 0.2));
+// }
+
+// // 6. Using with custom preset in vars.$glass-surfaces
+// .glass-translucent {
+//   @include glass('translucent');
+// }
+
+@mixin glass($config: null, $blur: null, $saturate: null, $borderRadius: null, $borderColor: null)
+   // 1. Establish Configuration Defaults
+   $fallback: ("bg": rgba(255, 255, 255, 0.38), "blur": 8px, "saturate": 200%, "radius": 1rem, "border": rgba(255, 255, 255, 0.62))
+   $defaults: map.get(vars.$glass-surfaces, "default")
+
+   @if $defaults == null
+      $defaults: $fallback
+   @else
+      $defaults: map.merge($fallback, $defaults)
+
+   // 2. Parse configurations based on input type
+   $settings: $defaults
+   $bg: null
+   @if $config != null
+      @if meta.type-of($config) == "string"
+         $lookup: map.get(vars.$glass-surfaces, $config)
+         @if $lookup == null
+            @warn "Unknown glass surface profile: #{$config}"
+         @else
+            $settings: map.merge($settings, $lookup)
+      @else if meta.type-of($config) == "map"
+         $settings: map.merge($settings, $config)
+      @else if meta.type-of($config) == "color"
+         $bg: $config
+      @else
+         $bg: $config
+
+   // 3. Resolve output variables with waterfall fallbacks
+   $resolved-bg: map.get($settings, "bg")
+   @if $bg != null
+      $resolved-bg: $bg
+   @else if $resolved-bg == null
+      $resolved-bg: map.get($defaults, "bg")
+
+   $resolved-blur: map.get($settings, "blur")
+   @if $blur != null
+      $resolved-blur: $blur
+   @else if $resolved-blur == null
+      $resolved-blur: map.get($defaults, "blur")
+
+   $resolved-saturate: map.get($settings, "saturate")
+   @if $saturate != null
+      $resolved-saturate: $saturate
+   @else if $resolved-saturate == null
+      $resolved-saturate: map.get($defaults, "saturate")
+
+   $resolved-radius: map.get($settings, "radius")
+   @if $borderRadius != null
+      $resolved-radius: $borderRadius
+   @else if $resolved-radius == null
+      $resolved-radius: map.get($defaults, "radius")
+
+   $resolved-border: map.get($settings, "border")
+   @if $borderColor != null
+      $resolved-border: $borderColor
+   @else if $resolved-border == null
+      $resolved-border: map.get($defaults, "border")
+
+   $resolved-shadow: map.get($settings, "shadow")
+   @if $resolved-shadow == null
+      $resolved-shadow: 0 8px 32px rgba(31, 38, 135, 0.162), inset 0 4px 20px rgba(255, 255, 255, 0.38)
+
+   // 4. Output CSS
+   background-color: $resolved-bg
+   backdrop-filter: blur($resolved-blur) saturate($resolved-saturate)
+   border-radius: $resolved-radius
+   border: 1px solid $resolved-border
+   box-shadow: $resolved-shadow
+
+@mixin respond($key)
+  $size: token.breakpoint($key)
+  @if $size != null
+    @media (min-width: $size)
+      @content
+// Example usage:
+// .box
+//   @include respond('tablet')
+//   padding: 1rem
+
+@mixin z($key-or-number)
+  @if meta.type-of($key-or-number) == 'number'
+    z-index: $key-or-number
+  @else
+    $z: token.z-index($key-or-number)
+    @if $z == null
+      @warn 'Unknown z-index key: #{$key-or-number}'
+    @else
+      z-index: $z
+
+@mixin hairline($edge: top, $color: token.color('border'), $offset: -1px)
+  position: relative
+  @if $edge == top
+    &::before
+      content: ""
+      position: absolute
+      inset-inline: 0
+      top: $offset
+      height: 1px
+      background: $color
+  @else if $edge == bottom
+    &::after
+      content: ""
+      position: absolute
+      inset-inline: 0
+      bottom: $offset
+      height: 1px
+      background: $color
+  @else
+    @error 'Unsupported hairline edge: #{$edge}'
+
+@mixin ellipsis
+  overflow: clip
+  text-overflow: ellipsis
+  white-space: nowrap
+
+@mixin hide-scrollbars
+  scrollbar-width: none
+  -ms-overflow-style: none
+  &::-webkit-scrollbar
+    display: none
+
+@mixin background-stack($key)
+  $stack: token.background($key)
+  @if $stack == null
+    @warn 'Unknown background stack: #{$key}'
+  @else
+    @each $layer in $stack
+      background: $layer
+
+// Note: Theme partials for styling
+@mixin theme-default-cardCanvas()
+  border: 1px solid rgba(0, 0, 0, .6)
+  box-shadow: 0 12px 24px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .08)
+  background: linear-gradient(180deg, #61656a 0%, #2d2f34 100%)
+
+@mixin theme-default-cardCanvas-transparent()
+  border: 1px solid rgba(255, 255, 255, 0.38)
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, .08)
+  // background: linear-gradient(180deg, #61656a 0%, #2d2f34 100%)
+
+// =============================================================================
+// STATUS (STATUS BAR)
+// =============================================================================
+@mixin status-state($name)
+  $slot: map.get($tokens, $name)
+  @if $slot == null
+    @warn "Unknown status state #{$name}"
+  @else
+    background: map.get($slot, 'bg')
+    border-color: map.get($slot, 'border')
+    color: map.get($slot, 'text')
+    box-shadow: map.get($slot, 'shadow')
+    $animation: map.get($slot, 'animation')
+    @if $animation
+      animation: $animation
+
+  
+  
+// =============================================================================
+// TYPOGRAPHY
+// =============================================================================
+@mixin cf-heading($size, $weight: 600, $ls: 0)
+  font-family: vars.$cf-font-sans-display
+  font-size: $size
+  font-weight: $weight
+  letter-spacing: $ls
+  line-height: 1.1
+  color: map.get(f.$colors, 'forge-text')
+
+@mixin cf-body($size: vars.$cf-fs-md, $lh: 1.45)
+  font-family: vars.$cf-font-sans-primary
+  font-size: $size
+  line-height: $lh
+  color: token.color('forge-muted')
+
+// =============================================================================
+// ANIMATION MIXINS & UTILITIES
+// =============================================================================
+$anim-default-duration: 0.25s
+$anim-default-fill: both
+$anim-default-easing: token.motion-easing('standard')
+
+@mixin anim-attach($name)
+  animation-name: $name
+
+@mixin anim-timing($duration: $anim-default-duration, $delay: 0s, $iter: 1, $fill: $anim-default-fill, $easing: $anim-default-easing)
+  animation-duration: $duration
+  animation-delay: $delay
+  animation-iteration-count: $iter
+  animation-fill-mode: $fill
+  animation-timing-function: $easing
+
+@mixin scene-3d($perspective: 1000px)
+  perspective: $perspective
+  transform-style: preserve-3d
+
+// --- Data-attribute timing hooks (common values) ---
+$durations: 100, 150, 200, 250, 300, 400, 500, 600, 800, 1000
+@each $ms in $durations
+  [data-anim-duration="#{$ms}"]
+    animation-duration: calc($ms/1000)*1s
+
+$delays: 0, 50, 75, 100, 150, 200, 300, 400, 500
+@each $ms in $delays
+  [data-anim-delay="#{$ms}"]
+    animation-delay: calc($ms/1000)*1s
+
+$iters: 1, 2, 3, 5, 10
+@each $n in $iters
+  [data-anim-iter="#{$n}"]
+    animation-iteration-count: $n
+    
+[data-anim-iter="infinite"]
+  animation-iteration-count: infinite
+
+// --- Reduced motion guard ---
+@media (prefers-reduced-motion: reduce)
+  [data-animation]
+    animation: none !important
+  // Allow opt-in for essential animations
+  [data-anim-allow="essential"]
+    animation: unset !important
+    +anim-timing(.2s, 0s, 1, both)
+
+// --- AOS (Animate on Scroll) state hooks (to be toggled by JS) ---
+[data-anim-when][data-anim-state="ready"]
+  visibility: hidden
+  opacity: 0
+  // avoid layout jump if needed:
+  // will-change: transform, opacity
+
+[data-anim-when][data-anim-state="playing"]
+  visibility: visible
+  opacity: 1
+
+[data-anim-when][data-anim-state="done"]
+  visibility: visible
+  opacity: 1
+
+// --- 3D scene helpers ---
+.scene
+  +scene-3d(1000px)
+
+.scene--near
+  +scene-3d(600px)
+
+.scene--mid
+  +scene-3d(1000px)
+
+.scene--far
+  +scene-3d(1600px)
+
+.scene [data-3d="card"]
+  backface-visibility: hidden
+  transform-style: preserve-3d
+
+// =============================================================================
+// Color and Style Helpers/Functions
+// =============================================================================
+
+// Color helper
+@function c($key)
+  @return map.get(vars.$colors, $key)
+
+// Radius helper
+@function r($key)
+  @return map.get(vars.$radius, $key)
+
+// Spacing helper
+@function s($key)
+  @return map.get(vars.$space, $key)
+
+// Shadow helper
+@function sh($key)
+  @return map.get(vars.$shadow, $key)
+
+//— OKLCH Helper mixin -----------------------------------------------------------
+// @mixin use-color($oklch, $rgba)
+//   @supports (color: oklch(0 0 0))
+//     @if str-index($oklch, 'oklch')
+//       color: $oklch
+//     @else if str-index($oklch, 'lch')
+//       color: $oklch
+//     @else
+//       color: $rgba
+//   @else
+//     color: $rgba
+
+//— Gradient Helper mixin ----------------------------------------------------------
+// @mixin use-gradient($oklch-start, $oklch-end, $rgba-start, $rgba-end, $angle: 90deg)
+//   @supports (color: oklch(0 0 0))
+//     @if str-index($oklch-start, 'oklch') and str-index($oklch-end, 'oklch')
+//       background: linear-gradient(#{$angle}, #{$oklch-start}, #{$oklch-end})
+//     @else if str-index($oklch-start, 'lch') and str-index($oklch-end, 'lch')
+//       background: linear-gradient(#{$angle}, #{$oklch-start}, #{$oklch-end})
+//     @else
+//       background: linear-gradient(#{$angle}, #{$rgba-start}, #{$rgba-end})
+//   @else
+//     background: linear-gradient(#{$angle}, #{$rgba-start}, #{$rgba-end})
+
+//— Example usage ----------------------------------------------------------
+
+// For a Pokémon card
+// .card--fire-pokemon
+//   @include use-color($pokemon-fire-oklch, $pokemon-fire-rgba)
+
+// For a multicolor background header
+// .header
+//   @include use-gradient($mtg-multicolored-start-oklch, $mtg-multicolored-end-oklch, $mtg-multicolored-start-rgba, $mtg-multicolored-end-rgba, 90deg)

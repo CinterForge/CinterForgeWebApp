@@ -1,0 +1,113 @@
+.ci-dropdown
+  position: relative
+  display: grid
+  grid-template-columns: 1fr
+  gap: ws.$space-xs
+
+  &__button
+    @include ws-gen-inline-button
+    justify-content: space-between
+    width: 100%
+    padding: .5rem .75rem
+    border-radius: ws.$radius-md
+    border: 1px solid hsl(0 0% 100% / .12)
+    background: hsla(220, 8%, 16%, .18)
+    color: #eee
+
+  &__caret
+    opacity: .7
+
+  &__popover
+    margin-top: ws.$space-xs
+    border: 1px solid hsl(0 0% 100% / .12)
+    background: hsla(220, 8%, 10%, .96)
+    color: inherit
+    border-radius: ws.$radius-md
+    padding: ws.$space-xs
+    width: min(28rem, 92vw)
+
+  &__list
+    max-height: 16rem
+    overflow: auto
+    padding: 0
+    margin: 0
+    list-style: none
+
+  &__group
+    padding: ws.$space-2xs 0
+
+  &__groupHeader
+    display: flex
+    align-items: center
+    gap: .375rem
+    font-size: .75rem
+    opacity: .75
+    padding: .25rem .5rem
+
+  &__groupList
+    list-style: none
+    margin: 0
+    padding: 0
+
+  &__option
+    margin: 0
+
+  &__label
+    display: flex
+    align-items: center
+    gap: .5rem
+    width: 100%
+    padding: .375rem .5rem
+    border-radius: .375rem
+    cursor: pointer
+    &:hover
+      background: hsla(220, 8%, 20%, .35)
+
+  &__radio
+    position: absolute
+    inline-size: 1px
+    block-size: 1px
+    overflow: clip
+    clip: rect(0 0 0 0)
+    clip-path: inset(50%)
+    white-space: nowrap
+    border: 0
+    padding: 0
+    margin: -1px
+
+  &__current
+    display: inline-flex
+    align-items: center
+    gap: .5rem
+
+  &__currentItem
+    display: none
+
+  // Show the current item text/icon based on which radio is checked
+  // We rely on :has() support (Safari/Chrome/Firefox modern)
+  // For each ratio, reveal its mirror when that radio is checked
+
+#aspect-ratio-dropdown:has(#aspect-1-1:checked) .ci-dropdown__current [data-value="1:1"]
+  display: inline-flex
+#aspect-ratio-dropdown:has(#aspect-3-2:checked) .ci-dropdown__current [data-value="3:2"]
+  display: inline-flex
+#aspect-ratio-dropdown:has(#aspect-7-5:checked) .ci-dropdown__current [data-value="7:5"]
+  display: inline-flex
+#aspect-ratio-dropdown:has(#aspect-16-10:checked) .ci-dropdown__current [data-value="16:10"]
+  display: inline-flex
+#aspect-ratio-dropdown:has(#aspect-16-9:checked) .ci-dropdown__current [data-value="16:9"]
+  display: inline-flex
+#aspect-ratio-dropdown:has(#aspect-4-5:checked) .ci-dropdown__current [data-value="4:5"]
+  display: inline-flex
+#aspect-ratio-dropdown:has(#aspect-5-7:checked) .ci-dropdown__current [data-value="5:7"]
+  display: inline-flex
+#aspect-ratio-dropdown:has(#aspect-3-4:checked) .ci-dropdown__current [data-value="3:4"]
+  display: inline-flex
+#aspect-ratio-dropdown:has(#aspect-11-8.5:checked) .ci-dropdown__current [data-value="11:8.5"]
+  display: inline-flex
+#aspect-ratio-dropdown:has(#aspect-21-9:checked) .ci-dropdown__current [data-value="21:9"]
+  display: inline-flex
+#aspect-ratio-dropdown:has(#aspect-32-9:checked) .ci-dropdown__current [data-value="32:9"]
+  display: inline-flex
+#aspect-ratio-dropdown:has(#aspect-9-16:checked) .ci-dropdown__current [data-value="9:16"]
+  display: inline-flex

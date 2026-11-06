@@ -1,0 +1,471 @@
+@use 'sass:color'
+@use 'sass:list'
+// @use 'sass:map'
+@use 'sass:math'
+
+@use '../core/mixins'
+@use './base' as ws-base
+@use './tokens' as ws
+
+// ====================================================================
+// Workspace tokens (local aliases for shared design tokens)
+// ====================================================================
+$ws-template-panel-width: ws.$layout-panel-width
+$ws-template-left-w: $ws-template-panel-width // 280px
+$ws-template-right-w: $ws-template-panel-width
+$ws-template-bottom-h: ws.$layout-bottom-height
+$ws-template-gap: ws.$layout-gap
+$ws-template-tools-h: 64px // ws.$layout-toolbar-height
+$ws-template-prompt-h: 160px
+$ws-template-canvas-max-height: 700px
+$ws-template-output-max-height: 700px
+
+$ws-template-panel-radius: ws.$radius-lg
+$ws-template-panel-padding: calc($ws-template-gap * 2)
+$ws-template-panel-surface: hsla(220, 8%, 8%, 0.162)
+$ws-template-panel-glass-key: 'panel'
+$ws-template-panel-divider: 1px solid hsl(0 0% 100% / 0.08)
+$ws-template-bottom-glass-key: 'panel-strong'
+
+$ws-template-toolbar-bg: hsla(220, 10%, 12%, 0.162)
+$ws-template-toolbar-divider: 1px solid hsl(0 0% 100% / 0.08)
+
+$ws-template-prompt-surface: hsla(220, 6.1%, 33.93%, 0.8)
+$ws-template-prompt-border: 1px solid hsl(0 0% 62% / 0.62)
+$ws-template-highlight-color: rgba(204, 204, 204, 0.62)
+
+// ====================================================================
+// Shared mixins
+// ====================================================================
+@mixin ws-template-panel($border: null, $padding: $ws-template-panel-padding, $overflow: auto, $glass: $ws-template-panel-glass-key, $surface: $ws-template-panel-surface)
+  @include mixins.glass($glass)
+  pointer-events: auto
+  background: $surface
+  border-radius: $ws-template-panel-radius
+  padding: $padding
+  min-width: 0
+  min-height: 0
+  overflow: $overflow
+
+  @if $border == left
+    border-left: $ws-template-panel-divider
+  @else if $border == right
+    border-right: $ws-template-panel-divider
+  @else if $border == top
+    border-top: $ws-template-panel-divider
+
+@mixin ws-template-inline-button
+  @include mixins.control-reset
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  cursor: pointer
+
+@mixin ws-template-canvas-view
+  @include ws-base.ws-region-slot(canvas-view)
+  height: min(100%, $ws-template-canvas-max-height)
+  max-height: $ws-template-canvas-max-height
+  width: 100%
+  display: flex
+  justify-content: center
+  align-items: center
+  gap: $ws-template-gap
+  overflow: visible // hidden
+  position: relative
+  z-index: 186
+
+  & [data-template-output-image],
+  & img[data-template-output-image]
+    display: block
+    width: auto // min(100%, 512px)
+    height: auto // min(100%, 700px) // auto
+    max-height: 700px
+    border-radius: ws.radius('lg')
+    background-color: rgba(33, 33, 33, 0.8)
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4)
+    object-fit: cover
+    object-position: center
+
+
+// Accent colors base (adapt for highlights, hovers, etc.)
+// #F26520 
+// #EF5927
+// #E16F37 // probably most accurate
+// ====================================================================
+// Workspace layout
+// ====================================================================
+
+.template-workspace
+  height: 100%
+
+// Fix: display: absolute → position: absolute
+.template-workspace #template-wrapper
+  @include ws-base.ws-workspace-wrapper-shell('cosmic-sky')
+
+.ws-template
+  @include ws-base.ws-shell-grid($ws-template-gap, $ws-template-left-w, $ws-template-right-w, $ws-template-tools-h, $ws-template-bottom-h)
+
+  // ----- Toolbar ---------------------------------------------------
+  &__toolbar
+    @include ws-base.ws-toolbar-shell($ws-template-gap, ws.$space-md, $ws-template-tools-h, 64px, $ws-template-toolbar-divider, $ws-template-toolbar-bg)
+    @include ws-base.ws-toolbar-button-shell(ws.$radius-md)
+
+  // ----- Left Panel ------------------------------------------------
+  &__left
+    @include ws-template-panel($border: right, $overflow: auto)
+    @include ws-base.ws-region-slot(left, 160)
+
+  // ----- Canvas ----------------------------------------------------
+  &__canvas
+    @include ws-template-panel($padding: $ws-template-gap, $overflow: visible)
+    @include ws-base.ws-region-slot(canvas)
+    min-width: 0
+    min-height: 0
+    outline: 1px solid hsl(0 0% 100% / 0.06)
+
+    display: grid
+    height: 100%
+    width: 100%
+    gap: $ws-template-gap
+    grid-template-columns: 1fr
+    grid-template-rows: $ws-template-tools-h 1fr $ws-template-prompt-h
+    grid-template-areas: "canvas-toolbar" "canvas-view" "canvas-prompt"
+    z-index: 140
+
+    &[data-layout-no-prompt]
+      grid-template-rows: $ws-template-tools-h 1fr
+      grid-template-areas: "canvas-toolbar" "canvas-view"
+
+  // optional: card sizing (skip if you already set .card-view sizes above) Note: Move to variables
+  $output-height: 440px
+  $output-width: 316px
+  $output-aspect: math.div(63, 88)
+
+  .canvas-toolbar, [data-template-toolbar]
+    @include ws-base.ws-region-slot(canvas-toolbar, 190)
+    // min-height: 56px
+    @include ws-base.ws-canvas-toolbar-shell($ws-template-gap)
+
+    @include ws-base.ws-canvas-toolbar-track-shell($ws-template-gap)
+
+    .toolbar-center
+
+      .icon-button-group
+        display: inline-flex
+        align-items: center
+        gap: ws.$space-xs
+        height: 40px
+        padding: ws.$space-xs
+        border-radius: 9999px
+        background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.02))
+        border: 1px solid hsla(0,0%,100%,.06)
+        box-shadow: inset 0 1px 0 hsla(0,0%,100%,.02)
+        /* no hover visual change for the group itself */
+        &:hover
+          /* intentionally empty to avoid hover effect */
+
+        button.icon-btn
+          @include ws-template-inline-button
+          border: none
+          background: transparent
+          width: 32px
+          height: 32px
+          padding: .02rem
+          display: inline-grid
+          place-items: center
+          border-radius: 9999px
+          color: #ddd
+          cursor: pointer
+          transition: none /* no hover animation for group items by request */
+
+          &:hover
+            background: hsla(220, 8%, 16%, 0.32)
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.672), 0 4px 12px rgba(0, 0, 0, .32)
+            color: #fff
+            & svg
+              transform: scale(1.1)
+
+    // visual toggle feedback for panel handles
+    @include ws-base.ws-toolbar-toggle-states()
+
+  .canvas-view
+    @include ws-template-canvas-view
+
+  [data-template-view]
+    @include ws-template-canvas-view
+
+  #TemplateCardViewer
+    @include mixins.theme-default-cardCanvas()
+    position: relative
+    width: min(720px, calc(100% - 2 * $ws-template-gap))
+    aspect-ratio: 1 / 1
+    margin-inline: auto
+    border-radius: 12px
+    overflow: clip
+    isolation: isolate
+    will-change: transform
+
+    canvas
+      display: block
+      width: 100%
+      height: 100%
+
+  .template-card
+    padding: ws.$space-sm ws.$space-sm ws.$space-xs
+    border-radius: ws.$radius-lg
+    background: rgba(255,255,255,.04)
+    border: 1px solid hsla(0,0%,100%,.06)
+    color: rgba(255,255,255,.82)
+
+    p
+      margin: 0 0 ws.$space-sm
+      line-height: 1.45
+
+    &__title
+      font-size: .86rem
+      font-weight: 700
+      margin-bottom: .45rem
+      color: rgba(255,255,255,.95)
+
+    &--subtle
+      background: rgba(255,255,255,.03)
+
+    &--stage
+      width: min(42rem, 100%)
+      margin-top: ws.$space-lg
+
+  .template-checklist
+    margin: 0
+    padding-left: 1.15rem
+    color: rgba(255,255,255,.78)
+
+    li
+      margin-bottom: .55rem
+
+    code
+      color: rgba(255,255,255,.96)
+
+  .template-steps
+    margin: 0
+    padding-left: 1.2rem
+    color: rgba(255,255,255,.8)
+
+    li
+      margin-bottom: .65rem
+      line-height: 1.45
+
+    code
+      color: rgba(255,255,255,.96)
+
+  .template-stage
+    display: flex
+    flex-direction: column
+    gap: ws.$space-md
+    width: min(42rem, 100%)
+    padding: ws.$space-xl
+    border-radius: ws.$radius-xl
+    background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.025))
+    border: 1px solid hsla(0,0%,100%,.08)
+    box-shadow: 0 18px 48px rgba(0,0,0,.24)
+    color: rgba(255,255,255,.88)
+
+    &__eyebrow
+      font-size: .68rem
+      letter-spacing: .08em
+      text-transform: uppercase
+      color: rgba(255,255,255,.56)
+
+    &__title
+      margin: 0
+      font-size: clamp(1.75rem, 2vw, 2.4rem)
+      line-height: 1.05
+      color: rgba(255,255,255,.98)
+
+    &__body
+      margin: 0
+      font-size: 1rem
+      line-height: 1.6
+      color: rgba(255,255,255,.78)
+
+    &__paths
+      display: grid
+      gap: .55rem
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace
+      font-size: .82rem
+      color: rgba(255,255,255,.72)
+
+      span
+        display: block
+        padding: .55rem .7rem
+        border-radius: ws.$radius-md
+        background: rgba(0,0,0,.18)
+        border: 1px solid hsla(0,0%,100%,.06)
+
+  [data-template-folder-picker]
+    width: 100%
+    position: relative
+    z-index: 7
+
+    [data-popover="dropdown"]
+      display: block
+      width: 100%
+      position: relative
+      z-index: 8
+      --panel-min-inline-size: 10rem
+      --panel-max-inline-size: 12rem
+
+    [data-role="trigger"]
+      width: 100%
+
+    [data-role="panel"],
+    [data-role="surface"],
+    [data-role="list"],
+    [data-role="group-list"],
+    [data-role="item"]
+      width: 100%
+
+    [data-role="panel"]
+      z-index: 3000
+
+    [data-role="option"]
+      width: 100%
+      min-width: 0
+
+    [data-role="option"] .template-folder-count-badge
+      display: inline-flex
+      align-items: center
+      justify-content: center
+      min-width: 1.5rem
+      height: 1.25rem
+      padding: 0 .45rem
+      border-radius: 9999px
+      background: hsla(215, 38%, 56%, 0.26)
+      border: 1px solid hsla(215, 52%, 72%, 0.44)
+      color: hsl(0 0% 96%)
+      font-size: .72rem
+      line-height: 1
+      font-weight: 600
+
+  #template-cardfile.promptcard-panel__body
+    flex: 1 1 auto
+    min-height: 0
+
+  #template-cardfile .promptcard-view--browser
+    flex: 1 1 auto
+    min-height: 0
+    overflow: clip
+
+  #template-cardfile .promptcard-gallery
+    position: relative
+    flex: 1 1 auto
+    display: flex
+    flex-direction: column
+    min-height: 0
+
+    [data-cardfile-empty]
+      position: absolute
+      inset: 0
+      z-index: 2
+      display: none
+      place-items: center
+      pointer-events: none
+
+      .banner-wrapper-offset
+        pointer-events: auto
+
+    &:has([data-cardfile-gallery-grid]:empty) [data-cardfile-empty]
+      display: grid
+
+    [data-cardfile-gallery-grid]
+      position: relative
+      z-index: 1
+      display: grid
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr))
+      gap: ws.$space-sm
+      align-content: start
+      overflow-y: auto
+      overflow-x: hidden
+      scrollbar-gutter: stable
+      padding-right: 2px
+      min-height: 0
+
+  #template-under-viewer
+    display: flex
+    flex-direction: column
+    gap: ws.$space-sm
+    min-height: 0
+
+    [data-template-template-menu]
+      display: grid
+      gap: .35rem
+
+      label
+        font-size: .72rem
+        letter-spacing: .05em
+        text-transform: uppercase
+        color: rgba(255,255,255,.64)
+
+    [data-collection-controls]
+      min-height: 0
+      overflow-x: hidden
+      color: #fff
+
+      .form-group > label,
+      input,
+      select,
+      textarea,
+      button,
+      .cinter-display,
+      .output-value
+        color: #fff
+
+  // ----- Right Panel ----------------------------------------------
+  &__right
+    @include ws-template-panel($border: left, $padding: 0, $overflow: clip)
+    @include ws-base.ws-region-slot(right, 180)
+    display: flex
+    flex-direction: column
+    position: relative
+
+    // Right panel split: fixed top (preview) + scrollable bottom (file area)
+    .drawer-right__top
+      flex: 0 0 auto
+      padding: ws.$space-sm ws.$space-sm 0 ws.$space-sm
+
+    .drawer-right__bottom
+      flex: 1 1 auto
+      padding: 0 ws.$space-sm ws.$space-sm ws.$space-sm
+      min-height: 0
+      overflow-y: auto
+      
+
+  // ----- Bottom Panel ---------------------------------------------
+  &__bottom
+    @include ws-template-panel(
+      $border: top,
+      $padding: $ws-template-gap,
+      $overflow: auto,
+      $glass: $ws-template-bottom-glass-key
+    )
+    @include ws-base.ws-region-slot(bottom)
+
+// Hidden panel states (shared base mixin, workspace-scoped selectors)
+@include ws-base.ws-hide-modifiers(
+  $root: '.ws-template',
+  $left: '.ws-template__left',
+  $right: '.ws-template__right',
+  $left-width: $ws-template-left-w,
+  $right-width: $ws-template-right-w,
+  $toolbar: '.ws-template__toolbar'
+)
+     
+
+// Shared workspace primitives
+
+.template-workspace
+  @include ws-base.ws-canvas-stage-column(
+    $view-selector: '[data-template-view]',
+    $canvas-selector: '.ws-template__canvas'
+  )
+
+@include ws-base.ws-panel-label(ws.$space-sm)

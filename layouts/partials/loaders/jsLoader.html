@@ -1,0 +1,32 @@
+{{/* layouts/partials/jsLoader.html */}}
+
+{{- /* Grab the global list from site params */ -}}
+{{ $global := .Site.Params.globalJS }}
+
+{{- /* Grab the per-page list (or empty slice if missing) */ -}}
+{{ $page := cond (isset .Params "js") .Params.js (slice) }}
+
+{{- /* Union ensures deduplication if a script appears in both */ -}}
+{{ $all := union $global $page }}
+
+{{- /* Only minify for production or staging environments */ -}}
+{{ $minify := or (eq hugo.Environment "production") (eq hugo.Environment "staging") }}
+
+{{- /* Walk each name, build and include its .js file */ -}}
+{{- range $name := $all }}
+{{- $src := printf "js/%s.js" $name }}
+{{- $out := printf "js/%s.min.js" $name }}
+{{- $js := resources.Get $src }}
+{{- if $js }}
+{{ $built := $js | js.Build (dict "minify" $minify "targetPath" $out "sourceMap" "none") }}
+{{/* Emit the compiled resource and link to its actual output path, relative
+     to the WebApp root. Hugo can transform or rename generated assets. */}}
+{{ $published := $built.RelPermalink }}
+{{ $relative := strings.TrimPrefix site.Home.Permalink $built.Permalink }}
+{{ $asset := printf "./%s" $relative }}
+{{/* A rebuilt JS bundle must not reuse a cached prior version. */}}
+<script{{ if eq $name "animationManager" }} type="module"{{ end }} src="{{ printf "%s?v=%s" $asset (crypto.SHA256 $built.Content) }}" integrity="{{ $built.Data.Integrity }}"></script>
+{{- else }}
+{{ warnf "Missing JS file: %q" $src }}
+{{- end }}
+{{- end }}

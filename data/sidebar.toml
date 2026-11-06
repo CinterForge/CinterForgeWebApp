@@ -1,0 +1,79 @@
+# data/sidebar.toml
+title = "Collections"            # optional label for the whole tree (aria-label)
+
+[[groups]]
+title = "CinterForge"
+header = true
+
+  [[groups.items]]
+  title = "Cards"
+  href  = "/cinterforge/cards"
+  icon  = "folder"
+  count = 42042
+
+  [[groups.items]]
+  title = "In Processing"
+  href  = "/cinterforge/in-processing"
+  icon  = "inbox"
+  count = 32
+
+  [[groups.items]]
+  title = "Storage"
+  icon  = "box"
+  collapsible = true
+  expanded    = true
+
+    # children
+    [[groups.items.children]]
+    title = "Shelf 1"
+    collapsible = true
+
+      [[groups.items.children.children]]
+      title = "Case 1"
+      href  = "/cinterforge/storage/shelf-1/case-1"
+
+      [[groups.items.children.children]]
+      title = "Case 2"
+      href  = "/cinterforge/storage/shelf-1/case-2"
+      active = true
+
+[[groups]]
+title = "Collections"
+header = true
+
+  [[groups.items]]
+  title = "Sports Cards"
+  icon  = "trophy"
+  collapsible = true
+  expanded    = true
+
+    [[groups.items.children]]
+    title = "Football"
+    href  = "/collections/sports/football"
+
+    [[groups.items.children]]
+    title = "Hockey"
+    href  = "/collections/sports/hockey"
+
+  [[groups.items]]
+  title = "Card Games"
+  icon  = "sparkles"
+  collapsible = true
+
+    [[groups.items.children]]
+    title = "Magic"
+    href  = "/collections/tcg/magic"
+
+[[groups]]
+title = "Market"
+header = true
+
+  [[groups.items]]
+  title = "Collectibles"
+  href  = "/market/collectibles"
+  icon  = "tag"
+
+  [[groups.items]]
+  title = "Currency"
+  href  = "/market/currency"
+  icon  = "bank"

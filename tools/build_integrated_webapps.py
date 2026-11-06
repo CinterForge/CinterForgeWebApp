@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Embed Code-OSS and Voxel/Blockbench in the ONE Hugo WebApp.
+
+Consume CodeOSS and Blockbench source-build outputs from Builds/InteractiveFiction,
+never compiled artifacts checked into CinterForgeWebApp source. WebApp Setup
+owns producer invocation. This Build phase verifies and embeds those outputs.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import re
+from pathlib import Path, PurePosixPath
+import shutil
+import sys
+import stat
+import zipfile
+
+VERSION = '2026'
+BUNDLES = {
+    'CodeOSS': ('CodeOSS', 'codeoss',
+                'out/vs/code/browser/workbench/workbench.html', 'CinterForgeCode-Web-2026.zip'),
+    'Blockbench': ('Blockbench', 'blockbench',
+                   'index.html', 'CinterForgeVoxel-Web-2026.zip'),
+}
+
+
+def digest(path: Path) -> str:
+    value = hashlib.sha256()
+    with path.open('rb') as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+            value.update(chunk)
+    return value.hexdigest()
+
+
+def copy_source_build(source: Path, destination: Path, tool: str) -> dict:
+    """Copy verified source-built assets; do not synthesize an empty demo."""
+    required = (('out/vs/code/browser/workbench/workbench.html',
+                 'out/vs/code/browser/workbench/workbench.css',
+                 'out/vs/code/browser/workbench/workbench.js',
+                 'out/nls.messages.js') if tool == 'CodeOSS'
+                else ('index.html', 'dist/bundle.js'))
+    missing = [name for name in required if not (source / name).is_file()]
+    if missing:
+        raise RuntimeError(f'{tool} source build is missing assets: {missing}; run ./Cinter setup web')
+    if any(path.is_symlink() for path in source.rglob('*')):
+        raise RuntimeError(f'{tool} source build contains symlinks; refusing to package')
+    if destination.exists():
+        shutil.rmtree(destination)
+    shutil.copytree(source, destination, symlinks=False,
+                    ignore=shutil.ignore_patterns('.DS_Store', '._*', '__MACOSX'))
+    return {'files': sum(1 for p in destination.rglob('*') if p.is_file()),
+            'source_root': str(source.relative_to(source.parents[2]))}
+
+
+# The only stories allowed into a public Code/WebApp bundle are explicitly
+# approved by an authored/reviewed manifest. Generated IF Projects alone are
+# not proof of redistribution rights. In particular, Zork and Frobozz are not
+# distribution inputs, even if a developer has local compiled copies.
+_IF_SOURCE_EXTENSIONS = {'.ni', '.i7', '.inf', '.zil', '.txt'}
+_IF_BINARY_EXTENSIONS = {'.z3', '.z4', '.z5', '.z6', '.z7', '.z8', '.zblorb', '.zlb'}
+_IF_FORBIDDEN = re.compile(r'(?:zork|frobozz)', re.IGNORECASE)
+
+
+def bundle_approved_if_games(builds: Path, destination: Path) -> dict:
+    approvals = builds / 'InteractiveFiction/CodeDemo/approved_games.json'
+    projects = builds / 'InteractiveFiction/Projects'
+    entries = []
+    destination.mkdir(parents=True, exist_ok=True)
+    if approvals.is_file():
+        data = json.loads(approvals.read_text(encoding='utf-8'))
+        if data.get('schema') != 'cinterforge.if.demo.approved.v1' or not isinstance(data.get('games'), list):
+            raise RuntimeError(f'Invalid approved IF demo manifest: {approvals}')
+        entries = data['games']
+    catalog = []
+    for item in entries:
+        if not isinstance(item, dict):
+            raise RuntimeError('IF demo approval entry must be an object')
+        story_id = str(item.get('story_id') or '')
+        title = str(item.get('title') or '')
+        license_name = str(item.get('license') or '').strip()
+        if (not re.fullmatch(r'STORY-[A-Za-z0-9_-]+', story_id)
+                or _IF_FORBIDDEN.search(story_id + ' ' + title)
+                or item.get('redistribution_approved') is not True
+                or not license_name):
+            raise RuntimeError(f'IF demo is not approved for redistribution: {story_id!r}')
+        project = projects / story_id
+        if not project.is_dir():
+            raise RuntimeError(f'Approved IF project missing: {project}')
+        def approved_file(field: str, folder: str, extensions: set[str]) -> Path:
+            relative = item.get(field)
+            if not isinstance(relative, str) or not relative or Path(relative).name != relative:
+                raise RuntimeError(f'{story_id}: {field} must name one file in {folder}')
+            source = project / folder / relative
+            if source.is_symlink() or not source.is_file() or source.suffix.lower() not in extensions:
+                raise RuntimeError(f'{story_id}: approved {field} missing or invalid: {source}')
+            if source.stat().st_size > (12 * 1024 * 1024) or not source.stat().st_size:
+                raise RuntimeError(f'{story_id}: approved {field} has invalid size: {source}')
+            return source
+        source = approved_file('source_file', 'Source', _IF_SOURCE_EXTENSIONS)
+        binary = approved_file('story_file', 'Story', _IF_BINARY_EXTENSIONS)
+        # Only the two explicitly named files are copied. Never mirror an entire
+        # authored Project, with its collaboration data or private assets.
+        target = destination / 'games' / story_id
+        target.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target / source.name)
+        shutil.copy2(binary, target / binary.name)
+        catalog.append({
+            'id': story_id, 'title': title or story_id,
+            'source': f'games/{story_id}/{source.name}',
+            'story': f'games/{story_id}/{binary.name}',
+            'format': binary.suffix.lower().lstrip('.'),
+            'license': license_name,
+            'source_sha256': digest(source), 'story_sha256': digest(binary),
+        })
+    manifest = {'schema': 'cinterforge.if.demo.v1', 'games': catalog}
+    (destination / 'games.json').write_text(json.dumps(manifest, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+    return manifest
+
+
+def bundle_browser_faq(repo: Path, destination: Path) -> dict:
+    """Compile the editable FAQ spreadsheet into a read-only browser knowledge base.
+
+    A Plugins-owned FAQ may replace this bootstrap source when the Plugins
+    lifecycle exists; the web application must not require an inference server.
+    """
+    source = repo / 'tools/faq/cinter_faq.csv'
+    if not source.is_file():
+        raise RuntimeError(f'Browser FAQ spreadsheet missing: {source}')
+    entries = []
+    seen = set()
+    with source.open(encoding='utf-8-sig', newline='') as stream:
+        reader = csv.DictReader(stream)
+        if reader.fieldnames != ['id', 'questions', 'answer', 'link']:
+            raise RuntimeError('Browser FAQ spreadsheet must have id,questions,answer,link columns')
+        for row in reader:
+            identifier = (row.get('id') or '').strip()
+            questions = [(question.strip()) for question in (row.get('questions') or '').split('|')]
+            answer = (row.get('answer') or '').strip()
+            link = (row.get('link') or '').strip()
+            if (not re.fullmatch(r'[a-z][a-z0-9-]{0,63}', identifier) or identifier in seen
+                    or not questions or any(not q or len(q) > 180 for q in questions)
+                    or not answer or len(answer) > 1200 or not link.startswith('/')
+                    or link.startswith('//') or any(c in link for c in ('\\', '?', '#'))
+                    or '..' in PurePosixPath(link).parts):
+                raise RuntimeError(f'Invalid browser FAQ spreadsheet entry: {identifier!r}')
+            seen.add(identifier)
+            entries.append({'id': identifier, 'questions': questions, 'answer': answer, 'link': link})
+    if not entries:
+        raise RuntimeError('Browser FAQ spreadsheet has no entries')
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(json.dumps({'schema':'cinterforge.faq.browser.v1','entries':entries},
+                                      indent=2, ensure_ascii=False, sort_keys=True) + '\n', encoding='utf-8')
+    return {'entries': len(entries), 'source_sha256': digest(source)}
+
+
+def build(repo: Path, builds: Path, site_output: Path | None = None) -> dict:
+    site = site_output if site_output is not None else builds / 'websites/dev'
+    if not (site / 'index.html').is_file():
+        raise RuntimeError('Hugo output is missing: build the main CinterForge WebApp first')
+    release_dir = builds / 'WebApps/Components'
+    release_dir.mkdir(parents=True, exist_ok=True)
+    # Use the same deterministic ZIP producer as the WebApp aggregate package.
+    from sys import path as module_path
+    module_path.insert(0, str(repo / 'runtime'))
+    from package import zip_tree
+    products = {}
+    for tool, (build_name, rel, marker, zip_name) in BUNDLES.items():
+        source = builds / 'InteractiveFiction' / build_name / 'Web'
+        if not source.is_dir():
+            raise RuntimeError(f'{tool} source-built browser output missing: {source}; run ./Cinter setup web')
+        destination = site / rel
+        result = copy_source_build(source, destination, tool)
+        if not (destination / marker).is_file():
+            raise RuntimeError(f'{tool} browser output incomplete: {marker}')
+        zip_tree(destination, release_dir / zip_name)
+        products[tool] = {'path': rel, 'marker': marker, 'zip': zip_name, **result}
+    if_games = bundle_approved_if_games(builds, site / 'codeoss/if')
+    faq = bundle_browser_faq(repo, site / 'cinter/faq.json')
+    # Converter is a separately built native Creative Suite application. Do not
+    # build CC, ship a Converter browser bundle, or delete IFPlayer's own
+    # Blockify sources. The latter are needed independently of Converter.
+    old_converter = site / 'creative-suite/media-encoder'
+    if old_converter.exists():
+        shutil.rmtree(old_converter)
+    # Never carry obsolete precompiled vendors into a release even if a local
+    # checkout still contains old artifacts from before the ownership migration.
+    old_vendor = site / 'Code/Libs/CinterForgeVendor'
+    if old_vendor.exists():
+        shutil.rmtree(old_vendor)
+    manifest = {'schema': 'cinterforge.webapp.embedded.v1', 'version': VERSION,
+                'launchable': 'CinterForgeWebApp', 'components': products,
+                'if_demo_games': len(if_games['games']), 'faq': faq}
+    (site / 'cinterforge-web-components.json').write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+    print(f'[WebApp] Integrated Code and Voxel inside one Hugo site: {site}', flush=True)
+    return manifest
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--repo-root', type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument('--builds', type=Path)
+    parser.add_argument('--site-output', type=Path, help='Fresh Hugo candidate output directory')
+    args = parser.parse_args()
+    repo = args.repo_root.resolve()
+    build(repo, (args.builds or repo.parent / 'Builds').resolve(),
+          args.site_output.resolve() if args.site_output else None)
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

@@ -1,0 +1,10 @@
+name: Places
+icon: "􀎡"
+badge: 5
+children:
+  - name: Spawn Village
+    icon: "􀟞"
+  - name: Nether Hub
+    icon: "􀙮"
+  - name: Ancient City
+    icon: "􀆔"

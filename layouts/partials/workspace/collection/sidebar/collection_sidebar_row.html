@@ -1,0 +1,110 @@
+{{/*
+  collection_sidebar_row.html — Collection sidebar row wrapper.
+
+  This partial wraps the shared action_row anatomy with sidebar-specific
+  semantics: data-collection-row, section/route metadata, tree/list/button/link
+  behavior. It does NOT emit dropdown menu/listbox roles or popover behavior.
+
+  The shared leading/center/trailing anatomy lives in action_row.html and is
+  reused here so both dropdown rows and sidebar rows share the same internal
+  structure without sharing wrapper semantics.
+
+  Parameters:
+    sectionKey   — stable parent section identity (required)
+    folder       — folder path or display key (required)
+    title        — primary row label (required)
+    kind         — data-kind: "real-folder" | "virtual-folder" | "catalog" | "aggregate" | "static"
+    scope        — /gallery scope when real-folder (optional)
+    parent       — /gallery parent when applicable (optional)
+    virtualFolderId — manifest id for virtual folders (optional)
+    catalogItemId  — catalog id for Steam-like views (optional)
+    state        — UI state: "downloaded", "loaded", "active", "missing", "selected" (optional)
+    layout       — row layout variant from action_row (default "menu")
+    leading      — media/checkbox dict for leading slot (optional)
+    eyebrow      — parent/category text (optional)
+    info         — descriptive context (optional)
+    meta         — count/value/secondary text (optional)
+    shortcut     — keyboard shortcut hint (optional)
+    trailing     — slice of trailing items (optional)
+    progress     — numeric progress value (optional)
+    href         — optional link target; omit for button behavior
+*/}}
+
+{{ $sectionKey := .sectionKey }}
+{{ $folder := .folder }}
+{{ $title := .title | default "Untitled" }}
+{{ $kind := or .kind "real-folder" }}
+{{ $scope := .scope }}
+{{ $parent := .parent }}
+{{ $virtualFolderId := .virtualFolderId }}
+{{ $catalogItemId := .catalogItemId }}
+{{ $state := .state }}
+{{ $layout := or .layout "menu" }}
+{{ $leading := .leading }}
+{{ $eyebrow := .eyebrow }}
+{{ $info := .info }}
+{{ $meta := .meta }}
+{{ $shortcut := .shortcut }}
+{{ $trailing := .trailing }}
+{{ $progress := .progress }}
+{{ $href := .href }}
+
+{{/* ---- Determine wrapper tag and classes ---- */}}
+{{ $isLink := $href }}
+{{ $classes := slice "collection-sidebar-row" }}
+{{ if $state }}{{ $classes = $classes | append (printf "data-state--%s" ($state | urlize)) }}{{ end }}
+
+{{/* ---- Emit wrapper with sidebar semantics ---- */}}
+{{ if $isLink }}
+  <a
+    class="{{ delimit $classes " " }}"
+    href="{{ $href | safeURL }}"
+    data-collection-row
+    data-section-key="{{ $sectionKey }}"
+    data-kind="{{ $kind }}"
+    {{ with $scope }}data-cardfile-scope="{{ . }}"{{ end }}
+    {{ with $parent }}data-cardfile-parent="{{ . }}"{{ end }}
+    {{ with $folder }}data-cardfile-folder="{{ . }}"{{ end }}
+    {{ with $virtualFolderId }}data-virtual-folder-id="{{ . }}"{{ end }}
+    {{ with $catalogItemId }}data-catalog-item-id="{{ . }}"{{ end }}
+    {{ with $state }}data-state="{{ . }}"{{ end }}
+  >
+    {{ partial "components/action_row.html" (dict
+      "layout" $layout
+      "progress" $progress
+      "leading" $leading
+      "eyebrow" $eyebrow
+      "title" $title
+      "info" $info
+      "meta" $meta
+      "shortcut" $shortcut
+      "trailing" $trailing
+    ) }}
+  </a>
+{{ else }}
+  <button
+    type="button"
+    class="{{ delimit $classes " " }}"
+    data-collection-row
+    data-section-key="{{ $sectionKey }}"
+    data-kind="{{ $kind }}"
+    {{ with $scope }}data-cardfile-scope="{{ . }}"{{ end }}
+    {{ with $parent }}data-cardfile-parent="{{ . }}"{{ end }}
+    {{ with $folder }}data-cardfile-folder="{{ . }}"{{ end }}
+    {{ with $virtualFolderId }}data-virtual-folder-id="{{ . }}"{{ end }}
+    {{ with $catalogItemId }}data-catalog-item-id="{{ . }}"{{ end }}
+    {{ with $state }}data-state="{{ . }}"{{ end }}
+  >
+    {{ partial "components/action_row.html" (dict
+      "layout" $layout
+      "progress" $progress
+      "leading" $leading
+      "eyebrow" $eyebrow
+      "title" $title
+      "info" $info
+      "meta" $meta
+      "shortcut" $shortcut
+      "trailing" $trailing
+    ) }}
+  </button>
+{{ end }}

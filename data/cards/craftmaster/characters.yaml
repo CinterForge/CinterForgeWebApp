@@ -1,0 +1,12 @@
+name: Characters
+icon: "􀎞"
+badge: 4
+children:
+  - name: "Player: Alex"
+    icon: "􀉨"
+  - name: "Player: Steve"
+    icon: "􀉨"
+  - name: "Villager: Cartographer"
+    icon: "􀫸"
+  - name: "Villager: Librarian"
+    icon: "􀫸"

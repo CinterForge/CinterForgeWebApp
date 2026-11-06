@@ -1,0 +1,40 @@
+id: story-rights
+type: dropdown
+variant: popover
+label: Story rights
+density: compact
+popover: auto
+popoverSide: bottom
+popoverAlign: start
+closeOnSelect: false
+
+trigger:
+  variant: text
+  ariaLabel: Show BSD-2-Clause license and rights details
+  label:
+    primary: BSD-2-Clause
+
+header:
+  title: BSD-2-Clause
+  info: License and rights information
+
+groups:
+  - label: Rights summary
+    name: rights-summary
+    items:
+      - layout: entity
+        title: Open Adventure story/data release
+        info: BSD-2-Clause via Open Adventure story/data release. Preserve attribution and license notices when required.
+        leading:
+          type: icon
+          value: ⓘ
+  - separator: true
+  - label: Reference
+    name: reference
+    items:
+      - layout: entity
+        title: License details
+        info: Use this rich popover for longer, contextual rights information that may include an action or reference.
+        leading:
+          type: icon
+          value: ↗

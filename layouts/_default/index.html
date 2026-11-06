@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xml:lang="EN" xmlns="http://www.w3.org/1999/xhtml" lang="en" data-template="_default/index.html">
+
+<head>
+	{{ partial "head/meta.html" . }}
+	{{/*  <title>{{.Title}}</title>  */}}
+	{{/*  <meta name="apple-mobile-web-app-capable" content="yes">  */}}
+	{{/*  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">  */}}
+	{{/*  <meta name="mobile-web-app-capable" content="yes">  */}}
+	{{/*
+	<meta name="viewport" contbent="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"> */}}
+	{{/*  <meta name="viewport"
+		content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">  */}}
+
+	<!-- meta Loader -->
+	{{/*  <meta name="cii:build-env" content="{{ hugo.Environment }}">  */}}
+	{{/*  <meta name="cii:page-type" content="{{ .Kind }}">  */}}
+	{{/*  <meta name='cii:debug-mode' content='{{ if eq hugo.Environment "development" }}true{{ else }}false{{ end }}'>  */}}
+
+	<!-- Favicon & App Icons -->
+	{{/*  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">  */}}
+	{{/*  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png">  */}}
+	{{/*  <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png">  */}}
+	{{/*  <link rel="manifest" href="./site.webmanifest">  */}}
+
+	<!-- Style Loader -->
+	{{ partial "loaders/styleLoader.html" . }}
+
+	<!-- One configurable API endpoint; set before loading Cinter.js. -->
+    <script>
+        window.CINTERFORGE_WEB_API_URL = {{ .Site.Params.webapiurl | jsonify | safeJS }};
+        window.CINTERFORGE_LOCAL_API_PORT = {{ .Site.Params.localapiport | jsonify | safeJS }};
+        window.CINTERFORGE_CLOUD_API_URL = {{ .Site.Params.cloudapiurl | jsonify | safeJS }};
+    </script>
+    <!-- Files & Libraries Loader -->
+	{{ partial "loaders/jsCodeFiles.html" . }}
+
+	{{/* {{ partial "startupSound.html" . }} */}}
+</head>
+
+
+<body id="mainBody" style="margin:0px; border:0px;"
+	onload="setTimeout(function(){Cinter.Initialize(); }, 50);"
+	data-am-debug>
+
+	{{/* // Note: load sprite map */}}
+	{{ partial "loaders/sprite.svg" . }}
+
+	{{/* // Note: Splash Screen */}}
+	{{- partial "overlays/splash.html" . -}}
+
+
+	{{/* // Main Controller - Workspace Switcher */}}
+	{{/* // Note: The data-workspace-switcher component's contents are set by Cinter.js */}}
+	{{/* // Note: data-workspace-switcher-style; "resizing-icons" (default), "button-group", "label-group" */}}
+	<div data-workspace-switcher data-workspace-switcher-style="label-group" data-position="top-center"></div>
+
+			{{/* // Note: Help System - Button, Overlay */}}
+			{{ partial "components/cinter_button.html" . }}
+			{{ partial "components/profile_identity.html" . }}
+			{{ partial "components/profile_button.html" . }}
+			{{ partial "components/help_button.html" . }}
+
+
+	{{/* // Viewers/Renderers */}}
+	{{/* // Note: Zoomify Container - Used for Mosaic */}}
+	{{ partial "elements/ZoomifyContainerMaster.html" . }}
+	{{/* // Note: 3D Container - Used for Universe (and other 3D content) */}}
+	{{ partial "elements/ThreeDContainerMaster.html" . }}
+	{{/* // Note: HTML Target Frame - Inline HTML Viewer */}}
+	{{ partial "elements/HTMLTargetFrame.html" . }}
+
+
+	{{/* // Status Bar - Footer with additional information */}}
+	{{ partial "elements/status.html" . }}
+
+
+	{{/* // Properties - Workspace Panels and Controls */}}
+	{{/* // Note: Change the name to be something more descriptive like ui_layout */}}
+	{{/* // This element is set by Cinter.JS */}}
+	<div id="workspace" data-src="" data-workspace-container></div>
+
+	{{/* // properties_handle - Used with panels to toggle open/closed states */}}
+	{{/* {{ partial "properties_handle.html" . }} */}}
+
+		{{/* // Note: Help System - Overlays */}}
+		{{ partial "overlays/helper.html" (dict "helperID" "") }}
+		{{ partial "overlays/help_panel.html" . }}
+		{{ partial "overlays/settings_panel.html" . }}
+		{{ partial "overlays/collection_browser.html" . }}
+		{{ partial "overlays/source_card_picker.html" . }}
+		{{ partial "overlays/brewery_card_picker.html" . }}
+
+		{{/* // File Tree */}}
+	{{/* // >>> TODO: CHANGE File Tree (iframe) TO DIV/PARTIAL <<< */}}
+	<iframe id="FileTree" allowtransparency="true" src="./Code/Libs/FileTree/tree.html" class="visually-hidden"></iframe>
+
+	{{/* // Note: CustomDialogFrame, CustomDialogFrame2, MouseBlocker */}}
+	{{/* // Note: 0+ may be set to be visually hidden in the HTML or SASS */}}
+	{{/* {{ partial "element.html" ( dict "id" "CustomDialogFrame" "partial" "elements/progress.html") }} */}}
+	{{/* {{ partial "element.html" ( dict "id" "CustomDialogFrame2" "partial" "elements/progress.html") }} */}}
+	{{ partial "element.html" ( dict "id" "MouseBlocker" "partial" "elements/progress.html") }}
+
+	{{/* // Thumbnail Viewer */}}
+	<div id="BlockThumbnailer"></div>
+
+	{{/* // Note: Loaders - JS and Sound Manager */}}
+	{{ partial "loaders/soundManager.html" . }}
+	{{ partial "loaders/jsLoader.html" . }}
+
+	{{ if hugo.IsDevelopment }}
+		{{ if .Site.Params.isDebugEnabled }}
+
+			{{/* // Note: DEV - Breakpoint Indicator - show's current @media screen in the bottom left corner of window */}}
+			{{ $renderDebugOverlays := or (eq hugo.Environment "development") (eq (getenv "HUGO_DEBUG_OVERLAYS") "1") }}
+			{{ if $renderDebugOverlays }}
+			<div id="breakpoint-indicator" aria-hidden="true"></div>
+			{{ partial "overlays/viewport_diagnostics.html" . }}
+			{{ end }}
+
+		{{ end }}
+	{{ end }}
+
+</body>
+
+</html>

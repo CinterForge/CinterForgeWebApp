@@ -1,0 +1,67 @@
+{
+	"properties": [],
+	"current": 0,
+	"onboarding": {
+		"version": "2025.03",
+		"steps": [
+			{
+				"id": "identifire_intro",
+				"title": "Identifire Workspace",
+				"body": "Capture new scans, apply corrections, add to collection, or export for MTG:Arena.",
+				"targetSelector": "[data-workspace-switcher]",
+				"placement": "bottom",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "identifire_import_panel",
+				"title": "Upload & Import",
+				"body": "Use the uploader to upload images to Identifire. Drag-and-drop is supported.",
+				"targetSelector": "[data-dropUploader-dragArea]",
+				"placement": "right",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "identifire_adjustments",
+				"title": "Adjustments & Cleanup",
+				"body": "Edit text and apply filters to cleanup your scans using the adjustments sidebar.",
+				"targetSelector": "#right-drawer, .right-drawer, [data-drawer=\"right\"], [data-drawer-id=\"right-drawer\"]",
+				"placement": "left",
+				"templateStyle": "onboarding"
+			},
+			{
+				"id": "identifire_arena",
+				"title": "Export to Magic the Gathering Arena",
+				"body": "When your asset is ready, use Export to save your deck list to import in Magic the Gathering: Arena.",
+				"targetSelector": "[data-action=\"export-arena\"]",
+				"placement": "right",
+				"templateStyle": "onboarding"
+			}
+		]
+	},
+	"tooltips": [
+		{
+			"id": "identifire_workspace_toggle",
+			"title": "Switch Workspaces",
+			"body": "Use the workspace switcher to move between Collection, Cinter, Forge, Lobby, and more.",
+			"targetSelector": "[data-workspace-switcher]",
+			"placement": "bottom",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "identifire_dropzone",
+			"title": "Drop Assets",
+			"body": "Drop files anywhere in this panel to start digitizing.",
+			"targetSelector": "[data-dropUploader-dragArea]",
+			"placement": "right",
+			"templateStyle": "tooltip"
+		},
+		{
+			"id": "identifire_arena-tooltip",
+			"title": "Export to Magic the Gathering Arena",
+			"body": "When your asset is ready, use Export to save your deck list to import in Magic the Gathering: Arena.",
+			"targetSelector": "[data-action=\"export-arena\"]",
+			"placement": "right",
+			"templateStyle": "tooltip"
+		}
+	]
+}

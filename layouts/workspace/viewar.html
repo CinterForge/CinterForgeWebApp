@@ -1,0 +1,110 @@
+<div id="WorkspaceUI" class="app-shell-mobile" >
+  <div class="viewar-workspace">
+    <div id="viewar-wrapper" class="ws-viewar ws--no-left ws--no-right ws--no-sheet __ws--no-toolbar" data-ui="iphone">
+
+      <main class="ws-viewar__canvas ws-viewar__canvas--no-prompt" data-animation="zoomIn" data-anim-when="once"
+        data-anim-duration="1000" data-anim-delay="0">
+
+        <div class="canvas-toolbar" data-viewar-toolbar>
+          <div class="toolbar-left">
+            <button type="button" data-toolbar-button class="sprite-button" aria-label="Back">
+              {{ partial "sprite.html" (dict "name" "chevronLeft" "title" "Back") }}
+            </button>
+          </div>
+
+          <div class="toolbar-center">
+            <span>ViewAR</span>
+          </div>
+
+          <div class="toolbar-right">
+            <button type="button" data-toolbar-button class="sprite-button sheet-toggle-button" data-toggle="sheet" aria-controls="bottom-sheet" data-controls-drawer="bottom-sheet"
+              aria-expanded="false" aria-label="Show/Hide sheet">
+              {{ partial "sprite.html" (dict "name" "plus" "title" "Show/Hide sheet") }}
+            </button>
+            <button type="button" data-toolbar-button class="sprite-button" aria-label="Share">
+              {{ partial "sprite.html" (dict "name" "upload" "title" "Share") }}
+            </button>
+          </div>
+        </div>
+
+        <div class="canvas-view" data-viewar-view>
+          {{ partial "elements/ViewARCanvasViewer.html" . }}
+        </div>
+      </main>
+
+      <aside id="bottom-sheet" class="ws-viewar__sheet" data-drawer-id="bottom-sheet" aria-hidden="true" role="dialog" aria-label="ViewAR sheet">
+        <div class="drawer-sheet__grab" aria-hidden="true"></div>
+        <div class="drawer-sheet__top">
+          <div class="panel-label">Sheet</div>
+          <button type="button" class="drawer-sheet__close sprite-button" data-toolbar-button data-toggle="sheet"
+            aria-controls="bottom-sheet" data-controls-drawer="bottom-sheet" aria-expanded="false" aria-label="Close sheet">
+            {{ partial "sprite.html" (dict "name" "xmark" "title" "Close sheet") }}
+          </button>
+        </div>
+        <div class="drawer-sheet__body" data-sheet-style="apple">
+          <details id="viewar-panel-library" data-component="panel" data-workspace="viewar" data-panel name="viewar-panel-library" open>
+            <summary data-panel-summary>Library</summary>
+            <div data-panel-content data-panel-controls>
+              <div class="viewar-source-toggle" data-viewar-source-selector role="group" aria-label="Card source mode">
+                <button type="button" class="viewar-source-toggle__button is-active" data-viewar-source-mode="local" aria-pressed="true">Local</button>
+                <button type="button" class="viewar-source-toggle__button" data-viewar-source-mode="remote" aria-pressed="false">Remote</button>
+              </div>
+            </div>
+          </details>
+
+          <details id="viewar-panel-folders" data-component="panel" data-workspace="viewar" data-panel name="viewar-panel-folders" open>
+            <summary data-panel-summary>Folders</summary>
+            <div data-panel-content data-panel-controls>
+              <div data-viewar-folder-picker>
+                {{ partial "components/popover_dropdown/popover_dropdown.html" (dict
+                  "id" "viewar-folder-picker"
+                  "name" "viewar-folder-picker"
+                  "label" "Folders"
+                  "variant" "select"
+                  "density" "compact"
+                  "trigger" (dict
+                    "label" (dict "primary" "Folders" "meta" "Select a folder of cards to view.")
+                    "chevron" true
+                  )
+                  "groups" (slice
+                    (dict
+                      "name" "Folders"
+                      "label" "Folders"
+                      "items" (slice
+                        (dict
+                          "title" "Loading folders..."
+                          "value" "__loading"
+                          "selected" true
+                          "disabled" true
+                        )
+                      )
+                    )
+                  )
+                ) }}
+              </div>
+            </div>
+          </details>
+
+          <details id="viewar-panel-cards" data-component="panel" data-workspace="viewar" data-panel name="viewar-panel-cards" open>
+            <summary data-panel-summary>Cards</summary>
+            <div data-panel-content data-panel-module>
+              {{ partial "components/cardfilefinder.html" (dict "id" "viewar-cardfile" "scope" "cards" "enableAssets" true) }}
+            </div>
+          </details>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+</div>
+
+{{ partial "components/cardpopover.html" (dict "templateId" "viewar-cardpopover-template") }}
+
+{{/* ViewAR UI notes:
+  - Global controls are intentionally hidden via Assets/SASS/workspaces/_viewar.sass:
+    - [data-workspace-switcher]
+    - #ProfileButton
+    - #HelpButton
+    - #status
+  - Remove those ViewAR-scoped SASS rules when re-enabling global chrome for this workspace.
+*/}}

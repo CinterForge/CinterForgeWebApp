@@ -1,0 +1,101 @@
+@use 'sass:map'
+
+@use '../core/variables' as var
+@use '../core/tokens/foundations' as f
+@use '../core/mixins'
+
+#SplashFrame
+  position: absolute
+  top: 0
+  left: 0
+  width: 100dvw
+  height: 100dvh
+  @include mixins.z('splash')
+  // background-color: rgba(0, 0, 0, 1)
+  // background-image: url("../Assets/Images/StartupSplash.png")
+  background-repeat: no-repeat
+  background-position: center center
+  background-attachment: fixed
+  background-size: cover
+  @include mixins.background-stack('cosmic-sky')
+  display: flex
+  justify-content: center
+  align-items: center
+  pointer-events: none
+  transition: opacity 0.5s ease-in-out
+  opacity: 1
+  visibility: visible
+  padding: 2rem
+  &.hidden
+    opacity: 0
+    visibility: hidden
+
+  h1, h2, h3, h4, h5, h6
+    color: white
+    text-align: center
+    text-wrap: balance
+
+  .title
+    font-family: f.$cf-font-sans-primary
+
+  // Previously used Orbitron/Digitalsurf; routed through the Inter display token for now.
+  .subtitle
+    font-family: f.$cf-font-sans-display
+    letter-spacing: 0.062em
+
+  .message
+    font-family: f.$cf-font-sans-display
+    font-size: 1.2rem
+    font-weight: 900
+    background: linear-gradient(90deg, #8899cc 0%, #ccd5ff 50%, #8899cc 100%)
+    background-size: 200% auto
+    -webkit-background-clip: text
+    -webkit-text-fill-color: transparent
+    animation: pulse 2s linear infinite
+
+  .versioning
+    margin-top: 0.25rem
+    @include mixins.cf-body(0.75rem, 1)
+
+  // Splash logo flame accent (scoped to splash overlay only).
+  #a .c
+    animation: splash-cinter-flame-glow 910ms ease-in-out infinite alternate, splash-cinter-flame-variance 1730ms ease-in-out infinite
+    filter: drop-shadow(0 0 0.2rem rgba(248, 66, 0, 0.4))
+    transform-origin: center
+
+    &:nth-of-type(2)
+      animation-delay: -420ms, -180ms
+
+    &:nth-of-type(3)
+      animation-delay: -760ms, -320ms
+
+    &:nth-of-type(4)
+      animation-delay: -260ms, -90ms
+
+  @keyframes pulse
+    0%
+      background-position: 0% center
+    100%
+      background-position: -200% center
+
+  @keyframes splash-cinter-flame-glow
+    0%
+      filter: drop-shadow(0 0 0.14rem rgba(248, 66, 0, 0.30))
+    52%
+      filter: drop-shadow(0 0 0.26rem rgba(255, 102, 32, 0.48))
+    100%
+      filter: drop-shadow(0 0 0.16rem rgba(248, 66, 0, 0.32))
+
+  @keyframes splash-cinter-flame-variance
+    0%
+      opacity: 1
+    34%
+      opacity: .9
+    63%
+      opacity: .98
+    100%
+      opacity: .92
+
+  @media (prefers-reduced-motion: reduce)
+    #a .c
+      animation: none

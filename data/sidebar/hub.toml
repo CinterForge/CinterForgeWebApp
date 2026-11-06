@@ -1,0 +1,25 @@
+title = "Hub"
+
+[[groups]]
+title = "Hub"
+header = true
+
+  [[groups.items]]
+  title = "New Cards"
+  href  = "/hub/new-cards"
+  icon  = "document"
+
+  [[groups.items]]
+  title = "New Collections"
+  href  = "/hub/new-collections"
+  icon  = "collection"
+
+  [[groups.items]]
+  title = "Games"
+  href  = "/hub/games"
+  icon  = "gamecontroller"
+
+  [[groups.items]]
+  title = "Social (?)"
+  href  = "/hub/social"
+  icon  = "bubble"

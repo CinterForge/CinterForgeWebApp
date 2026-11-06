@@ -1,0 +1,28 @@
+.visually-hidden
+  position: absolute !important
+  width: 1px !important
+  height: 1px !important
+  padding: 0 !important
+  margin: -1px !important
+  overflow: clip !important
+  clip: rect(0 0 0 0) !important
+  clip-path: inset(50%) !important
+  white-space: nowrap !important
+  border: 0 !important
+
+// Generic focus ring helpers
+[data-ui="mac"],
+[data-ui="iPhone"]
+  :focus-visible
+    outline: 2px solid var(--ui-accent)
+    outline-offset: 2px
+
+  [data-focus="subtle"]:focus-visible
+    outline-color: color-mix(in oklab, var(--ui-accent) 40%, transparent 60%)
+
+// Pointer events // TODO: Double check to see that this is not causing errors
+[data-ui-events-none]
+  pointer-events: none
+  
+[data-ui-events]
+  pointer-events: auto

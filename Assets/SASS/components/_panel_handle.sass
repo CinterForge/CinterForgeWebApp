@@ -1,0 +1,57 @@
+@use '../core/variables' as v
+@use '../core/mixins'
+
+#panelHandle
+	@include mixins.glass()
+	position: absolute
+	bottom: 352px
+	left: 50%
+	transform: translateX(-50%)
+	// width: 250px
+	// height: 24px
+	height: 2rem
+	width: 2rem
+	cursor: ns-resize
+	border-radius: 9999px
+	transition: bottom 162ms ease-in-out, right 162ms ease-in-out, left 162ms ease-in-out
+	// transition: bottom 162ms ease-in-out, height 162ms ease-in-out, width 162ms ease-in-out
+
+	&:hover
+		animation: pulseHandle 1.8s ease-in-out infinite
+	
+	&:focus-visible
+		box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.5)
+	
+	&.closed
+		bottom: 120px
+
+	@include mixins.respond('squishtop')
+		bottom: 275px
+
+	@include mixins.respond('tablet')
+		right: 435px
+		left: auto
+		bottom: 150px
+
+		// width: 24px
+		// height: 250px
+
+		cursor: ew-resize
+
+		&.closed
+			right: 1rem
+			
+@keyframes pulseHandle
+	0%, 100%
+		transform: translateX(-50%) scale(1)
+		box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.2)
+		filter: brightness(1) opacity(0.75)
+	50%
+		transform: translateX(-50%) scale(1.05)
+		box-shadow: 0 0 12px 4px rgba(255, 255, 255, 0.15)
+		filter: brightness(1.3) opacity(1)
+
+
+@media (prefers-reduced-motion: reduce)
+	#panelHandle:hover
+		animation: none

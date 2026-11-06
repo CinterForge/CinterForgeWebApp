@@ -1,0 +1,25 @@
+{{- $root := .root -}}
+{{- $group := .group -}}
+{{- $variant := .variant -}}
+{{- $selectedValue := .selectedValue -}}
+
+{{- if $group.separator -}}
+  <li data-role="separator" aria-hidden="true"></li>
+{{- else -}}
+  <li data-role="group" {{ with $group.name }}data-group="{{ . }}"{{ end }}>
+    {{- with $group.label -}}
+      <div data-role="label" {{ if eq $variant "popover" }}role="heading" aria-level="2"{{ end }}>{{ . }}</div>
+    {{- end -}}
+
+    <ul data-role="group-list">
+      {{- range $group.items -}}
+        {{- partial "components/popover_dropdown/popover_dropdown_item.html" (dict
+          "root" $root
+          "item" .
+          "variant" $variant
+          "selectedValue" $selectedValue
+        ) -}}
+      {{- end -}}
+    </ul>
+  </li>
+{{- end -}}

@@ -84,7 +84,7 @@ def test_world_data_is_generated_from_canonical_graph_not_removed_world_json():
         story_src = staging / "Stories" / "STORY-Test"
         story_src.mkdir(parents=True, exist_ok=True)
         (story_src / "test.z5").write_bytes(b"\x05fixture")
-        default = repo / "Builds" / "InteractiveFiction" / "Assets" / "Animated" / "Default"
+        default = repo / "Builds" / "Assets" / "Animated" / "Default"
         default.mkdir(parents=True, exist_ok=True)
         (default / "DefaultCharacter.glb").write_bytes(b"glb")
         unified = staging / "UnifiedScene"

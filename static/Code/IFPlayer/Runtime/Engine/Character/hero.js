@@ -12,7 +12,7 @@
 
 // CinterForge humanoid loader. The live RPG player uses the same standardized
 // Mixamo-compatible character path as Character Editor/Character Animations. Character assets
-// live in shared Builds/InteractiveFiction/Assets, never inside IFPlayer.
+// live in shared Builds/Assets, never inside IFPlayer.
 export async function loadHeroModel(scene, character, options = {}) {
   return loadHeroModelVibe(scene, character, {
     modelUrl: String(options.modelUrl || ""),

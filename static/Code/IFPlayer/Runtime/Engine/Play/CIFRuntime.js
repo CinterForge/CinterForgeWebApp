@@ -274,7 +274,7 @@ class CIFRuntime {
         }
         // Managed WorldData/library references are relative.  Legacy prefixes are
         // accepted only while old projects are migrated; they are never emitted.
-        const prefixes=['<builds>/InteractiveFiction/Assets/','Builds/InteractiveFiction/Assets/','/Assets/','Assets/'];
+        const prefixes=['<builds>/Assets/','Builds/Assets/','/Assets/','Assets/'];
         for(const prefix of prefixes){ if(value.startsWith(prefix)){ value=value.slice(prefix.length);
          break;
          } }

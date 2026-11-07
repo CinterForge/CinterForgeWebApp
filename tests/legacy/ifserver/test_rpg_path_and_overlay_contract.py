@@ -9,7 +9,7 @@ SHARED_ASSETS = ROOT.parents[2] / 'Builds' / 'Assets'
 
 def _shared_runtime_assets_staged():
     # Complete IFPlayer source/checkpoint drops intentionally do not carry the
-    # large shared Builds/InteractiveFiction/Assets runtime.  Only validate those payloads when the
+    # large shared Builds/Assets runtime.  Only validate those payloads when the
     # two canonical runtime sentinels prove the shared bundle is actually staged.
     return (SHARED_ASSETS / 'Animated/Default/DefaultCharacter.glb').is_file() and (SHARED_ASSETS / 'Worlds/regression_world.gltf').is_file()
 
@@ -60,12 +60,12 @@ def test_rpg_removed_terrain_and_competing_input_code_stays_deleted():
 
 
 def test_shared_assets_bundle_default_character_and_complete_animation_contract():
-    if not _shared_runtime_assets_staged(): pytest.skip('complete shared Builds/InteractiveFiction/Assets runtime is not staged in this source-only test environment')
+    if not _shared_runtime_assets_staged(): pytest.skip('complete shared Builds/Assets runtime is not staged in this source-only test environment')
     character = SHARED_ASSETS / 'Animated/Default/DefaultCharacter.glb'
     assets = SHARED_ASSETS / 'Animations/Default'
     manifest_path = assets / 'humanoid_animation_manifest.json'
     assert character.is_file() and character.stat().st_size > 1_000_000
-    # The manifest is a shared Builds/InteractiveFiction/Assets dependency, deliberately outside a
+    # The manifest is a shared Builds/Assets dependency, deliberately outside a
     # complete ifplayer/ source drop. Validate its contents when that shared
     # runtime asset is staged in this checkout.
     if manifest_path.is_file():
@@ -80,7 +80,7 @@ def test_shared_assets_bundle_default_character_and_complete_animation_contract(
 
 
 def test_rpg_build_uses_checked_in_test_world_and_existing_navigation_path():
-    if not _shared_runtime_assets_staged(): pytest.skip('complete shared Builds/InteractiveFiction/Assets runtime is not staged in this source-only test environment')
+    if not _shared_runtime_assets_staged(): pytest.skip('complete shared Builds/Assets runtime is not staged in this source-only test environment')
     js = (ROOT / 'Runtime/Engine/Player/CIFPlayerRPG.js').read_text()
     world = (ROOT / 'Runtime/Engine/Test/CITestRegressionWorld.js').read_text()
     gltf = SHARED_ASSETS / 'Worlds/regression_world.gltf'
@@ -88,7 +88,7 @@ def test_rpg_build_uses_checked_in_test_world_and_existing_navigation_path():
     assert "window.CINTERFORGE_RPG_MOVEMENT_CONTEXT" in js
     assert "Build navigation was not installed through CIPlayerMovement" in js
     assert "regressionWorld.spec?.id!=='cinterforge-rpg-regression-v1'" in js
-    assert "source:'Builds/InteractiveFiction/Assets/Worlds/regression_world.gltf'" in js
+    assert "source:'Builds/Assets/Worlds/regression_world.gltf'" in js
     assert "navigation:'CIFPlayerInput+CIPlayerMovement'" in js
     assert "assetUrl?.('Worlds/regression_world.gltf')" in world
     assert gltf.is_file() and gltf.stat().st_size > 0
@@ -365,7 +365,7 @@ def test_retained_owb_editor_html_script_and_module_urls_are_absolute_and_resolv
 
 
 def test_all_authored_rpg_and_shared_asset_paths_resolve_against_current_trees():
-    if not _shared_runtime_assets_staged(): pytest.skip('complete shared Builds/InteractiveFiction/Assets runtime is not staged in this source-only test environment')
+    if not _shared_runtime_assets_staged(): pytest.skip('complete shared Builds/Assets runtime is not staged in this source-only test environment')
     import re
 
     owb = ROOT / 'Runtime' / 'Engine'
@@ -399,7 +399,7 @@ def test_all_authored_rpg_and_shared_asset_paths_resolve_against_current_trees()
             if not (SHARED_ASSETS / relative).exists():
                 failures.append(f'{source}: /Assets/{relative}')
 
-        # modelLoader.loadModels() always resolves these names under Builds/InteractiveFiction/Assets.
+        # modelLoader.loadModels() always resolves these names under Builds/Assets.
         for block in re.finditer(r'loadModels\s*\([^,]+,\s*\[(.*?)\]\s*\)', text, re.S):
             for match in re.finditer(r'[\"\']([^\"\']+\.(?:glb|gltf))[\"\']', block.group(1), re.I):
                 relative = match.group(1).lstrip('/')
@@ -434,7 +434,7 @@ def test_single_server_source_owned_routes_share_authoritative_ifplayer_root():
 
 
 def test_checked_in_story_asset_paths_resolve_against_real_shared_asset_tree():
-    if not _shared_runtime_assets_staged(): pytest.skip('complete shared Builds/InteractiveFiction/Assets runtime is not staged in this source-only test environment')
+    if not _shared_runtime_assets_staged(): pytest.skip('complete shared Builds/Assets runtime is not staged in this source-only test environment')
     failures = []
     for path in (ROOT / 'data').rglob('*.json'):
         payload = json.loads(path.read_text())
@@ -445,8 +445,8 @@ def test_checked_in_story_asset_paths_resolve_against_real_shared_asset_tree():
             elif isinstance(value, list):
                 for child in value:
                     visit(child)
-            elif isinstance(value, str) and value.startswith('Builds/InteractiveFiction/Assets/'):
-                relative = value.removeprefix('Builds/InteractiveFiction/Assets/')
+            elif isinstance(value, str) and value.startswith('Builds/Assets/'):
+                relative = value.removeprefix('Builds/Assets/')
                 if not (SHARED_ASSETS / relative).exists():
                     failures.append(f'{path.relative_to(ROOT)}: {value}')
         visit(payload)

@@ -195,7 +195,7 @@ def _portable_asset_references(value, stats:dict|None=None):
     if isinstance(value,list): return [_portable_asset_references(v,stats) for v in value]
     if isinstance(value,str):
         normalized=value.replace('\\','/')
-        for prefix in ('<builds>/InteractiveFiction/Assets/','Builds/InteractiveFiction/Assets/','/Assets/','Assets/'):
+        for prefix in ('<builds>/Assets/','Builds/Assets/','/Assets/','Assets/'):
             if normalized.startswith(prefix):
                 relative=normalized[len(prefix):].lstrip('/')
                 if not relative or '..' in relative.split('/'):
@@ -301,7 +301,7 @@ def stage(repo_root:Path,target_story:str|None=None)->dict:
                 for child in value.values(): validate_published_refs(child)
             elif isinstance(value,list):
                 for child in value: validate_published_refs(child)
-            elif isinstance(value,str) and ('<builds>/InteractiveFiction/Assets/' in value or value.startswith('Builds/InteractiveFiction/Assets/')):
+            elif isinstance(value,str) and ('<builds>/Assets/' in value or value.startswith('Builds/Assets/')):
                 raise RuntimeError(f'{alias}: unresolved <builds> Asset reference leaked into built game: {value}')
         validate_published_refs(graph_data)
         panel_source=graph/'SVG'/'ifplayer_panels.json'
@@ -390,7 +390,7 @@ def stage(repo_root:Path,target_story:str|None=None)->dict:
         unresolved=[]
         for json_path in sorted(story.rglob('*.json')):
             text=json_path.read_text(encoding='utf-8')
-            if '<builds>/InteractiveFiction/Assets/' in text or 'Builds/InteractiveFiction/Assets/' in text: unresolved.append(str(json_path.relative_to(root)))
+            if '<builds>/Assets/' in text or 'Builds/Assets/' in text: unresolved.append(str(json_path.relative_to(root)))
         if unresolved: raise RuntimeError(f'{sid}: unresolved shared Asset references leaked into built game: {unresolved}')
         print(f'[if-product-stage] {sid}: portable asset paths={rewrite_stats["asset_paths"]} runtime-base={asset_base_url}',flush=True)
         known_missing=set()

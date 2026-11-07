@@ -148,7 +148,7 @@ def main() -> int:
         str(python), str(resource_sync), "build",
         "--root", str(starter_root),
         "--publish-root", str(resource_publish_root),
-        "--asset-root", str(builds / "InteractiveFiction" / "Assets"),
+        "--asset-root", str(builds / "Assets"),
         "--asset-prefix", "assets",
     ])
 

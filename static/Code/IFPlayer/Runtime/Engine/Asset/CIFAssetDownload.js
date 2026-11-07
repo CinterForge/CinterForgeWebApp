@@ -36,7 +36,7 @@ class CIFAssetDownload {
                 // run the global AssetMigration catalog or publish to Cloudflare
                 // merely because the user clicked Assign. Push/Build own publish.
                 let relativePath = String(state.saved_path || state.relative_path || '').replace(/\\/g, '/');
-                const assetsMarker = '/Builds/InteractiveFiction/Assets/';
+                const assetsMarker = '/Builds/Assets/';
                 const assetsMarkerIndex = relativePath.lastIndexOf(assetsMarker);
                 if (assetsMarkerIndex >= 0) {
                     relativePath = relativePath.slice(assetsMarkerIndex + assetsMarker.length);

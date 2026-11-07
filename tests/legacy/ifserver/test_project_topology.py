@@ -8,8 +8,8 @@ def test_project_asset_closure_validates_builds_without_copying(monkeypatch, tmp
     project = story_root / "STORY-Dracula"
     data = project / "Data"
     data.mkdir(parents=True)
-    (data / "objects.json").write_text(json.dumps({"path":"Builds/InteractiveFiction/Assets/Objects/Door/Door3.glb"}))
-    managed = tmp_path / "Builds/InteractiveFiction/Assets/Objects/Door"
+    (data / "objects.json").write_text(json.dumps({"path":"Builds/Assets/Objects/Door/Door3.glb"}))
+    managed = tmp_path / "Builds/Assets/Objects/Door"
     managed.mkdir(parents=True)
     (managed / "Door3.glb").write_bytes(b"glb")
     monkeypatch.setattr(project_paths, "story_root", lambda: story_root)
@@ -25,7 +25,7 @@ def test_project_asset_closure_can_defer_physical_presence_to_runtime_sync(monke
     data = project / "Data"
     data.mkdir(parents=True)
     (data / "objects.json").write_text(
-        json.dumps({"path": "Builds/InteractiveFiction/Assets/Objects/Door/Door3.glb"})
+        json.dumps({"path": "Builds/Assets/Objects/Door/Door3.glb"})
     )
     monkeypatch.setattr(project_paths, "story_root", lambda: story_root)
 
@@ -42,8 +42,8 @@ def test_project_asset_closure_accepts_portable_builds_token(monkeypatch, tmp_pa
     project = story_root / "STORY-Dracula"
     data = project / "Data"
     data.mkdir(parents=True)
-    (data / "objects.json").write_text(json.dumps({"path":"<builds>/InteractiveFiction/Assets/Objects/Door/Door3.glb"}))
-    managed = tmp_path / "Builds/InteractiveFiction/Assets/Objects/Door"
+    (data / "objects.json").write_text(json.dumps({"path":"<builds>/Assets/Objects/Door/Door3.glb"}))
+    managed = tmp_path / "Builds/Assets/Objects/Door"
     managed.mkdir(parents=True)
     (managed / "Door3.glb").write_bytes(b"glb")
     monkeypatch.setattr(project_paths, "story_root", lambda: story_root)

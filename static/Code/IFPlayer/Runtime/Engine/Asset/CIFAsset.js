@@ -2,7 +2,7 @@
  * Canonical CinterForge asset identity, resolution, and session availability authority.
  *
  * Asset identity is currently the portable path relative to
- * Builds/InteractiveFiction/Assets. Provider catalogs are discovery metadata; they
+ * Builds/Assets. Provider catalogs are discovery metadata; they
  * are not assignment identity. UCI identity will replace the path identity here,
  * without requiring asset consumers to own resolution policy themselves.
  */

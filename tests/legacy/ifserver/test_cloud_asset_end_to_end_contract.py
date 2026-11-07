@@ -69,7 +69,7 @@ def test_asset_manifest_migrates_legacy_absolute_asset_paths_on_write():
     with tempfile.TemporaryDirectory() as td:
         folder=Path(td)/'Assets'/'Objects'/'Thing'; folder.mkdir(parents=True)
         (folder/'Thing.glb').write_bytes(b'glb')
-        manifest={'name':'Thing','versions':[{'file':'Thing.glb','metadata':{'legacy_path':'/Users/pete/Source/Cinter/CinterForge/Builds/InteractiveFiction/Assets/Objects/Thing/Thing.glb'}}]}
+        manifest={'name':'Thing','versions':[{'file':'Thing.glb','metadata':{'legacy_path':'/Users/pete/Source/Cinter/CinterForge/Builds/Assets/Objects/Thing/Thing.glb'}}]}
         am._write_manifest(folder,manifest)
         written=json.loads((folder/'manifest.json').read_text())
         assert written['versions'][0]['metadata']['legacy_path']=='Objects/Thing/Thing.glb'
@@ -106,7 +106,7 @@ def test_asset_manifest_allows_relative_paths_and_provenance_urls():
 def test_manifest_v1_is_readable_but_next_write_is_v2_and_relative():
     with tempfile.TemporaryDirectory() as td:
         folder=Path(td)/'Assets'/'Objects'/'Thing'; folder.mkdir(parents=True)
-        legacy={'name':'Thing','versions':[{'file':'Thing.glb','metadata':{'legacy_path':'/Users/pete/Builds/InteractiveFiction/Assets/Objects/Thing/Thing.glb'}}]}
+        legacy={'name':'Thing','versions':[{'file':'Thing.glb','metadata':{'legacy_path':'/Users/pete/Builds/Assets/Objects/Thing/Thing.glb'}}]}
         (folder/'manifest.json').write_text(json.dumps(legacy))
         loaded=am._load_manifest(folder)
         assert loaded.get('asset_reference_version') is None

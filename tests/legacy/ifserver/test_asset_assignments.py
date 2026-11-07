@@ -40,15 +40,15 @@ class AssetAssignmentTests(unittest.TestCase):
                 path=assets/rel; path.parent.mkdir(parents=True,exist_ok=True); path.write_bytes(b'asset')
             graph={'nodes':[{'id':'room1','type':'object','semantic_role':'room'},{'id':'obj1','type':'object','semantic_role':'object'}]}
             datasets={
-                'rooms':{'records':{'room1':{'name':'Room','asset3d':'Builds/InteractiveFiction/Assets/Objects/room.glb','assets':[{'kind':'3d','path':'Builds/InteractiveFiction/Assets/Objects/room.glb','primary':True}]}}},
-                'objects':{'records':{'obj1':{'name':'Lamp','asset3d':'Builds/InteractiveFiction/Assets/Objects/lamp.glb','assets':[{'kind':'animation','path':'Builds/InteractiveFiction/Assets/Animations/glow.fbx'}]}}},
+                'rooms':{'records':{'room1':{'name':'Room','asset3d':'Builds/Assets/Objects/room.glb','assets':[{'kind':'3d','path':'Builds/Assets/Objects/room.glb','primary':True}]}}},
+                'objects':{'records':{'obj1':{'name':'Lamp','asset3d':'Builds/Assets/Objects/lamp.glb','assets':[{'kind':'animation','path':'Builds/Assets/Animations/glow.fbx'}]}}},
             }
             with patch.object(am,'assets_root',return_value=assets):
                 result=wd.apply_to_graph(graph,datasets)
             room=result['nodes'][0]; obj=result['nodes'][1]
-            self.assertEqual(room['asset3d'],'Builds/InteractiveFiction/Assets/Objects/room.glb')
+            self.assertEqual(room['asset3d'],'Builds/Assets/Objects/room.glb')
             self.assertEqual(room['assets'][0]['primary'],True)
-            self.assertEqual(obj['asset3d'],'Builds/InteractiveFiction/Assets/Objects/lamp.glb')
+            self.assertEqual(obj['asset3d'],'Builds/Assets/Objects/lamp.glb')
             self.assertEqual(obj['assets'][0]['kind'],'animation')
 
 

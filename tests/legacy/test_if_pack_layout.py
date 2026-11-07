@@ -22,7 +22,7 @@ def _repo(tmp_path:Path)->Path:
     story=staging/'Stories'/SID; story.mkdir(parents=True)
     (story/'dracula.z8').write_bytes(b'Z8')
     unified=staging/'UnifiedScene'; unified.mkdir(parents=True); (unified/'unified_scene.json').write_text('{}\n')
-    default=repo/'Builds/InteractiveFiction/Assets/Animated/Default'; default.mkdir(parents=True); (default/'DefaultCharacter.glb').write_bytes(b'glb')
+    default=repo/'Builds/Assets/Animated/Default'; default.mkdir(parents=True); (default/'DefaultCharacter.glb').write_bytes(b'glb')
     return repo
 
 def _stage_one(repo:Path,monkeypatch):

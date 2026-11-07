@@ -19,6 +19,6 @@ def test_testinggrounds_asset_command_writes_build_authoring_source():
     start=command.index('if operation == "testing-grounds-gltf-save"')
     end=command.index('if operation == "cloudflare-blockify-load"', start)
     block=command[start:end]
-    assert 'Builds" / "InteractiveFiction" / "Assets"' in block
+    assert 'Builds" / "Assets"' in block
     assert 'os.replace(temporary, target)' in block
     assert 'glTF 2.0' in block

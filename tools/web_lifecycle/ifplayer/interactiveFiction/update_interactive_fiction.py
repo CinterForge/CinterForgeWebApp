@@ -1,22 +1,12 @@
 #!/usr/bin/env python3
-"""Entry point for Interactive Fiction update-data maintenance.
-
-The IF backend lives in cf.ifserver. Keep this script as a thin
-entry point so setup and the IF maintenance implementation share one owner.
-"""
-from __future__ import annotations
-
-import sys
+"""Compatibility entry point; the IF producer is owned by CinterForgeServer."""
 from pathlib import Path
-
-# Direct script execution does not automatically add CinterForgeServer to
-# sys.path. Add the package root before importing cf.ifserver.
-SERVER_ROOT = Path(__file__).resolve().parents[3]
-if str(SERVER_ROOT) not in sys.path:
-    sys.path.insert(0, str(SERVER_ROOT))
-
-from cf.ifserver.maintenance.update_data import main
-
-
+import sys
+import importlib
+import runpy
+root = Path(__file__).resolve().parents[5] / "CinterForgeServer"
+sys.path.insert(0, str(root))
 if __name__ == "__main__":
-    raise SystemExit(main())
+    runpy.run_module('cf.build_cinterforge.interactiveFiction.update_interactive_fiction', run_name="__main__")
+else:
+    sys.modules[__name__] = importlib.import_module('cf.build_cinterforge.interactiveFiction.update_interactive_fiction')

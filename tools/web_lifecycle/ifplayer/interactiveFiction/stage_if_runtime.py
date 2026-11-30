@@ -1,25 +1,12 @@
 #!/usr/bin/env python3
-"""Direct CLI entry point for IF Runtime staging.
-
-This file is invoked by path from update-data, so bootstrap CinterForgeServer onto
-sys.path before importing the cinter package.
-"""
-
-import sys
-from pathlib import Path
-
-# Allow this script to be executed directly while importing shared build_cinterforge modules.
-_BUILD_CINTERFORGE_ROOT = Path(__file__).resolve().parent.parent
-if str(_BUILD_CINTERFORGE_ROOT) not in sys.path:
-    sys.path.insert(0, str(_BUILD_CINTERFORGE_ROOT))
+"""Compatibility entry point; the IF producer is owned by CinterForgeServer."""
 from pathlib import Path
 import sys
-
-SERVER_ROOT = Path(__file__).resolve().parent.parents[2]
-if str(SERVER_ROOT) not in sys.path:
-    sys.path.insert(0, str(SERVER_ROOT))
-
-from cf.ifserver.maintenance.runtime_staging import main, stage, stage_many
-
+import importlib
+import runpy
+root = Path(__file__).resolve().parents[5] / "CinterForgeServer"
+sys.path.insert(0, str(root))
 if __name__ == "__main__":
-    raise SystemExit(main())
+    runpy.run_module('cf.build_cinterforge.interactiveFiction.stage_if_runtime', run_name="__main__")
+else:
+    sys.modules[__name__] = importlib.import_module('cf.build_cinterforge.interactiveFiction.stage_if_runtime')

@@ -2525,8 +2525,8 @@ ForgeWorkspace.prototype = {
 				return templateJson;
 			})
 			.catch((error) => {
-				console.warn("[Forge] fetchTemplateJson from embedded template card failed", templateName, error);
-				return null;
+				console.error("[Forge] SVG panel load failed", templateName, error);
+				throw error;
 			});
 	},
 
@@ -6259,66 +6259,13 @@ ForgeWorkspace.prototype = {
 	},
 
 	getTemplateDefinitionFromBundle: function (templateName, bundle) {
-		if (!bundle) return null;
-
-		var name = String(templateName || this.gCinter.gCurrentTemplateName || "").trim();
-		if (!name) return null;
-
-		function isRealTemplateJson(json) {
-			if (!json || typeof json !== "object") return false;
-
-			if (json.template_name && String(json.template_name) !== name) return false;
-			if (json.template_id && String(json.template_id) !== name) return false;
-			if (json.templateId && String(json.templateId) !== name) return false;
-
-			var hasPanel = !!(json.cinterui && json.cinterui.panel && Array.isArray(json.cinterui.panel.sections));
-			var hasViews = !!(json.views && json.views.items);
-			var hasDocument = !!(json.document && typeof json.document === "object");
-			var hasLayers = Array.isArray(json.layers);
-
-			return hasPanel || hasViews || hasDocument || hasLayers;
+		if (!bundle || !bundle.svgSource) {
+			throw new Error("SVG template bundle required: " + templateName);
 		}
-
-		var exactCandidates = [
-			name + ".json",
-			"./" + name + ".json"
-		];
-
-		for (var i = 0; i < exactCandidates.length; i++) {
-			var exactJson = this.getTemplateBundleAssetJSON(bundle, exactCandidates[i]);
-			if (isRealTemplateJson(exactJson)) return exactJson;
+		if (!bundle.template) {
+			throw new Error("SVG template missing embedded CinterUI panel: " + templateName);
 		}
-
-		if (bundle.definitionAsset && bundle.definitionAsset.dataUrl) {
-			var definitionText = this.decodeTemplateDataUrlText(bundle.definitionAsset.dataUrl);
-			if (definitionText) {
-				try {
-					var definitionJson = JSON.parse(definitionText);
-					if (isRealTemplateJson(definitionJson)) return definitionJson;
-				} catch (_) { }
-			}
-		}
-
-		if (isRealTemplateJson(bundle.template)) {
-			return bundle.template;
-		}
-
-		var fallbackCandidates = [
-			"template.json",
-			"./template.json"
-		];
-
-		for (var j = 0; j < fallbackCandidates.length; j++) {
-			var fallbackJson = this.getTemplateBundleAssetJSON(bundle, fallbackCandidates[j]);
-			if (isRealTemplateJson(fallbackJson)) return fallbackJson;
-		}
-
-		console.error("[Forge] no real template JSON found in bundle", name, {
-			assetKeys: Object.keys(bundle.assets || {}),
-			entryKeys: Object.keys(bundle.assetEntries || {})
-		});
-
-		return null;
+		return bundle.template;
 	},
 	EnsureDefaultTemplateSelected: function () {
 		var select = document.getElementById("template-select");
@@ -6439,7 +6386,7 @@ ForgeWorkspace.prototype = {
 	*/
 	loadTemplateCardBundle: function (templateName, forceReload) {
 		var runtimeTemplateName = String(templateName || this.gCinter.gCurrentTemplateName || "").trim();
-		if (!runtimeTemplateName) return Promise.resolve(null);
+		if (!runtimeTemplateName) return Promise.reject(new Error("SVG template name required"));
 
 		this._templateCardBundleCache = this._templateCardBundleCache || {};
 		if (forceReload === true) {
@@ -6462,20 +6409,20 @@ ForgeWorkspace.prototype = {
 			existing = this.gCinter.templateSourceBundles["template-card://" + runtimeTemplateName] ||
 				this.gCinter.templateSourceBundles[runtimeTemplateName];
 		}
-		if (existing) {
+		if (existing && existing.svgSource) {
 			this.registerTemplateCardBundle(runtimeTemplateName, existing);
 			this._templateCardBundleCache[runtimeTemplateName] = Promise.resolve(existing);
 			return this._templateCardBundleCache[runtimeTemplateName];
 		}
 
 		var cardUrl = this.buildTemplateCardUrl(runtimeTemplateName);
-		if (!cardUrl) return Promise.resolve(null);
+		if (!cardUrl) return Promise.reject(new Error("Missing template Card URL: " + runtimeTemplateName));
 
-		var request = new Promise((resolve) => {
+		var request = new Promise((resolve, reject) => {
 			this.gCinter.DownloadItem(cardUrl, cardUrl, "blob", (blob) => {
 				if (!blob) {
 					console.warn("[Forge] template card download returned empty blob", runtimeTemplateName, cardUrl);
-					resolve(null);
+					reject(new Error("Cannot load SVG template Card: " + runtimeTemplateName));
 					return;
 				}
 
@@ -6494,7 +6441,7 @@ ForgeWorkspace.prototype = {
 						if (!loadFromMemory) {
 							console.warn("[Forge] no card loader can extract template card", runtimeTemplateName);
 							URL.revokeObjectURL(objectUrl);
-							resolve(null);
+							reject(new Error("Cannot load SVG template Card: " + runtimeTemplateName));
 							return;
 						}
 
@@ -6503,53 +6450,31 @@ ForgeWorkspace.prototype = {
 
 							if (!cardData) {
 								console.warn("[Forge] template card extraction failed", runtimeTemplateName);
-								resolve(null);
+								reject(new Error("Cannot load SVG template Card: " + runtimeTemplateName));
 								return;
 							}
 
-							var bundle = null;
-
-							if (typeof this.gCinter.controlCardIO.GetCardPackageBundle === "function") {
-								bundle = this.gCinter.controlCardIO.GetCardPackageBundle(cardData);
+							try {
+								const bundle = cardIO.GetSVGTemplateBundle(cardData, runtimeTemplateName);
+								bundle.cardUrl = cardUrl;
+								resolve(this.registerTemplateCardBundle(runtimeTemplateName, bundle));
+							} catch (error) {
+								console.error("[Forge] SVG template extraction failed", runtimeTemplateName, error);
+								reject(error);
 							}
 
-							if (!bundle && typeof this.gCinter.controlCardIO.GetEmbeddedTemplateBundle === "function") {
-								bundle = this.gCinter.controlCardIO.GetEmbeddedTemplateBundle(cardData);
-							}
-
-							if (!bundle && cardData.templateBundle) bundle = cardData.templateBundle;
-							if (!bundle && cardData.package) {
-								bundle = {
-									package: cardData.package,
-									assetEntries: cardData.assetEntries || cardData.asset_entries || {},
-									assets: cardData.assets || cardData.assetMap || cardData.asset_map || {}
-								};
-							}
-
-							if (!bundle) {
-								console.warn("[Forge] no embedded template bundle in card", runtimeTemplateName);
-								resolve(null);
-								return;
-							}
-							bundle.card = cardData;
-							bundle.cardUrl = cardUrl;
-							bundle.templateName = runtimeTemplateName;
-							bundle.template = this.getTemplateDefinitionFromBundle(runtimeTemplateName, bundle);
-
-							bundle = this.registerTemplateCardBundle(runtimeTemplateName, bundle);
-							resolve(bundle);
 						});
 					} catch (error) {
-						console.warn("[Forge] template card extraction threw", runtimeTemplateName, error);
-						try { URL.revokeObjectURL(objectUrl); } catch (_) { }
-						resolve(null);
+						console.error("[Forge] template card extraction threw", runtimeTemplateName, error);
+						URL.revokeObjectURL(objectUrl);
+						reject(error);
 					}
 				};
 
 				img.onerror = () => {
 					console.warn("[Forge] template card image decode failed", runtimeTemplateName, cardUrl);
 					try { URL.revokeObjectURL(objectUrl); } catch (_) { }
-					resolve(null);
+					reject(new Error("Cannot load SVG template Card: " + runtimeTemplateName));
 				};
 
 				img.src = objectUrl;

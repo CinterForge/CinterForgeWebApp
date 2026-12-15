@@ -42,16 +42,16 @@ Cinter.Web = {
         // Production /api is forwarded by the hosting boundary to Namecheap.
         var siteAPI = window.CINTERFORGE_WEB_API_URL || "/api";
         var selected = new URLSearchParams(window.location.search).get("cinterApi");
-        // The corporate website may have confirmed a local 20380 API before
+        // The corporate website may have confirmed a local 20383 preview API before
         // opening this (same-origin) Hugo WebApp. Honor only the fixed loopback
         // endpoint; never accept an arbitrary API origin from the URL.
         if (selected === "local") {
-            return "http://127.0.0.1:20380/api";
+            return "http://127.0.0.1:20383/api";
         }
         var loopback = /^(localhost|127\.0\.0\.1|::1)$/i.test(window.location.hostname);
         if (!loopback) return siteAPI;
         if (selected === "cloudflare") return window.CINTERFORGE_CLOUD_API_URL || siteAPI;
-        var port = String(window.CINTERFORGE_LOCAL_API_PORT || "20380");
+        var port = String(window.CINTERFORGE_LOCAL_API_PORT || "20383");
         if (window.location.port === port) return siteAPI;
         return window.location.protocol + "//" +
             (window.location.hostname === "::1" ? "[::1]" : window.location.hostname) +
@@ -237,7 +237,9 @@ Cinter.Initialize = function () {
         // is /websites/dev/ on R2. Desktop bridge URLs remain unchanged.
         this.viewerServiceBase = new URL("./", document.baseURI).href.replace(/\/$/, "");
     } else if (this.serviceHost != "" && this.serviceHost != ".") {
-        this.viewerServiceBase = "http://" + this.serviceHost + ":20380";
+        this.viewerServiceBase = window.CINTERFORGE_DESKTOP_HOST === true
+            ? window.location.origin + "/card-service"
+            : "http://" + this.serviceHost + ":20380";
     } else {
         this.viewerServiceBase = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1).replace("file:", "cinterforge:")
     }
@@ -1149,7 +1151,13 @@ Cinter.IdleAppInitialization = function () {
             self.initializationStage = kInitStageLoadingAppModeJSON;
             self.IdleAppInitialization()
         } else {
-            this.LoadWorkspacesJSON(this.gWorkspaces.workspaces[this.numWorkspacesLoaded].name, () => {
+            const entry = this.gWorkspaces.workspaces[this.numWorkspacesLoaded];
+            if (entry.nativeWorkspace) {
+                self.numWorkspacesLoaded++;
+                self.IdleAppInitialization();
+                return;
+            }
+            this.LoadWorkspacesJSON(entry.name, () => {
                 self.numWorkspacesLoaded++
                 if (self.numWorkspacesLoaded >= self.gWorkspaces.workspaces.length) {
                     self.initializationStage = kInitStageLoadingAppModeJSON;
@@ -1160,6 +1168,11 @@ Cinter.IdleAppInitialization = function () {
     } else if (this.initializationStage == kInitStageLoadingAppModeJSON) {
         // Requesting app_mode.json initializes the server and returns installed template cards.
         this.InitializedCinterServer(() => {
+            if (window.CINTERFORGE_DESKTOP_HOST === true) {
+                self.initializationStage = kInitStageInitializeApplication;
+                self.IdleAppInitialization();
+                return;
+            }
             if (self.Web.enabled) {
                 // Published Collection uses the Registry's public catalog, not
                 // a native Steam inventory or local CraftMaster installer.
@@ -1229,11 +1242,50 @@ Cinter.IsIOS = function () {
     return isIPhone || isIPad;
 }
 
+Cinter.ReportDesktopStartupError = function (error) {
+    console.error("[Cinter.Desktop] startup failed", error);
+    const message = String(error && error.message || error);
+    const splash = document.getElementById("SplashFrame");
+    const target = splash && splash.querySelector(".message");
+    if (target) {
+        splash.style.display = "";
+        target.setAttribute("role", "alert");
+        target.style.whiteSpace = "pre-wrap";
+        target.style.overflowWrap = "anywhere";
+        target.textContent = "CinterForge Desktop initialization failed:\n" + message;
+    }
+    window.CinterForgeDesktopStartup?.complete(error);
+};
+
+Cinter.FetchDesktopInitialization = async function (url) {
+    // The normal download queue treats an HTTP error as a null resource and
+    // has a short per-file timeout. Native startup can take longer; consume
+    // the one real service response, without a fallback, cache or retry.
+    const response = await fetch(url, { cache: "no-store", credentials: "same-origin" });
+    const text = await response.text();
+    let payload;
+    try {
+        payload = JSON.parse(text);
+    } catch (error) {
+        throw new Error("Desktop initialization HTTP " + response.status + ": " + text.slice(0, 2000));
+    }
+    if (!response.ok) {
+        throw new Error("Desktop initialization HTTP " + response.status + ": " + (payload?.error || text.slice(0, 2000)));
+    }
+    if (!payload || payload.app_mode !== "Desktop" || payload.default_workspace !== "Terminal") {
+        throw new Error("Invalid Desktop initialization response: expected Desktop/Terminal");
+    }
+    return payload;
+};
+
 Cinter.InitializedCinterServer = function (callback) {
     console.log("InitializedCinterServer called", performance.now(), new Error().stack);
 
     if (this._initServerPromise) {
-        if (callback) this._initServerPromise.then(() => callback());
+        if (callback) this._initServerPromise.then(() => callback(), error => {
+            if (window.CINTERFORGE_DESKTOP_HOST === true) this.ReportDesktopStartupError(error);
+            else console.error("[Cinter] initialization failed", error);
+        });
         return this._initServerPromise;
     }
 
@@ -1251,7 +1303,9 @@ Cinter.InitializedCinterServer = function (callback) {
             }
         }
 
-        if (window.uxpHost != undefined) {
+        if (window.CINTERFORGE_DESKTOP_HOST === true) {
+            this.app_mode = "Desktop";
+        } else if (window.uxpHost != undefined) {
             this.app_mode = "Photoshop";
         } else if (window.CinterBridge && (window.CinterBridge.enabled || bridgeReady)) {
             this.app_mode = "Desktop";
@@ -1270,9 +1324,13 @@ Cinter.InitializedCinterServer = function (callback) {
 
         var self = this;
         return new Promise((resolve, reject) => {
-            this.DownloadItem(fileToLoad, fileToLoad, "json", (response) => {
+            const initialize = (response) => {
                 try {
                     var app_mode = self.Web.enabled ? self.Web.resolveAssetURLs(response) : response;
+                    if (window.CINTERFORGE_DESKTOP_HOST === true &&
+                        (!app_mode || app_mode.app_mode !== "Desktop" || app_mode.default_workspace !== "Terminal")) {
+                        throw new Error("Native initialization requires Desktop/Terminal");
+                    }
                     console.log("app_mode = " + app_mode);
 
                     var i;
@@ -1284,12 +1342,16 @@ Cinter.InitializedCinterServer = function (callback) {
                         self.gBuildMode = String(app_mode["build_mode"] || app_mode["buildMode"] || "");
                         self.build_mode = self.gBuildMode;
                         self.gCurrentWorkspaceName = app_mode["default_workspace"];
+                        if (self.app_mode === "Desktop" && self.gCurrentWorkspaceName === "Terminal" && window.CINTERFORGE_DESKTOP_HOST !== true) {
+                            self.gCurrentWorkspaceName = "Collection";
+                        }
                         self.gWorkspaceButtonsVisible = app_mode["workspace_buttons"];
                         self.gStatusBarVisible = app_mode["status_bar"];
                         self.gHelpButtonVisible = app_mode["help_button"];
                         self.gCinterButtonVisible = app_mode["cinter_button"];
                         self.gOriginalWorkspacesJSON.current = self.gCurrentWorkspaceName;
                         self.gSteamUser = "";
+                        self.gCollectionOwnerFolder = String(app_mode["collection_owner_folder"] || "");
 
                         if ("machine_name" in app_mode) {
                             self.gHostName = app_mode["machine_name"];
@@ -1324,22 +1386,26 @@ Cinter.InitializedCinterServer = function (callback) {
                             self.gCurrentControlCard = null;
                         }
 
+                        self.gDesktopEntitlements = new Set(Array.isArray(app_mode.entitlements) ? app_mode.entitlements : []);
                         for (i = 0; i < workspaceCount; i++) {
                             var workspaceEntry = self.gWorkspaces.workspaces[i];
                             if (workspaceEntry == undefined) continue;
 
                             var featureFlag = workspaceEntry.featureFlag || "";
-                            if (featureFlag.includes(self.app_mode)) {
+                            if (featureFlag.includes(self.app_mode) &&
+                                (!workspaceEntry.entitlement || self.gDesktopEntitlements.has(workspaceEntry.entitlement)) &&
+                                (!workspaceEntry.nativeWorkspace || window.CINTERFORGE_DESKTOP_HOST === true)) {
                                 var buttonIDString = "workspaceBtn" + i;
                                 var workspaceName = workspaceEntry.name;
-                                var iconPath = "./Code/Workspaces/" + workspaceName + "/" + workspaceEntry.png;
+                                var iconPath = workspaceEntry.png ? "./Code/Workspaces/" + workspaceName + "/" + workspaceEntry.png : "";
                                 self.gActiveWorkspaces.push(workspaceName);
                                 self.EnsureWorkspaceControl(workspaceName, buttonIDString, iconPath);
                             }
                         }
                     }
 
-                    if (app_mode == null || (self.IsIOS() && !self.Web.enabled)) {
+                    if (window.CINTERFORGE_DESKTOP_HOST !== true &&
+                        (app_mode == null || (self.IsIOS() && !self.Web.enabled))) {
                         var workspaceName = "ViewAR";
                         var buttonIDString = "workspaceBtn0";
                         self.gCurrentWorkspaceName = workspaceName;
@@ -1354,16 +1420,27 @@ Cinter.InitializedCinterServer = function (callback) {
                         self.EnsureWorkspaceControl(workspaceName, buttonIDString, iconPath);
                     }
 
+                    if (self.app_mode === "Desktop" && !self.gActiveWorkspaces.includes(self.gCurrentWorkspaceName)) {
+                        throw new Error("Desktop default workspace is not available: " + self.gCurrentWorkspaceName);
+                    }
                     self.UpdateProfileIdentityUI();
                     resolve(response);
                 } catch (x) {
                     reject(x);
                 }
-            });
+            };
+            if (window.CINTERFORGE_DESKTOP_HOST === true) {
+                this.FetchDesktopInitialization(fileToLoad).then(initialize, reject);
+            } else {
+                this.DownloadItem(fileToLoad, fileToLoad, "json", initialize);
+            }
         });
     })();
 
-    if (callback) this._initServerPromise.then(() => callback());
+    if (callback) this._initServerPromise.then(() => callback(), error => {
+            if (window.CINTERFORGE_DESKTOP_HOST === true) this.ReportDesktopStartupError(error);
+            else console.error("[Cinter] initialization failed", error);
+        });
     return this._initServerPromise;
 };
 
@@ -1701,7 +1778,15 @@ Cinter.InitializeApplication = function () {
     this.InitializeWorkspaces(() => {
         var self2 = self
         setTimeout(function () {
-            self2.WorkspaceButtonClicked(self2.gOriginalWorkspacesJSON.current);
+            const selection = self2.WorkspaceButtonClicked(self2.gOriginalWorkspacesJSON.current);
+            if (window.CINTERFORGE_DESKTOP_HOST === true) {
+                Promise.resolve(selection).then(() => {
+                    if (self2.gCurrentWorkspace !== "Terminal" || !window.CinterForgeDesktop?.isVisible()) {
+                        throw new Error("Desktop did not select its Terminal workspace");
+                    }
+                    window.CinterForgeDesktopStartup?.complete();
+                }).catch(error => self2.ReportDesktopStartupError(error));
+            }
             var soundManager = self2.gComponents && self2.gComponents["SoundManager"];
             if (soundManager && typeof soundManager.unlock === "function") {
                 console.log('[Cinter.Application] automatic SoundManager unlock requested', {
@@ -2289,6 +2374,16 @@ Cinter.InitializeWorkspace = function (workspaceName) {
 // Handles click on a workspace button, updates UI and saves state
 */
 Cinter.WorkspaceButtonClicked = function (buttonName) {
+    const desktop = window.CinterForgeDesktop;
+    if (this.app_mode === "Desktop") {
+        const dynamic = desktop && desktop.hasSession(buttonName);
+        if (!dynamic && !this.gActiveWorkspaces.includes(buttonName)) {
+            console.error("Desktop workspace is not available:", buttonName);
+            return;
+        }
+    }
+    const navigation = (this._workspaceNavigation || 0) + 1;
+    this._workspaceNavigation = navigation;
     //This is making first launch not work....hmmm.... falco
     // // Check to see that the clicked button is not the current workspace
     // const current = (this.gCurrentWorkspaceName || '').trim().toLowerCase();
@@ -2352,7 +2447,8 @@ Cinter.WorkspaceButtonClicked = function (buttonName) {
 
     this.gOriginalWorkspacesJSON.current = buttonName;  // e.g., buttonName = "Universe"
 
-    var url = "./Code/Workspaces/" + buttonName + "/" + buttonName + ".html";
+    const nativeWorkspace = desktop && desktop.isNativeWorkspace(buttonName);
+    var url = nativeWorkspace ? "" : "./Code/Workspaces/" + buttonName + "/" + buttonName + ".html";
 
     // document.getElementById("workspace").src = url;
     document.getElementById("workspace").setAttribute("data-src", url);
@@ -2414,6 +2510,18 @@ Cinter.WorkspaceButtonClicked = function (buttonName) {
         document.getElementById("CinterButton").style.display = 'none';
     }
 
+    if (desktop) desktop.setVisible(Boolean(nativeWorkspace));
+    if (nativeWorkspace) {
+        document.getElementById("workspace").replaceChildren();
+        this.gCurrentWorkspaceName = buttonName;
+        const selection = desktop.select(buttonName);
+        selection.catch(error => {
+            console.error("Native workspace selection failed", error);
+            this.UpdateStatusBar(String(error.message || error));
+        });
+        return selection;
+    }
+
     // Note: Replaces the innerHTML of a div with the content of another file. [KB]
     var self = this
     this.DownloadItem(url, url, "text", (response, path_written, url_retrieved) => {
@@ -2421,6 +2529,7 @@ Cinter.WorkspaceButtonClicked = function (buttonName) {
         // Handles the response when the request is complete
         // if (xobj.readyState == 4) {
         try {
+            if (self._workspaceNavigation !== navigation) return;
             document.getElementById("workspace").innerHTML = response;
             if (window.CinterPopoverDropdown && typeof window.CinterPopoverDropdown.refresh === "function") {
                 window.CinterPopoverDropdown.refresh(document.getElementById("workspace"));
@@ -2533,7 +2642,7 @@ Cinter.HandleCommand = function (commandDict) {
         return false;
     }
 
-    if (this.gWorkspaces[this.gCurrentWorkspace].HandleCommand != undefined) {
+    if (this.gWorkspaces[this.gCurrentWorkspace]?.HandleCommand != undefined) {
         return this.gWorkspaces[this.gCurrentWorkspace].HandleCommand(commandDict)
     }
 
@@ -2542,7 +2651,7 @@ Cinter.HandleCommand = function (commandDict) {
 
 Cinter.UpdateCurrentWorkspace = function (commandDict) {
 
-    if (this.gWorkspaces[this.gCurrentWorkspace].UpdateView != undefined) {
+    if (this.gWorkspaces[this.gCurrentWorkspace]?.UpdateView != undefined) {
         return this.gWorkspaces[this.gCurrentWorkspace].UpdateView(commandDict)
     }
 
@@ -2550,7 +2659,7 @@ Cinter.UpdateCurrentWorkspace = function (commandDict) {
 }
 Cinter.HandleNotification = function (commandDict) {
     //Document notifications will come in here
-    if (this.gWorkspaces[this.gCurrentWorkspace].HandleNotification != undefined) {
+    if (this.gWorkspaces[this.gCurrentWorkspace]?.HandleNotification != undefined) {
         return this.gWorkspaces[this.gCurrentWorkspace].HandleNotification(commandDict)
     }
 
@@ -3073,45 +3182,88 @@ Cinter.GetSteamVisibleDisplayName = function () {
     return this._safeCardCreateString(this.gSteamDisplayName || this.gSteamName || this.gSteamUser || "");
 };
 
-Cinter.GetUserCardRootFolder = function (publisher) {
-    var pub = this._safeCardCreateString(publisher);
-    if (!pub) return "";
-    var label = this.SafeSteamDisplayFolderLabel(this.GetSteamVisibleDisplayName());
-    if (label.toLowerCase() === pub.toLowerCase()) {
-        console.error("[Cinter][FATAL] Steam visible display name missing; refusing legacy Cards/<publisher> path", { publisher: pub });
+// The UCI publisher is provenance. The current Collection owner is supplied
+// by initialization, or (on existing native deployments) the current Steam
+// session. Never use the selected Card's publisher to construct an owner path.
+Cinter.IsCollectionOwnerFolder = function (folder) {
+    return /^.+ \([A-Za-z0-9-]+\)$/.test(folder) && !/[\\/:\u0000-\u001f\u007f]/.test(folder);
+};
+
+Cinter.GetUserCardRootFolder = function () {
+    var explicitOwner = this._safeCardCreateString(this.gCollectionOwnerFolder);
+    if (explicitOwner) {
+        if (!this.IsCollectionOwnerFolder(explicitOwner)) throw new Error("Invalid Collection owner folder");
+        return explicitOwner;
+    }
+    var ownerId = this._safeCardCreateString(this.gSteamIdHashed || this.gMachineNameHashed);
+    var displayName = this.GetSteamVisibleDisplayName();
+    if (!/^[A-Za-z0-9]{6}$/.test(ownerId) || !displayName) return "";
+    var label = this.SafeSteamDisplayFolderLabel(displayName);
+    if (label.toLowerCase() === ownerId.toLowerCase()) return "";
+    return label + " (" + ownerId + ")";
+};
+
+// Return an unencoded relative Card URL. Use the exact folder returned by
+// the storage service when present, including a previous local display name.
+// An inconsistent folder is an error; do not guess a replacement path.
+Cinter.ResolveCollectionCardPath = function (filename, returnedFolder) {
+    var raw = this._safeCardCreateString(filename);
+    if (!raw || /[\\/\u0000-\u001f\u007f]/.test(raw)) return "";
+    if (!/\.jpe?g$/i.test(raw)) raw += ".jpg";
+    var parsed;
+    try {
+        parsed = new UCI(raw);
+    } catch (error) {
+        console.error("Invalid Collection Card UCI:", error.message);
         return "";
     }
-    return label + " (" + pub + ")";
+    if (!parsed.is_generated_card_uci && !parsed.is_source_registry_uci) return "";
+    var group = parsed.getStorageFolder();
+    var folder = this._safeCardCreateString(returnedFolder);
+    var owner;
+    if (folder) {
+        var parts = folder.replace(/^Cards\//i, "").split("/");
+        if (parts.length !== 3 || !this.IsCollectionOwnerFolder(parts[0]) ||
+            parts[1] !== parsed.type_code || parts[2] !== group) {
+            console.error("Collection Card folder does not match the storage contract:", folder, raw);
+            return "";
+        }
+        owner = parts[0];
+    } else {
+        owner = this.GetUserCardRootFolder();
+    }
+    if (!owner) return "";
+    return ["user?/Cards", owner, parsed.type_code, group, raw].join("/");
 };
 
 Cinter.BuildCardFileUrlFromEntry = function (entry) {
     entry = entry || {};
-    var direct = this._safeCardCreateString(entry.imageUrl || entry.url || entry.src);
+    var direct = this._safeCardCreateString(entry.card_url || entry.image_url || entry.imageUrl || entry.url || entry.src);
     if (direct) return direct;
-
-    var folder = this._safeCardCreateString(entry.folder);
-    var file = this._safeCardCreateString(entry.file || entry.name);
-    var parsed = this.ParseGeneratedCardUci(entry.uci) || this.ParseGeneratedCardUci(file);
-
     var base = this.GetViewerServiceBase ? this.GetViewerServiceBase() : this.viewerServiceBase;
     if (!base) return "";
-
-    if (parsed) {
-        var userRoot = this.GetUserCardRootFolder(parsed.publisher);
-        if (!userRoot) return "";
-        var strictPath = ["user?/Cards", userRoot, parsed.type, parsed.date, parsed.file].join("/");
-        return String(base).replace(/\/+$/, "") + "/" + this._encodeUserFilePath(strictPath);
+    var filename = this._safeCardCreateString(entry.file || entry.name || entry.uci);
+    var explicitUci = this._safeCardCreateString(entry.uci);
+    if (explicitUci) {
+        // Some entries use name as a human-readable caption. Preserve a real
+        // filename (including .jpeg), but never discard the explicit identity.
+        var supplied;
+        var expected;
+        try { expected = new UCI(explicitUci); }
+        catch (error) { console.error("Invalid Collection Card identity:", error.message); return ""; }
+        try { supplied = new UCI(filename); }
+        catch (error) { supplied = null; }
+        if (!expected.is_generated_card_uci && !expected.is_source_registry_uci) return "";
+        if (!supplied || (!supplied.is_generated_card_uci && !supplied.is_source_registry_uci)) {
+            filename = expected.getCardUCIString() + ".jpg";
+        } else if (supplied.getCardUCIString() !== expected.getCardUCIString()) {
+            console.error("Collection Card filename and UCI disagree:", filename, explicitUci);
+            return "";
+        }
     }
-
-    if (!file) return "";
-    if (!folder) {
-        console.error("[Cinter][FATAL] non-UCI card entry requires explicit folder", entry);
-        return "";
-    }
-    var normalizedFolder = folder.replace(/\\/g, "/").replace(/^\/+/, "");
-    var cardRoot = normalizedFolder.indexOf("Cards/") === 0 ? "" : "Cards/";
-    var relativePath = "user?/" + cardRoot + normalizedFolder + "/" + file;
-    return String(base).replace(/\/+$/, "") + "/" + this._encodeUserFilePath(relativePath);
+    var relative = this.ResolveCollectionCardPath(filename, entry.folder);
+    if (!relative) return "";
+    return String(base).replace(/\/+$/, "") + "/" + this._encodeUserFilePath(relative);
 };
 
 Cinter.FetchCardBlobFromEntryAsync = async function (entry) {
@@ -7580,107 +7732,18 @@ Cinter.GetTemplateBundleAssetBytes = function (bundle, assetName) {
     return null;
 };
 
-Cinter.GetTemplateBundleAssetJSON = function (bundle, assetName) {
-    var text = this.GetTemplateBundleAssetText(bundle, assetName);
-    if (!text) return null;
-    try { return JSON.parse(text); }
-    catch (error) {
-        console.warn("[Cinter] failed to parse embedded template JSON asset", assetName, error);
-        return null;
-    }
-};
-
-Cinter.TemplateHasRenderableDefinition = function (templateJson, templateName) {
-    if (!templateJson || typeof templateJson !== "object") return false;
-    var name = this.NormalizeTemplateName(templateName || "");
-    var tName = this.NormalizeTemplateName(templateJson.template_name || templateJson.template || templateJson.template_id || templateJson.templateId || templateJson.name || templateJson.id || "");
-    if (name && tName && tName !== name) return false;
-    var hasPanel = !!(templateJson.cinterui && templateJson.cinterui.panel && Array.isArray(templateJson.cinterui.panel.sections));
-    var hasViews = !!(templateJson.views && templateJson.views.items);
-    var hasDocument = !!(templateJson.document && typeof templateJson.document === "object");
-    var hasLayers = Array.isArray(templateJson.layers);
-    return hasPanel || hasViews || hasDocument || hasLayers;
-};
-
-/*
-Extracts the CinterUI-capable template definition from a template-card bundle.
-
-Template packages have evolved over time, so the schema may be stored under
-several package keys.  This helper centralizes that search so Collection and
-Forge do not each need their own partial understanding of package shape.
-*/
+/* The template panel is metadata embedded in the canonical SVG, not a
+ * separate renderable JSON document. Only accept the parsed SVG bundle. */
 Cinter.GetTemplateDefinitionFromBundle = function (templateName, bundle) {
-    if (!bundle) return null;
-    var name = this.NormalizeTemplateName(templateName || bundle.templateName || this.gCurrentTemplateName || "");
-    if (!name) return null;
-
-    var manifest = (bundle.package && bundle.package.manifest) || bundle.manifest || {};
-    var entrypoints = manifest.entrypoints || {};
-    var roles = manifest.roles || {};
-    var candidates = [];
-    var seen = {};
-    function addCandidate(candidate) {
-        candidate = String(candidate || "").trim();
-        if (!candidate || seen[candidate]) return;
-        seen[candidate] = true;
-        candidates.push(candidate);
+    const name = this.NormalizeTemplateName(templateName);
+    if (!bundle || !bundle.svgSource || bundle.templateName !== name) {
+        throw new Error("SVG template bundle required: " + name);
     }
-    function addCandidateList(list) {
-        if (!Array.isArray(list)) return;
-        for (var li = 0; li < list.length; li++) addCandidate(list[li]);
+    if (!bundle.template || !bundle.template.cinterui ||
+        !bundle.template.cinterui.panel || !Array.isArray(bundle.template.cinterui.panel.sections)) {
+        throw new Error("SVG template missing embedded CinterUI panel: " + name);
     }
-
-    /*
-    Follow the package manifest first.  The renderable template definition is the
-    JSON asset named by package_manifest.entrypoints.definition, not the small
-    package_manifest itself and not an arbitrary JSON found by recursive walking.
-    */
-    addCandidate(entrypoints.definition);
-    addCandidate(entrypoints.template_definition);
-    addCandidate(entrypoints.templateDefinition);
-    addCandidate(name + "/" + name + ".json");
-    addCandidate(name + ".json");
-    addCandidate("./" + name + ".json");
-    addCandidateList(roles["template-definition"]);
-    addCandidateList(roles.template_definition);
-    addCandidateList(roles.definition);
-    addCandidateList(roles["template-json"]);
-    addCandidateList(roles.template_json);
-
-    for (var i = 0; i < candidates.length; i++) {
-        var exactJson = this.GetTemplateBundleAssetJSON(bundle, candidates[i]);
-        if (this.TemplateHasRenderableDefinition(exactJson, name)) return exactJson;
-    }
-
-    if (bundle.definitionAsset) {
-        var definitionText = "";
-        if (bundle.definitionAsset.dataUrl) definitionText = this.DecodeTemplateDataUrlText(bundle.definitionAsset.dataUrl);
-        if (!definitionText && this.GetTemplateBundleAssetText) {
-            var definitionPath = bundle.definitionAsset.path || bundle.definitionAsset.id || bundle.definitionAsset.name || "";
-            if (definitionPath) definitionText = this.GetTemplateBundleAssetText(bundle, definitionPath);
-        }
-        if (definitionText) {
-            try {
-                var definitionJson = JSON.parse(definitionText);
-                if (this.TemplateHasRenderableDefinition(definitionJson, name)) return definitionJson;
-            } catch (_) { }
-        }
-    }
-
-    if (this.TemplateHasRenderableDefinition(bundle.template, name)) return bundle.template;
-
-    var fallbackCandidates = ["template.json", "./template.json"];
-    for (var j = 0; j < fallbackCandidates.length; j++) {
-        var fallbackJson = this.GetTemplateBundleAssetJSON(bundle, fallbackCandidates[j]);
-        if (this.TemplateHasRenderableDefinition(fallbackJson, name)) return fallbackJson;
-    }
-
-    console.warn("[Cinter] no renderable template JSON found in bundle", name, {
-        manifestDefinition: entrypoints.definition || "",
-        assetKeys: Object.keys(bundle.assets || {}),
-        entryKeys: Object.keys(bundle.assetEntries || bundle.asset_entries || {})
-    });
-    return null;
+    return bundle.template;
 };
 
 Cinter.GetTemplateRuntimeScriptText = function (templateName, bundle) {
@@ -7764,88 +7827,55 @@ Cinter.LoadTemplateCardBundle = function (templateName, forceReload) {
 
     if (this._templateCardBundleCache[name]) return this._templateCardBundleCache[name];
 
-    var existing = this.GetRegisteredTemplateSourceBundle(name) || this.GetRegisteredTemplateSourceBundle("template-card://" + name);
+    const existing = this.GetRegisteredTemplateSourceBundle(name);
     if (existing) {
-        this.RegisterTemplateSourceBundle("template-card://" + name, existing);
-        this._templateCardBundleCache[name] = Promise.resolve(existing);
-        return this._templateCardBundleCache[name];
+        if (!existing.svgSource || existing.templateName !== name) {
+            return Promise.reject(new Error("Registered template is not a canonical SVG bundle: " + name));
+        }
+        return Promise.resolve(existing);
     }
 
-    var cardUrl = this.BuildTemplateCardUrl(name);
-    if (!cardUrl) return Promise.resolve(null);
+    const cardUrl = this.BuildTemplateCardUrl(name);
+    if (!cardUrl) return Promise.reject(new Error("Missing SVG template Card URL: " + name));
+    if (forceReload === true && this.UncacheItem) this.UncacheItem(cardUrl);
 
-    var self = this;
-    if (forceReload === true) {
-        try { this.UncacheItem && this.UncacheItem(cardUrl); } catch (_) { }
-    }
-    var request = new Promise(function (resolve) {
-        self.DownloadItem(cardUrl, cardUrl, "blob", function (blob) {
+    const request = new Promise((resolve, reject) => {
+        this.DownloadItem(cardUrl, cardUrl, "blob", blob => {
             if (!blob) {
-                console.warn("[Cinter] template card load returned empty blob", name, cardUrl);
-                resolve(null);
+                reject(new Error("Missing template Card: " + name + " (" + cardUrl + ")"));
                 return;
             }
-
-            var objectUrl = URL.createObjectURL(blob);
-            var img = new Image();
-            img.onload = function () {
+            const objectUrl = URL.createObjectURL(blob);
+            const img = new Image();
+            img.onload = () => {
                 try {
-                    var cardIO = self.controlCardIO || null;
-                    var loadFromMemory = cardIO && typeof cardIO.LoadCinterCardFromMemory === "function"
-                        ? cardIO.LoadCinterCardFromMemory.bind(cardIO)
-                        : (typeof self.LoadCinterCardFromMemory === "function" ? self.LoadCinterCardFromMemory.bind(self) : null);
-                    if (!loadFromMemory) {
-                        console.warn("[Cinter] no card loader can extract template card", name);
-                        try { URL.revokeObjectURL(objectUrl); } catch (_) { }
-                        resolve(null);
-                        return;
+                    const cardIO = this.controlCardIO;
+                    if (!cardIO || typeof cardIO.LoadCinterCardFromMemory !== "function") {
+                        throw new Error("Card reader unavailable: " + name);
                     }
-                    loadFromMemory(img, blob, function (cardData) {
-                        try { URL.revokeObjectURL(objectUrl); } catch (_) { }
-                        if (!cardData) {
-                            console.warn("[Cinter] template card extraction failed", name);
-                            resolve(null);
-                            return;
+                    cardIO.LoadCinterCardFromMemory(img, blob, cardData => {
+                        URL.revokeObjectURL(objectUrl);
+                        try {
+                            const bundle = cardIO.GetSVGTemplateBundle(cardData, name);
+                            bundle.cardUrl = cardUrl;
+                            this.RegisterTemplateSourceBundle("template-card://" + name, bundle);
+                            resolve(bundle);
+                        } catch (error) {
+                            reject(error);
                         }
-
-                        var bundle = null;
-                        if (self.controlCardIO && typeof self.controlCardIO.GetCardPackageBundle === "function") bundle = self.controlCardIO.GetCardPackageBundle(cardData);
-                        if (!bundle && self.controlCardIO && typeof self.controlCardIO.GetEmbeddedTemplateBundle === "function") bundle = self.controlCardIO.GetEmbeddedTemplateBundle(cardData);
-                        if (!bundle && cardData.templateBundle) bundle = cardData.templateBundle;
-                        if (!bundle && cardData.package) {
-                            bundle = {
-                                package: cardData.package,
-                                assetEntries: cardData.assetEntries || cardData.asset_entries || {},
-                                assets: cardData.assets || cardData.assetMap || cardData.asset_map || {}
-                            };
-                        }
-                        if (!bundle) {
-                            console.warn("[Cinter] no embedded template bundle in template card", name);
-                            resolve(null);
-                            return;
-                        }
-                        bundle.card = cardData;
-                        bundle.cardUrl = cardUrl;
-                        bundle.templateName = name;
-                        bundle.template = self.GetTemplateDefinitionFromBundle(name, bundle) || bundle.template || null;
-                        self.RegisterTemplateSourceBundle("template-card://" + name, bundle);
-                        resolve(bundle);
                     });
                 } catch (error) {
-                    console.warn("[Cinter] template card extraction threw", name, error);
-                    try { URL.revokeObjectURL(objectUrl); } catch (_) { }
-                    resolve(null);
+                    URL.revokeObjectURL(objectUrl);
+                    reject(error);
                 }
             };
-            img.onerror = function () {
-                console.warn("[Cinter] template card image decode failed", name, cardUrl);
-                try { URL.revokeObjectURL(objectUrl); } catch (_) { }
-                resolve(null);
+            img.onerror = () => {
+                URL.revokeObjectURL(objectUrl);
+                reject(new Error("Template Card image decode failed: " + name));
             };
             img.src = objectUrl;
         });
     });
-
     this._templateCardBundleCache[name] = request;
     return request;
 };
@@ -7935,29 +7965,22 @@ Cinter.GetTemplateJsonForCard = function (card, templateName, options) {
     );
     if (!name) return Promise.resolve(null);
 
-    var self = this;
-    function fromBundle(bundle) {
-        if (!bundle) return null;
-        return self.GetTemplateDefinitionFromBundle(name, bundle) || bundle.template || null;
-    }
-
-    var embedded = null;
-    try { if (card && typeof this.GetCardPackageBundle === "function") embedded = this.GetCardPackageBundle(card); } catch (_) { embedded = null; }
-    try { if (!embedded && card && typeof this.GetEmbeddedTemplateBundle === "function") embedded = this.GetEmbeddedTemplateBundle(card); } catch (_) { embedded = null; }
-    if (!embedded && card && card.templateBundle) embedded = card.templateBundle;
-
-    var embeddedJson = fromBundle(embedded);
-    if (embeddedJson && this.TemplateHasRenderableDefinition(embeddedJson, name)) {
-        return Promise.resolve(embeddedJson);
-    }
-
-    var registered = this.GetRegisteredTemplateSourceBundle(name) || this.GetRegisteredTemplateSourceBundle("template-card://" + name);
-    var registeredJson = fromBundle(registered);
-    if (registeredJson && this.TemplateHasRenderableDefinition(registeredJson, name)) {
-        return Promise.resolve(registeredJson);
-    }
-
-    return this.LoadTemplateCardBundle(name, options && options.forceReload === true).then(function (bundle) {
-        return fromBundle(bundle);
+    // A saved Card can carry its original SVG; an ordinary content Card may
+    // instead reference the installed template. Never use its content JSON as
+    // artwork or hide a malformed embedded SVG behind the installed template.
+    return Promise.resolve().then(() => {
+        if (card) {
+            const io = this.controlCardIO;
+            if (!io) throw new Error("Card reader unavailable: " + name);
+            const pkg = io.GetCardPackage(card);
+            const svgPath = name + ".svg";
+            if (pkg && pkg.assets.some(asset =>
+                asset.path === svgPath || asset.path === "template/" + svgPath)) {
+                const bundle = io.GetSVGTemplateBundle(card, name);
+                return this.GetTemplateDefinitionFromBundle(name, bundle);
+            }
+        }
+        return this.LoadTemplateCardBundle(name, options && options.forceReload === true)
+            .then(bundle => this.GetTemplateDefinitionFromBundle(name, bundle));
     });
 };

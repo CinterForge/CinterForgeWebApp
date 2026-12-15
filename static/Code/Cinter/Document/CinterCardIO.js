@@ -1366,6 +1366,53 @@ CinterCardIO.prototype = {
         return null;
     },
 
+    // The Plugins producer embeds <template-name>.svg in the JPEG payload.
+    // Card data and auxiliary assets are not alternative template definitions.
+    GetSVGTemplateBundle: function (cardData, templateName) {
+        const name = String(templateName || "").trim();
+        if (!name || /[\\/]/.test(name)) {
+            throw new Error("Invalid SVG template name: " + name);
+        }
+        const cardPackage = this.GetCardPackage(cardData);
+        if (!cardPackage) throw new Error("Missing Card package: " + name);
+        const expectedPath = name + ".svg";
+        const matches = cardPackage.assets.filter(asset => asset.path === expectedPath);
+        if (matches.length !== 1 || matches[0].mime !== "image/svg+xml") {
+            throw new Error("Expected exactly one SVG template asset: " + expectedPath);
+        }
+        const definitionAsset = matches[0];
+        const svgSource = this.DecodeDataUrlText(definitionAsset.dataUrl);
+        const document = new DOMParser().parseFromString(svgSource, "image/svg+xml");
+        const root = document.documentElement;
+        if (document.querySelector("parsererror") || root.localName !== "svg" ||
+            root.namespaceURI !== "http://www.w3.org/2000/svg") {
+            throw new Error("Invalid embedded SVG template: " + expectedPath);
+        }
+        const controls = root.getElementsByTagNameNS(
+            "http://www.cfvector.org/namespaces/cfvector", "cinterui");
+        if (controls.length > 1) throw new Error("Duplicate SVG panel definitions: " + name);
+        let template = null;
+        if (controls.length === 1) {
+            const cinterui = JSON.parse(controls[0].textContent);
+            if (!cinterui || !cinterui.panel || !Array.isArray(cinterui.panel.sections)) {
+                throw new Error("Invalid SVG panel definition: " + name);
+            }
+            // The panel consumes structured control data, not a JSON artwork layout.
+            template = { template_name: name, cinterui: cinterui };
+        }
+        return {
+            cacheKey: "template-card://" + name,
+            templateName: name,
+            svgSource: svgSource,
+            template: template,
+            assets: cardPackage.asset_map,
+            assetEntries: cardPackage.asset_entries,
+            package: cardPackage,
+            definitionAsset: definitionAsset,
+            card: cardData
+        };
+    },
+
     GetCardPackageBundle: function (cardData) {
         if (!cardData || typeof cardData !== "object") return null;
         if (cardData.__cardPackageBundle) return cardData.__cardPackageBundle;

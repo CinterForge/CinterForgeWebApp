@@ -1,4 +1,4 @@
-"""Code browser lifecycle: consume the maintained IFPlayer/Code producer sources."""
+"""Code browser lifecycle: consume Terminal’s maintained CinterForgeCode producer."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -17,25 +17,31 @@ def valid(builds: Path) -> bool:
 def setup(workspace: Path, builds: Path, *, refresh: bool = False) -> None:
     if not (workspace / 'CinterForgeCode').is_dir():
         raise RuntimeError('Code browser source checkout missing: CinterForgeCode')
-    server = workspace / 'CinterForgeServer'
-    producer = server / 'cf/ifserver/maintenance/install/codeoss_install.py'
-    if not producer.is_file():
-        raise RuntimeError(f'IFPlayer Code producer missing: {producer}')
-    if str(server) not in sys.path:
-        sys.path.insert(0, str(server))
-    from cf.ifserver.maintenance.install.codeoss_install import ensure_codeoss, validate_codeoss_web
+    terminal = workspace / 'CinterForgeTerminal'
+    owner = terminal / 'host/codeoss/producer.py'
+    if not owner.is_file():
+        raise RuntimeError(f'Maintained Code browser producer missing: {owner}')
+    if str(terminal) not in sys.path:
+        sys.path.insert(0, str(terminal))
+    from host.codeoss import producer
+    from host.lifecycle.assets_dependency import provision_asset_dependencies
+
+    if Path(producer.__file__).resolve() != owner.resolve():
+        raise RuntimeError(f'Unexpected Code browser producer: {producer.__file__}; expected {owner}')
     output = builds / 'InteractiveFiction/CodeOSS/Web'
-    should_build = refresh or not valid(builds)
-    if not should_build:
-        try:
-            validate_codeoss_web(output)
-        except (OSError, RuntimeError) as error:
-            print(f'[WebApp Code setup] Cached CodeOSS invalid: {error}', flush=True)
-            should_build = True
-    if should_build:
-        print('[WebApp Code setup] Building CodeOSS browser source', flush=True)
-        ensure_codeoss(workspace, refresh=True)
-    validate_codeoss_web(output)
+    actual = producer.codeoss_web_root(workspace)
+    if actual.resolve() != output.resolve():
+        raise RuntimeError(f'Code browser producer output mismatch: {actual}; expected {output}')
+
+    # Use the same maintained fork and Setup receipts as native Terminal.
+    # The historical Server IFPlayer producer owns a different runtime and
+    # validates a different extension inventory/bootstrap format.
+    print('[WebApp Code setup] Preparing maintained CinterForgeCode dependencies', flush=True)
+    provision_asset_dependencies(builds)
+    producer.provision_codeoss(workspace, force=refresh)
+    print('[WebApp Code setup] Building maintained CinterForgeCode browser product', flush=True)
+    producer.ensure_codeoss(workspace, force=refresh)
+    producer.validate_codeoss_web(output)
     if not valid(builds):
         raise RuntimeError(f'Code source build missing required browser assets: {output}')
 

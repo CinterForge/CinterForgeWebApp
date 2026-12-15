@@ -1,6 +1,14 @@
 {
     "workspaces": [
         {
+            "name": "Terminal",
+            "featureFlag": [
+                "Desktop"
+            ],
+            "nativeWorkspace": true,
+            "canvasType": ""
+        },
+        {
             "name": "Collection",
             "json": "../../../Code/Workspaces/Collection/Collection.json",
             "html": "Collection.html",
@@ -50,8 +58,7 @@
             "featureFlag": [
                 "Demo",
                 "Internal",
-                "DemoB",
-                "Desktop"
+                "DemoB"
             ],
             "canvasType": "WebView"
         },
@@ -94,7 +101,8 @@
             "featureFlag": [
                 "Demo",
                 "Internal",
-                "WorkSet-2"
+                "WorkSet-2",
+                "Desktop"
             ],
             "canvasType": "3D"
         },
@@ -156,6 +164,42 @@
                 "hidden"
             ],
             "canvasType": ""
+        },
+        {
+            "name": "Code",
+            "featureFlag": [
+                "Desktop"
+            ],
+            "nativeWorkspace": true,
+            "canvasType": "",
+            "entitlement": "code-editor"
+        },
+        {
+            "name": "Voxel",
+            "featureFlag": [
+                "Desktop"
+            ],
+            "nativeWorkspace": true,
+            "canvasType": "",
+            "entitlement": "voxel"
+        },
+        {
+            "name": "Converter",
+            "featureFlag": [
+                "Desktop"
+            ],
+            "nativeWorkspace": true,
+            "canvasType": "",
+            "entitlement": "converter"
+        },
+        {
+            "name": "Publisher",
+            "featureFlag": [
+                "Desktop"
+            ],
+            "nativeWorkspace": true,
+            "canvasType": "",
+            "entitlement": "publisher"
         }
     ],
     "current": "Collection"

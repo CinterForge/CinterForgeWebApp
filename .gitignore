@@ -1,6 +1,7 @@
 Builds
 
 *__pycache__*
+*.pyc
 *.python-version
 *.log
 *xcuserdata*
@@ -10,6 +11,7 @@ Builds
 *_Debug.log
 token.json
 */.pyenv/*
+resources/_gen/*
 # Ignore the Cinter.code-workspace file, which may contain user-specific settings and paths
 CinterForge.code-workspace 
 CinterForgeWebApp/resources/_gen*

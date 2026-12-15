@@ -3330,6 +3330,7 @@ CollectionSidebarController.prototype = {
     }
     for (var i = 0; i < packs.length; i++) {
       var pack = packs[i] || {};
+      add(pack.content_id, pack);
       add(pack.pack_name, pack);
       add(pack.pack_title, pack);
       add(pack.Title, pack);
@@ -3379,7 +3380,8 @@ CollectionSidebarController.prototype = {
       var filename = sourceFilename || packDest || (String(entry.pack_title || "Pack") + ".jpg");
       if (!/\.(jpg|jpeg)$/i.test(filename)) filename += ".jpg";
 
-      var supplement = supplementIndex[filename.toLowerCase()] ||
+      var supplement = supplementIndex[String(entry.content_id || "").trim().toLowerCase()] ||
+        supplementIndex[filename.toLowerCase()] ||
         supplementIndex[filename.replace(/\.(jpg|jpeg)$/i, "").toLowerCase()] ||
         supplementIndex[packDest.toLowerCase()] ||
         supplementIndex[packDest.replace(/\.(jpg|jpeg)$/i, "").toLowerCase()] ||
@@ -3400,7 +3402,8 @@ CollectionSidebarController.prototype = {
 
       pack.pack_title = String(entry.pack_title || pack.pack_title || pack.Title || filename.replace(/\.(jpg|jpeg)$/i, ""));
       pack.pack_name = String(pack.pack_name || filename.replace(/\.(jpg|jpeg)$/i, ""));
-      pack.artifact_name = filename;
+      pack.content_id = String(entry.content_id || pack.content_id || "").trim();
+      pack.artifact_name = pack.content_id || filename;
       pack.steam_app_id = String(entry.steam_app_id || entry.app_id || entry.appid || pack.steam_app_id || pack.app_id || pack.appid || "").trim();
       pack.app_id = pack.steam_app_id || String(pack.app_id || pack.appid || "").trim();
       pack.appid = pack.app_id;
@@ -3408,8 +3411,8 @@ CollectionSidebarController.prototype = {
       pack.pack_models_folder = String(entry.pack_models_folder || entry.models_folder_name || pack.pack_models_folder || pack.models_folder_name || pack.steam_app_name || "").trim();
       pack.models_folder_name = pack.pack_models_folder;
       pack.pack_section = this.inferInstalledPackSection(entry, pack);
-      if (!pack.steam_app_id) {
-        try { console.warn("[Collection.Packs] runtime Pack manifest entry has no DLC AppID", { pack: pack.pack_title, filename: filename, entry: entry }); } catch (_) { }
+      if (!pack.content_id && !pack.steam_app_id) {
+        try { console.warn("[Collection.Packs] runtime Pack manifest entry has no content identity", { pack: pack.pack_title, filename: filename, entry: entry }); } catch (_) { }
       }
       var runtimePackCardImage = packDest ? ("Builds/DLC/PlugIns/Packs/" + packDest) : sourcePath;
       pack.payload_cards = runtimePackCardImage ? [runtimePackCardImage] : (Array.isArray(pack.payload_cards) ? pack.payload_cards : []);
@@ -3440,7 +3443,8 @@ CollectionSidebarController.prototype = {
       var artifact = String(catalogPack.artifact_name || catalogPack.pack_name || "").trim();
       var appId = String(catalogPack.steam_app_id || catalogPack.app_id || catalogPack.appid || "").trim();
       var title = String(catalogPack.pack_title || catalogPack.Title || catalogPack.title || "").trim();
-      var runtimePack = runtimeIndex[artifact.toLowerCase()] ||
+      var runtimePack = runtimeIndex[String(catalogPack.content_id || "").toLowerCase()] ||
+        runtimeIndex[artifact.toLowerCase()] ||
         runtimeIndex[artifact.replace(/\.(jpg|jpeg)$/i, "").toLowerCase()] ||
         runtimeIndex[appId.toLowerCase()] ||
         runtimeIndex[title.toLowerCase()] || null;

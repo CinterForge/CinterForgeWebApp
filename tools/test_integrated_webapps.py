@@ -279,6 +279,50 @@ class WebAppReleaseContract(unittest.TestCase):
         (self.builds / 'InteractiveFiction/Blockbench/Web/dist/bundle.js').unlink()
         self.assertFalse(_valid_web(self.builds, 'Blockbench'))
 
+    def test_web_setup_uses_maintained_code_owner_and_matching_output(self):
+        from unittest.mock import Mock
+        from web_lifecycle import code
+
+        terminal = self.root / 'CinterForgeTerminal'
+        owner = terminal / 'host/codeoss/producer.py'
+        owner.parent.mkdir(parents=True)
+        owner.write_text('# maintained owner fixture')
+        (self.root / 'CinterForgeCode').mkdir()
+        expected = self.builds / 'InteractiveFiction/CodeOSS/Web'
+        calls = Mock()
+        producer = SimpleNamespace(
+            __file__=str(owner),
+            codeoss_web_root=Mock(return_value=expected),
+            provision_codeoss=calls.provision_codeoss,
+            ensure_codeoss=calls.ensure_codeoss,
+            validate_codeoss_web=calls.validate_codeoss_web,
+        )
+        modules = {
+            'host': SimpleNamespace(),
+            'host.codeoss': SimpleNamespace(producer=producer),
+            'host.lifecycle': SimpleNamespace(),
+            'host.lifecycle.assets_dependency': SimpleNamespace(
+                provision_asset_dependencies=calls.provision_asset_dependencies),
+        }
+        from unittest.mock import call
+        with patch.dict(sys.modules, modules), patch.object(sys, 'path', list(sys.path)):
+            code.setup(self.root, self.builds)
+            self.assertEqual(calls.mock_calls, [
+                call.provision_asset_dependencies(self.builds),
+                call.provision_codeoss(self.root, force=False),
+                call.ensure_codeoss(self.root, force=False),
+                call.validate_codeoss_web(expected),
+            ])
+            calls.reset_mock()
+            code.setup(self.root, self.builds, refresh=True)
+            calls.provision_codeoss.assert_called_once_with(self.root, force=True)
+            calls.ensure_codeoss.assert_called_once_with(self.root, force=True)
+            calls.reset_mock()
+            producer.codeoss_web_root.return_value = self.builds / 'InteractiveFiction/IFPlayerCodeOSS/Web'
+            with self.assertRaisesRegex(RuntimeError, 'output mismatch'):
+                code.setup(self.root, self.builds)
+            self.assertEqual(calls.mock_calls, [])
+
     def test_web_setup_reuses_existing_sibling_checkout(self):
         from web_setup import ensure_checkout
         checkout = self.root / 'CinterForgePlugins'

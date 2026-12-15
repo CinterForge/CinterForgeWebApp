@@ -1,0 +1,50 @@
+{
+  "games": [
+    {
+      "assistant_id": "lagomorph",
+      "available_on_web": false,
+      "default_os": "Mac OS 7.6",
+      "id": "lagomorph-1",
+      "infinite_hd": false,
+      "kind": "classic-mac-embed",
+      "machine": null,
+      "needs": [
+        "game-only image with preserved Macintosh resource forks",
+        "rights review",
+        "Infinite Mac boot + game launch acceptance",
+        "save/import/export acceptance"
+      ],
+      "os_presets": [
+        "Mac OS 7.6",
+        "System 7.5.3"
+      ],
+      "ram": "16M",
+      "runtime": "infinite-mac",
+      "screen": {
+        "height": 480,
+        "width": 640
+      },
+      "status": "authoring",
+      "summary": "Original classic Macintosh strategy game.",
+      "title": "Lagomorph 1"
+    },
+    {
+      "assistant_id": "lagomorph",
+      "available_on_web": false,
+      "id": "lagomorph-2",
+      "kind": "interactive-fiction",
+      "needs": [
+        "authored IF story source",
+        "compiled Z-machine/IFPlayer story",
+        "story walkthrough and browser acceptance",
+        "release assets"
+      ],
+      "runtime": "ifplayer",
+      "status": "authoring",
+      "story_id": "lagomorph-2",
+      "summary": "New Lagomorph Interactive Fiction experience in development.",
+      "title": "Lagomorph 2"
+    }
+  ],
+  "schema": "cinterforge.game-catalog.public.v1"
+}

@@ -5,6 +5,11 @@ CinterCompositor
 
 Overview
 -------------------------------------------------------------------------------
+For explicit SVG template sources, ComposeSVG binds the authored XML directly.
+GetSVGComposite returns the resulting SVG; the Babylon texture is derived from
+that SVG only when needed. The JSON layer pipeline below is retained for existing
+legacy callers until their template package and authoring paths are migrated.
+
 CinterCompositor is responsible for rendering a card/template definition into a
 Babylon.js DynamicTexture by compositing multiple template layers onto an
 off-screen HTML canvas.
@@ -124,6 +129,19 @@ CinterCompositor.prototype = {
         var self = this;
         var pending = this.lastTextOverlayPromise || this._pendingCompositePromise || Promise.resolve(true);
 
+        if (this.svgComposite && mime === "image/svg+xml") {
+            return Promise.resolve(pending).then(() => this.GetSVGComposite());
+        }
+        if (this.svgComposite) {
+            // Do not export stale pixels when an SVG frame fails to decode.
+            return Promise.resolve(pending).then(() => new Promise((resolve, reject) => {
+                self.compositingCanvas.toBlob(blob => {
+                    if (blob) resolve(blob);
+                    else reject(new Error("SVG raster export returned no image"));
+                }, mime, quality);
+            }));
+        }
+
         return Promise.resolve(pending).catch(function (e) {
             console.error("[Compositor] pending composite step failed before GetComposite; continuing with current canvas", e);
             return false;
@@ -182,6 +200,93 @@ CinterCompositor.prototype = {
             done(null);
         };
         img.src = url;
+    },
+
+    /* Compose the authored SVG itself. Each frame starts with the untouched
+       template so switching cards or views cannot leak previous values. */
+    ComposeSVG: function (source, values = {}, view = "Front") {
+        const svgNS = "http://www.w3.org/2000/svg";
+        const cfNS = "http://www.cfvector.org/namespaces/cfvector";
+        const inkNS = "http://www.inkscape.org/namespaces/inkscape";
+        const xlinkNS = "http://www.w3.org/1999/xlink";
+        const document = new DOMParser().parseFromString(source, "image/svg+xml");
+        const root = document.documentElement;
+        if (document.querySelector("parsererror") || root.namespaceURI !== svgNS || root.localName !== "svg") {
+            throw new Error("Invalid SVG Card template");
+        }
+        const label = node => node.getAttributeNS(cfNS, "label") || node.getAttributeNS(inkNS, "label") || "";
+        const key = name => name.trim().toLowerCase().replace(/&/g, "and")
+            .replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+        const groups = node => Array.from(node.children).filter(child => child.localName === "g");
+        const views = groups(root).find(group => label(group).toLowerCase() === "views");
+        if (views) {
+            const selected = groups(views).find(group => {
+                const name = group.getAttributeNS(cfNS, "view") || label(group).replace(/\s*\([^)]*\)\s*$/, "");
+                return name.toLowerCase() === view.toLowerCase();
+            });
+            if (!selected) throw new Error("SVG Card view not found: " + view);
+            for (const group of groups(views)) {
+                if (group !== selected) group.remove();
+            }
+        }
+        const metadata = values.metadata || {};
+        const artwork = values.artwork || {};
+        for (const group of Array.from(root.getElementsByTagNameNS(svgNS, "g"))) {
+            const name = label(group);
+            const encoded = group.getAttributeNS(cfNS, "binding");
+            let binding = encoded ? JSON.parse(encoded) : null;
+            if (!binding) {
+                // Current authored SVGs still carry the original PSD label tags.
+                const match = /^(.*?)\s*\(([^()]*)\)\s*$/.exec(name);
+                if (!match) continue;
+                const tag = match[2].trim().toLowerCase();
+                if (tag === "no-render" || tag === "hidden" || /^select(?::|$)/.test(tag) || tag === "popup") {
+                    group.setAttribute("display", "none");
+                    continue;
+                }
+                if (!["text", "textarea", "display", "artwork", "image"].includes(tag) &&
+                    !/^[-\d.]+\s*,\s*[-\d.]+\s*,\s*[-\d.]+$/.test(tag)) continue;
+                binding = { key: key(match[1]), kind: tag };
+            }
+            if (binding.render === false || binding.kind === "hidden" || binding.kind === "select") {
+                group.setAttribute("display", "none");
+                continue;
+            }
+            const field = binding.key;
+            if (binding.kind === "artwork" || binding.kind === "image" || binding.kind === "image-button") {
+                const slot = binding.artworkSlot || field;
+                if (!Object.prototype.hasOwnProperty.call(artwork, slot)) continue;
+                const image = Array.from(group.children).find(child => child.localName === "image");
+                if (!image) throw new Error("SVG artwork slot has no image: " + slot);
+                const uri = artwork[slot];
+                if (typeof uri !== "string" || !/^data:image\/(?:png|jpeg|webp|gif);base64,/i.test(uri)) {
+                    throw new Error("SVG artwork must be an embedded raster image: " + slot);
+                }
+                image.setAttributeNS(xlinkNS, "xlink:href", uri);
+                if (image.hasAttribute("href")) image.setAttribute("href", uri);
+                continue;
+            }
+            const metadataKey = typeof binding.bind === "string" && binding.bind.startsWith("meta.")
+                ? binding.bind.slice(5) : field;
+            if (!Object.prototype.hasOwnProperty.call(metadata, metadataKey)) continue;
+            const text = Array.from(group.children).find(child => child.localName === "text");
+            if (!text) throw new Error("SVG text binding has no text element: " + metadataKey);
+            const lines = String(metadata[metadataKey] ?? "").split(/\r?\n/);
+            const spans = Array.from(text.children).filter(child => child.localName === "tspan");
+            if (!spans.length) {
+                if (lines.length !== 1) throw new Error("SVG multiline binding has no line geometry: " + metadataKey);
+                text.textContent = lines[0];
+            } else {
+                if (lines.length > spans.length) throw new Error("SVG binding exceeds authored line count: " + metadataKey);
+                spans.forEach((span, index) => { span.textContent = lines[index] || ""; });
+            }
+        }
+        return root;
+    },
+
+    GetSVGComposite: function () {
+        if (!this.svgComposite) throw new Error("No SVG Card has been composed");
+        return new Blob([new XMLSerializer().serializeToString(this.svgComposite)], { type: "image/svg+xml" });
     },
 
     ResolveTemplateSource: function (templateSource) {
@@ -1835,6 +1940,16 @@ CinterCompositor.prototype = {
         */
         cinter.templateCache = cinter.templateCache || {};
 
+        if (remoteUrl && /\.svg(?:[?#]|$)/i.test(remoteUrl)) {
+            return cinter.DownloadItem(remoteUrl, remoteUrl, "text", (source) => {
+                // Validate before caching; SVG templates never enter JSON normalization.
+                self.ComposeSVG(source);
+                cinter.templateCache[cacheKey] = { svgSource: source };
+                self.LoadImageElement(artworkURL, callback);
+            });
+        }
+
+
         /*
         Template-card bundles are live authoring artifacts.  Do not trust an old
         normalized template cached under template-card://NAME, because PSD edits
@@ -2350,6 +2465,36 @@ CinterCompositor.prototype = {
         */
         var template = this.gCinter.templateCache[this.templateURL];
         if (!template) return;
+        if (template.svgSource) {
+            const values = renderBindings || {};
+            const root = this.ComposeSVG(template.svgSource, values, values.view || "Front");
+            this.svgComposite = root;
+            const url = URL.createObjectURL(this.GetSVGComposite());
+            const image = new Image();
+            const pending = new Promise((resolve, reject) => {
+                image.onload = () => {
+                    try {
+                        if (this.svgComposite === root) {
+                            this.DrawImageToTexture(scene, textureIndex, image, { fit: "stretch" });
+                        }
+                        resolve(true);
+                    } catch (error) {
+                        reject(error);
+                    } finally {
+                        URL.revokeObjectURL(url);
+                    }
+                };
+                image.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    reject(new Error("Cannot decode SVG Card: " + cacheKey));
+                };
+                image.src = url;
+            });
+            this._pendingCompositePromise = pending;
+            this.lastTextOverlayPromise = null;
+            return pending;
+        }
+        this.svgComposite = null;
         template = this.CloneTemplateWithoutSearchControlLayers ? this.CloneTemplateWithoutSearchControlLayers(template) : template;
         template = this.ApplyRuntimeTextRows ? this.ApplyRuntimeTextRows(template, renderBindings) : template;
 

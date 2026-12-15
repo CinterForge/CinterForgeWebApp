@@ -679,7 +679,7 @@ def _local_application(environ, start_response):
         return application(environ, start_response)
     # A combined release serves the corporate Hugo site from this SAME API
     # origin. A plain `hugo server` has no /api/health and leaves its demo
-    # disabled even if an unrelated 20380 service is running.
+    # disabled even if an unrelated desktop service is running.
     if _LOCAL_WEBSITE is not None and not path.startswith('/websites/dev'):
         relative = unquote(path).lstrip('/')
         if not relative or path.endswith('/'):
@@ -721,7 +721,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--site-root", type=Path, help="Staged WebApp root (default Builds/websites/dev)")
     parser.add_argument("--website-root", type=Path, help="Built corporate Hugo site; serves it with the API on this origin")
     parser.add_argument("--host", default="127.0.0.1", help="Bind address, default loopback only")
-    parser.add_argument("--port", type=int, default=20380)
+    parser.add_argument("--port", type=int, default=20383)
     args = parser.parse_args(argv)
     _LOCAL_BUILDS = (args.builds or _guess_builds_root()).expanduser().resolve()
     _LOCAL_SITE = (args.site_root or (_LOCAL_BUILDS / "websites/dev")).expanduser().resolve()
@@ -3479,9 +3479,8 @@ def cinterforgeRuntimeAssetPath(relative_path, must_exist=False):
   if not raw:
     return ""
 
-  # Runtime reads accept repo: and documents: refs.  Automation-only
-  # build_cinterforge: and cwd: refs must stay on /automation/file so staged
-  # automation assets keep their existing resolver and allow-list behavior.
+  # Runtime reads accept repo: and documents: refs. Retired maintainer
+  # references (build_cinterforge: and cwd:) are not runtime assets.
   lowered = raw.lower()
   ref_prefix = ""
   for prefix in ("repo:", "documents:", "build_cinterforge:", "cwd:"):
@@ -3599,8 +3598,8 @@ async def handle_runtime_file_request(request):
   """Serve a local runtime asset through CinterHTTP using CinterFileIO resolution.
 
   This is the generic browser file gateway.  It is intentionally owned by
-  CinterHTTP/CinterFileIO rather than CinterForgeAutomation because reading Pack,
-  Template, registry, and other runtime files is normal application I/O.
+  CinterHTTP/CinterFileIO: reading Pack, Template, registry, and other
+  runtime files is normal application I/O.
   """
   from aiohttp import web
 

@@ -4994,30 +4994,9 @@ CollectionWorkspace.prototype = {
 
   GetLoadedCardTemplateBundle: function (card) {
     if (!card || typeof card !== "object") return null;
-    if (card.__collectionLoadedTemplateBundle) return card.__collectionLoadedTemplateBundle;
-
-    var io = this.gCinter && this.gCinter.controlCardIO ? this.gCinter.controlCardIO : null;
-    var bundle = null;
-    try {
-      if (io && typeof io.GetCardPackageBundle === "function") bundle = io.GetCardPackageBundle(card);
-    } catch (e) {
-      console.warn("[Collection] loaded-card package bundle lookup failed", e);
-      bundle = null;
-    }
-
-    try {
-      if (!bundle && io && typeof io.GetEmbeddedTemplateBundle === "function") bundle = io.GetEmbeddedTemplateBundle(card);
-    } catch (e2) {
-      console.warn("[Collection] loaded-card embedded template lookup failed", e2);
-      bundle = null;
-    }
-
-    if (!bundle && card.templateBundle) bundle = card.templateBundle;
-    if (bundle && bundle.template) {
-      card.__collectionLoadedTemplateBundle = bundle;
-      return bundle;
-    }
-    return null;
+    const io = this.gCinter && this.gCinter.controlCardIO;
+    if (!io) return null;
+    return io.GetCardPackageBundle(card);
   },
 
   GetTemplateNameFromTemplateObject: function (template) {
@@ -5118,40 +5097,11 @@ CollectionWorkspace.prototype = {
     // packages through Cinter so Forge and Collection share one cache/source of
     // truth.
 
-    try {
-      if (this.gCinter && typeof this.gCinter.GetTemplateJsonForCard === "function") {
-        var tpl = await this.gCinter.GetTemplateJsonForCard(card, name, { workspace: this });
-        if (tpl) {
-          this.ApplyLoadedCardTemplateIdentity(card, name);
-          this._templateCache[name] = tpl;
-          return tpl;
-        }
-      }
-    } catch (error) {
-      console.warn("[Collection] Cinter template-card resolve failed", { templateId: name, error: error });
-    }
-
-    // Last in-memory check only.  Do not load loose template JSON and do not
-    // invent a generic panel.
-    var bundle = this.getRegisteredTemplateBundle(name);
-    if (bundle) {
-      var templateFromBundle = this.gCinter && typeof this.gCinter.GetTemplateDefinitionFromBundle === "function"
-        ? this.gCinter.GetTemplateDefinitionFromBundle(name, bundle)
-        : (bundle.template || null);
-      if (templateFromBundle) {
-        this.ApplyLoadedCardTemplateIdentity(card, name);
-        this._templateCache[name] = templateFromBundle;
-        return templateFromBundle;
-      }
-    }
-
-    console.warn("[Collection] selected card/template has no resolvable template-card CinterUI schema", {
-      requestedTemplate: templateId || "",
-      resolvedTemplate: name || "",
-      cardTemplate: card && card.metadata ? (card.metadata.template_name || card.metadata.template || card.metadata.template_id || card.metadata.templateId || "") : "",
-      cardUrl: card && card.card_image_url ? card.card_image_url : ""
-    });
-    return null;
+    const template = await this.gCinter.GetTemplateJsonForCard(card, name, { workspace: this });
+    if (!template) throw new Error("Collection template panel unavailable: " + name);
+    this.ApplyLoadedCardTemplateIdentity(card, name);
+    this._templateCache[name] = template;
+    return template;
   },
 
   // ---- Card selection / loading ----
@@ -5312,7 +5262,7 @@ CollectionWorkspace.prototype = {
                 controls: [
                   { id: "title", label: "Name", type: "display", readOnly: true },
                   { id: "install_status", label: "Status", type: "display", readOnly: true },
-                  { id: "steam_app_id", label: "Steam AppID", type: "display", readOnly: true },
+                  { id: "content_id", label: "Content ID", type: "display", readOnly: true },
                   { id: "models_folder_name", label: "Models Folder", type: "display", readOnly: true }
                 ]
               }]
@@ -5936,11 +5886,12 @@ CollectionWorkspace.prototype = {
     var boundDlcs = meta && (meta.bound_dlcs || meta.mod_contents || meta.model_contents || meta.install_contents);
     var installer = meta && meta.installer;
     var hasPackIdentity = !!(meta && (
-      meta.steam_app_id || meta.app_id || meta.appid || meta.pack_models_folder ||
+      meta.content_id || meta.steam_app_id || meta.app_id || meta.appid || meta.pack_models_folder ||
       meta.models_folder_name || meta.models_folder || meta.pack_name ||
       String(meta.pack_section || meta.Type || meta.type || '').toLowerCase() === 'pack'
     ));
     if ((Array.isArray(contents) && contents.length) || (Array.isArray(boundDlcs) && boundDlcs.length) || hasPackIdentity) return {
+      content_id: meta.content_id || "",
       pack_title: meta.pack_title || meta.Title || meta.title || "Pack",
       pack_name: meta.pack_name || meta.name || meta.pack_title || meta.Title || meta.title || "Pack",
       pack_section: meta.pack_section || meta.Type || "Pack",

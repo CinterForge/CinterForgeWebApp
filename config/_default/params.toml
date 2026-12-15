@@ -3,7 +3,7 @@
 webApiURL = "/api"
 # Local Hugo uses a separate Python process; these are transport settings,
 # not asset paths or identities. No per-machine source edits are required.
-localApiPort = 20380
+localApiPort = 20383
 cloudApiURL = "https://cinterforge.com/api"
 globalStyle = ["main"]
 # Temporary legacy ui.js exclusion test. Restore "ui" if runtime verification

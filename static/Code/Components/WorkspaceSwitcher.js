@@ -172,11 +172,11 @@
             (cinter.gOriginalWorkspacesJSON && cinter.gOriginalWorkspacesJSON.current) || "";
     };
 
-    WorkspaceSwitcher.prototype.EnsureControl = function (workspaceName, buttonID, iconPath) {
+    WorkspaceSwitcher.prototype.EnsureControl = function (workspaceName, buttonID, iconPath, session) {
         if (!this.container || document.getElementById(buttonID)) return;
 
         var style = this._style();
-        var displayName = String(workspaceName) === "DS" ? "Design System" : workspaceName;
+        var displayName = session ? session.label : (String(workspaceName) === "DS" ? "Design System" : workspaceName);
         var control;
         if (style === "button-group" || style === "label-group") {
             control = document.createElement("button");
@@ -241,8 +241,32 @@
         control.addEventListener("blur", function () { clearStatus(0); });
         control.addEventListener("pointercancel", function () { clearStatus(0); });
         (this.track || this.container).appendChild(control);
+        if (session) {
+            const close = document.createElement("button");
+            close.type = "button";
+            close.className = "workspaceSwitcherButton native-session-close";
+            close.dataset.sessionClose = workspaceName;
+            close.textContent = "×";
+            close.title = "Close " + displayName;
+            close.setAttribute("aria-label", close.title);
+            close.addEventListener("click", event => {
+                event.stopPropagation();
+                session.close().catch(error => console.error("Session close failed", error));
+            });
+            (this.track || this.container).appendChild(close);
+        }
         if (String(this._currentWorkspace()) === String(workspaceName)) {
             this.SetActiveWorkspace(workspaceName);
+        }
+    };
+
+    WorkspaceSwitcher.prototype.RemoveSession = function (name) {
+        if (!this.track) return;
+        for (const control of this.track.children) {
+            if (control.dataset.workspace === name || control.dataset.sessionClose === name) {
+                control.remove();
+                return this.RemoveSession(name);
+            }
         }
     };
 

@@ -74,7 +74,7 @@ def setup(workspace: Path, builds: Path, *, refresh: bool = False) -> None:
     else:
         print('[WebApp setup] Companion checkout missing; native App Clip web integration skipped', flush=True)
     print(f'[WebApp setup] Verified CodeOSS and Voxel browser outputs in {builds / "InteractiveFiction"}', flush=True)
-    print(f'[WebApp setup] Plugins browser-safe Packs staged in {builds / "Packs/Plugins/Staged/Browser"}', flush=True)
+    print(f'[WebApp setup] Plugins browser-safe Packs staged in {builds / "Intermediates/Plugins/FAQ/Approved"}', flush=True)
 
 
 def main() -> int:

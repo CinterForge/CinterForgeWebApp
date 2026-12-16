@@ -3255,10 +3255,10 @@ CollectionSidebarController.prototype = {
 
   normalizeRuntimeTemplateRepoPath: function (path) {
     path = String(path || "").trim();
-    // Runtime template cards are installed/hydrated into DLC/PlugIns/Templates.
+    // Runtime template cards are installed/hydrated into PlugIns/Templates.
     // Keep older Pack manifest refs working without resurrecting root
     // Builds/Templates as a runtime dependency.
-    return path.replace(/^Builds\/Templates\//i, "Builds/DLC/PlugIns/Templates/");
+    return path.replace(/^Builds\/Templates\//i, "Builds/PlugIns/Templates/");
   },
 
   isLocalFilesystemPath: function (path) {
@@ -3347,6 +3347,17 @@ CollectionSidebarController.prototype = {
   },
 
   readStaticPackManifestFallback: function () {
+    if (typeof window !== "undefined" && window.CINTERFORGE_DESKTOP_HOST === true) {
+      return fetch("/cinter/file?ref=" + encodeURIComponent("Catalog/cinterforge_catalog_metadata.json"), { cache: "no-store" }).then(function (response) {
+        if (!response.ok) throw new Error("Current Catalog manifest not available: HTTP " + response.status);
+        return response.json();
+      }).then(function (manifest) {
+        if (!manifest.catalog || !Array.isArray(manifest.catalog.collection)) {
+          throw new Error("Invalid current Catalog manifest");
+        }
+        return { packs: manifest.catalog.collection };
+      });
+    }
     var candidates = [
       "/Code/Workspaces/Collection/cinterforge_packs.json",
       "/data/cinterforge_packs.json"
@@ -3364,7 +3375,7 @@ CollectionSidebarController.prototype = {
   },
 
   installedPluginsManifestURL: function () {
-    return "/cinter/file?ref=" + encodeURIComponent("DLC/PlugIns/.cinterforge_installed_plugins.json");
+    return "/cinter/file?ref=" + encodeURIComponent("PlugIns/cinterforge_installed_plugins.json");
   },
 
   convertInstalledPluginsManifestToPackManifest: function (installedManifest, supplementManifest) {
@@ -3374,7 +3385,7 @@ CollectionSidebarController.prototype = {
     for (var i = 0; i < entries.length; i++) {
       var entry = entries[i] || {};
       var packDest = String(entry.pack_dest || "").trim();
-      var runtimeSourcePath = String(entry.pack_runtime_ref || (packDest ? ("Builds/DLC/PlugIns/Packs/" + packDest) : "")).trim();
+      var runtimeSourcePath = String(entry.pack_runtime_ref || (packDest ? ("Builds/PlugIns/Packs/" + packDest) : "")).trim();
       var sourcePath = this.repoRelativeBuildsPath(runtimeSourcePath || entry.source || "");
       var sourceFilename = this.packFilenameFromPath(sourcePath);
       var filename = sourceFilename || packDest || (String(entry.pack_title || "Pack") + ".jpg");
@@ -3396,7 +3407,7 @@ CollectionSidebarController.prototype = {
 
       var steamAppName = String(pack.steam_app_name || "").trim();
       if (!steamAppName && sourcePath) {
-        var match = sourcePath.match(/^Builds\/DLC\/Models\/([^\/]+)\/Cards\//i);
+        var match = sourcePath.match(/^Builds\/Models\/([^\/]+)\/Cards\//i);
         if (match && match[1]) steamAppName = match[1];
       }
 
@@ -3414,7 +3425,7 @@ CollectionSidebarController.prototype = {
       if (!pack.content_id && !pack.steam_app_id) {
         try { console.warn("[Collection.Packs] runtime Pack manifest entry has no content identity", { pack: pack.pack_title, filename: filename, entry: entry }); } catch (_) { }
       }
-      var runtimePackCardImage = packDest ? ("Builds/DLC/PlugIns/Packs/" + packDest) : sourcePath;
+      var runtimePackCardImage = packDest ? ("Builds/PlugIns/Packs/" + packDest) : sourcePath;
       pack.payload_cards = runtimePackCardImage ? [runtimePackCardImage] : (Array.isArray(pack.payload_cards) ? pack.payload_cards : []);
       pack.installed_pack_card_image = runtimePackCardImage;
       pack.runtime_pack_card_image = runtimePackCardImage;
@@ -3426,7 +3437,7 @@ CollectionSidebarController.prototype = {
     return {
       schema: "cinterforge.collection.runtime_pack_manifest.v1",
       source_schema: installedManifest && installedManifest.schema || "",
-      source: "Builds/DLC/PlugIns/.cinterforge_installed_plugins.json",
+      source: "Builds/PlugIns/cinterforge_installed_plugins.json",
       packs: packs
     };
   },
@@ -3458,7 +3469,7 @@ CollectionSidebarController.prototype = {
         if (!/\.(jpg|jpeg)$/i.test(filename)) filename += ".jpg";
         // The Debug catalog is the persistent complete Pack surface.  It contains
         // every Pack card, including Pack payloads that are currently uninstalled.
-        catalogPack.runtime_pack_card_image = "Builds/DLC/Catalog/Packs/" + filename;
+        catalogPack.runtime_pack_card_image = "Builds/Catalog/Packs/" + filename;
         catalogPack.installed_pack_card_image = "";
       }
       merged.push(catalogPack);
@@ -3530,7 +3541,7 @@ CollectionSidebarController.prototype = {
     if (!/\.(jpg|jpeg)$/i.test(filename)) filename += ".jpg";
 
     var payloadCardPath = payloadCards.length ? String(payloadCards[0] || "").trim() : "";
-    if (!payloadCardPath && pack.steam_app_name) payloadCardPath = "Builds/DLC/Models/" + String(pack.steam_app_name).trim() + "/Cards/" + filename;
+    if (!payloadCardPath && pack.steam_app_name) payloadCardPath = "Packs/" + filename;
 
     // The installed Steam DLC card is the only path guaranteed to exist on a
     // customer/dev machine that has not run build-time artwork generation.  Use
@@ -3540,8 +3551,8 @@ CollectionSidebarController.prototype = {
     // must not be the first image URL the Collection gallery tries to load.
     var runtimeCardPath = String(pack.runtime_pack_card_image || pack.plugin_pack_card_image || pack.installed_pack_card_image || "").trim();
     // The runtime PlugIns mirror is the card image shown in Collection.  Avoid
-    // preferring stale absolute DLC/Models paths from old manifests.
-    var cardPath = runtimeCardPath || payloadCardPath || manifestCardPath || ("Builds/DLC/Models/" + String(pack.steam_app_name || "").trim() + "/Cards/" + filename);
+    // preferring stale absolute Models paths from old manifests.
+    var cardPath = runtimeCardPath || payloadCardPath || manifestCardPath || ("Packs/" + filename);
 
     var imageURL = this.automationFileURLForRepoPath(cardPath);
     var packCardURL = this.automationFileURLForRepoPath(cardPath);
@@ -3592,7 +3603,7 @@ CollectionSidebarController.prototype = {
         kind: "conversation",
         role: "assistant",
         platform: "all",
-        card: "Builds/DLC/PlugIns/Templates/CONV-CINTER.jpg"
+        card: "Builds/PlugIns/Templates/CONV-CINTER.jpg"
       }]
     });
 
@@ -3682,7 +3693,7 @@ CollectionSidebarController.prototype = {
     var filename = cardPath.split(/[\/]/).pop() || String(content.name || content.title || "Assistant") + ".jpg";
     if (!/\.(jpg|jpeg)$/i.test(filename)) filename += ".jpg";
     var title = String(content.title || content.name || filename.replace(/\.(jpg|jpeg)$/i, ""));
-    var imageURL = this.automationFileURLForRepoPath(cardPath || ("Builds/DLC/PlugIns/Templates/" + filename));
+    var imageURL = this.automationFileURLForRepoPath(cardPath || ("Builds/PlugIns/Templates/" + filename));
     return {
       name: filename,
       displayName: title,

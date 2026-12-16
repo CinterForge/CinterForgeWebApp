@@ -7604,10 +7604,10 @@ Cinter.BuildTemplateCardUrl = function (templateName) {
 
     // UCREG cards are installed Pack runtime assets.  /user?/Templates points
     // at the user-template surface and returns 404 for these cards even though
-    // they exist under DLC/PlugIns/Templates.  Serve them through the explicit
+    // they exist under PlugIns/Templates.  Serve them through the explicit
     // repository/runtime asset endpoint used by the Pack manager.
     if (/^UCREG-/i.test(name)) {
-        return "/cinter/file?ref=" + encodeURIComponent("DLC/PlugIns/Templates/" + name + ".jpg");
+        return "/cinter/file?ref=" + encodeURIComponent("PlugIns/Templates/" + name + ".jpg");
     }
     return this.GetViewerServiceBase().replace(/\/+$/, "") + "/user?/Templates/" + encodeURIComponent(name) + ".jpg";
 };

@@ -287,7 +287,7 @@ CinterSteam.prototype = {
             rescan: function (opts) {
                 // One deterministic post-mutation transaction:
                 // 1) let C++ reconcile its provider-specific content state;
-                // 2) rebuild the runtime PlugIns manifest from the resulting DLC/Models state;
+                // 2) rebuild the runtime PlugIns manifest from the resulting Models state;
                 // 3) invalidate every CinterSteam projection;
                 // 4) load and publish one new native feature-inventory snapshot.
                 return Promise.resolve(self.request("cinterforge.content.rescan", {}, opts)).then(function (nativeResult) {

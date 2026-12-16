@@ -26,7 +26,7 @@ def setup(workspace: Path, builds: Path) -> None:
 
 
 def embed(builds: Path, site: Path) -> dict:
-    source = builds / 'Packs/Plugins/Staged/Browser'
+    source = builds / 'Intermediates/Plugins/FAQ/Approved'
     catalog_path = source / 'catalog.json'
     if not catalog_path.is_file():
         raise RuntimeError(f'Plugins browser staging missing: {catalog_path}; run ./Cinter setup web')

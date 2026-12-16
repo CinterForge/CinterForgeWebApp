@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T16:57:15",
+  "generated_at": "2026-12-15T21:41:09",
   "count": 25,
   "cards_folder": "Builds/Intermediates/Packs/PackMasters",
   "intermediates_folder": "Builds/Intermediates/Packs",
@@ -49,10 +49,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "BREWERY",
       "pack_type": "BREWERY",
       "pack_section": "BREWERY",
@@ -60,7 +60,7 @@
       "pack_group": "BREWERY",
       "Type": "BREWERY",
       "Number": "1",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-BREWERY-Magic-The-Gathering-Assistant",
@@ -80,7 +80,7 @@
       "artifact_name": "PACK-BREWERY-Magic-The-Gathering-Assistant",
       "source_directory": "Builds/Templates/SVG/Identifire/Packs (7)/BREWERY-Magic-The-Gathering-Assistant-4921340",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:56:38",
+      "generated_at": "2026-12-15T21:02:57",
       "cards": [
         "Builds/Templates/Output/CONV-MAGIC.jpg"
       ],
@@ -123,7 +123,7 @@
       "content_count": 1,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-BRE#1en",
+      "uci": "CINTERPACK20261215PACK-BRE#1en",
       "card_type": "CINTER-PACK",
       "Download Size": "6.1 MB",
       "Download Size (text)": "6.1 MB",
@@ -135,12 +135,12 @@
       "download_size_text": "6.1 MB",
       "download_size_display": "6.1 MB",
       "size": "6.1 MB",
-      "size_bytes": 6414090,
-      "download_size_bytes": 6414090,
+      "size_bytes": 6414085,
+      "download_size_bytes": 6414085,
       "payload_cards": [
-        "Builds/Models/PACK-BREWERY-Magic-The-Gathering-Assistant/Cards/PACK-BREWERY-Magic-The-Gathering-Assistant.jpg"
+        "Builds/Packs/Built/PACK-BREWERY-Magic-The-Gathering-Assistant/Cards/PACK-BREWERY-Magic-The-Gathering-Assistant.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-BREWERY-Magic-The-Gathering-Assistant"
+      "pack_models_folder": "Builds/Packs/Built/PACK-BREWERY-Magic-The-Gathering-Assistant"
     },
     {
       "pack_name": "Pokemon Assistant",
@@ -155,10 +155,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "BREWERY",
       "pack_type": "BREWERY",
       "pack_section": "BREWERY",
@@ -166,7 +166,7 @@
       "pack_group": "BREWERY",
       "Type": "BREWERY",
       "Number": "2",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-BREWERY-Pokemon-Assistant",
@@ -186,7 +186,7 @@
       "artifact_name": "PACK-BREWERY-Pokemon-Assistant",
       "source_directory": "Builds/Templates/SVG/Identifire/Packs (7)/BREWERY-Pokemon-Assistant-4921380",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:56:39",
+      "generated_at": "2026-12-15T21:02:58",
       "cards": [
         "Builds/Templates/Output/CONV-POKEMON.jpg"
       ],
@@ -229,7 +229,7 @@
       "content_count": 1,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-BRE#2en",
+      "uci": "CINTERPACK20261215PACK-BRE#2en",
       "card_type": "CINTER-PACK",
       "Download Size": "6.1 MB",
       "Download Size (text)": "6.1 MB",
@@ -241,12 +241,12 @@
       "download_size_text": "6.1 MB",
       "download_size_display": "6.1 MB",
       "size": "6.1 MB",
-      "size_bytes": 6405788,
-      "download_size_bytes": 6405788,
+      "size_bytes": 6405784,
+      "download_size_bytes": 6405784,
       "payload_cards": [
-        "Builds/Models/PACK-BREWERY-Pokemon-Assistant/Cards/PACK-BREWERY-Pokemon-Assistant.jpg"
+        "Builds/Packs/Built/PACK-BREWERY-Pokemon-Assistant/Cards/PACK-BREWERY-Pokemon-Assistant.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-BREWERY-Pokemon-Assistant"
+      "pack_models_folder": "Builds/Packs/Built/PACK-BREWERY-Pokemon-Assistant"
     },
     {
       "pack_name": "YuGiOh Assistant",
@@ -261,10 +261,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "BREWERY",
       "pack_type": "BREWERY",
       "pack_section": "BREWERY",
@@ -272,7 +272,7 @@
       "pack_group": "BREWERY",
       "Type": "BREWERY",
       "Number": "3",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-BREWERY-YuGiOh-Assistant",
@@ -292,7 +292,7 @@
       "artifact_name": "PACK-BREWERY-YuGiOh-Assistant",
       "source_directory": "Builds/Templates/SVG/Identifire/Packs (7)/BREWERY-YuGiOh-Assistant-4921510",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:56:39",
+      "generated_at": "2026-12-15T21:02:58",
       "cards": [
         "Builds/Templates/Output/CONV-YUGIOH.jpg"
       ],
@@ -335,7 +335,7 @@
       "content_count": 1,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-BRE#3en",
+      "uci": "CINTERPACK20261215PACK-BRE#3en",
       "card_type": "CINTER-PACK",
       "Download Size": "6.5 MB",
       "Download Size (text)": "6.5 MB",
@@ -347,12 +347,12 @@
       "download_size_text": "6.5 MB",
       "download_size_display": "6.5 MB",
       "size": "6.5 MB",
-      "size_bytes": 6854618,
-      "download_size_bytes": 6854618,
+      "size_bytes": 6854613,
+      "download_size_bytes": 6854613,
       "payload_cards": [
-        "Builds/Models/PACK-BREWERY-YuGiOh-Assistant/Cards/PACK-BREWERY-YuGiOh-Assistant.jpg"
+        "Builds/Packs/Built/PACK-BREWERY-YuGiOh-Assistant/Cards/PACK-BREWERY-YuGiOh-Assistant.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-BREWERY-YuGiOh-Assistant"
+      "pack_models_folder": "Builds/Packs/Built/PACK-BREWERY-YuGiOh-Assistant"
     },
     {
       "pack_name": "Agatha Assistant",
@@ -367,10 +367,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "Cinter",
       "pack_type": "Cinter",
       "pack_section": "Cinter",
@@ -378,7 +378,7 @@
       "pack_group": "Cinter",
       "Type": "Cinter",
       "Number": "4",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-CINTER-AgathaAssistant",
@@ -398,7 +398,7 @@
       "artifact_name": "PACK-CINTER-Agatha-Assistant",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/CINTER-Agatha-Assistant-5164570",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:56:40",
+      "generated_at": "2026-12-15T21:02:59",
       "cards": [
         "Builds/Templates/Output/CONV-AGATHA.jpg"
       ],
@@ -441,7 +441,7 @@
       "content_count": 1,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-CIN#4en",
+      "uci": "CINTERPACK20261215PACK-CIN#4en",
       "card_type": "CINTER-PACK",
       "Download Size": "6.3 MB",
       "Download Size (text)": "6.3 MB",
@@ -453,12 +453,12 @@
       "download_size_text": "6.3 MB",
       "download_size_display": "6.3 MB",
       "size": "6.3 MB",
-      "size_bytes": 6573343,
-      "download_size_bytes": 6573343,
+      "size_bytes": 6573339,
+      "download_size_bytes": 6573339,
       "payload_cards": [
-        "Builds/Models/PACK-CINTER-Agatha-Assistant/Cards/PACK-CINTER-Agatha-Assistant.jpg"
+        "Builds/Packs/Built/PACK-CINTER-Agatha-Assistant/Cards/PACK-CINTER-Agatha-Assistant.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-CINTER-Agatha-Assistant"
+      "pack_models_folder": "Builds/Packs/Built/PACK-CINTER-Agatha-Assistant"
     },
     {
       "pack_name": "Cinter Assistant",
@@ -473,10 +473,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "Cinter",
       "pack_type": "Cinter",
       "pack_section": "Cinter",
@@ -484,7 +484,7 @@
       "pack_group": "Cinter",
       "Type": "Cinter",
       "Number": "5",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-CINTER-Cinter-Assistant",
@@ -504,7 +504,7 @@
       "artifact_name": "PACK-CINTER-Cinter-Assistant",
       "source_directory": "Builds/Templates/SVG/Cinter Assistant/Packs (2)/CINTER-Cinter-Assistant-4921820",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:56:40",
+      "generated_at": "2026-12-15T21:03:00",
       "cards": [
         "Builds/Templates/Output/CONV-CINTER.jpg",
         "Builds/Templates/Output/SOURCE-Timestamp.jpg",
@@ -779,7 +779,7 @@
       "content_count": 9,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-CIN#5en",
+      "uci": "CINTERPACK20261215PACK-CIN#5en",
       "card_type": "CINTER-PACK",
       "Download Size": "706 MB",
       "Download Size (text)": "706 MB",
@@ -791,12 +791,12 @@
       "download_size_text": "706 MB",
       "download_size_display": "706 MB",
       "size": "706 MB",
-      "size_bytes": 740788619,
-      "download_size_bytes": 740788619,
+      "size_bytes": 740788614,
+      "download_size_bytes": 740788614,
       "payload_cards": [
-        "Builds/Models/PACK-CINTER-Cinter-Assistant/Cards/PACK-CINTER-Cinter-Assistant.jpg"
+        "Builds/Packs/Built/PACK-CINTER-Cinter-Assistant/Cards/PACK-CINTER-Cinter-Assistant.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-CINTER-Cinter-Assistant"
+      "pack_models_folder": "Builds/Packs/Built/PACK-CINTER-Cinter-Assistant"
     },
     {
       "pack_name": "Printing and Sharing",
@@ -811,10 +811,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "Collection",
       "pack_type": "Collection",
       "pack_section": "Collection",
@@ -822,7 +822,7 @@
       "pack_group": "Collection",
       "Type": "Collection",
       "Number": "6",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-COLLECTION-Printing-and-Sharing",
@@ -842,7 +842,7 @@
       "artifact_name": "PACK-COLLECTION-Printing-and-Sharing",
       "source_directory": "Builds/Templates/SVG/Cinter Assistant/Packs (2)/COLLECTION-Printing-and-Sharing-4921460",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:01",
+      "generated_at": "2026-12-15T21:03:22",
       "cards": [
         "Builds/Templates/Output/MAKER-CR80.jpg",
         "Builds/Templates/Output/MAKER-Sheet.jpg",
@@ -943,7 +943,7 @@
       "content_count": 3,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-COL#6en",
+      "uci": "CINTERPACK20261215PACK-COL#6en",
       "card_type": "CINTER-PACK",
       "Download Size": "5.0 MB",
       "Download Size (text)": "5.0 MB",
@@ -955,12 +955,12 @@
       "download_size_text": "5.0 MB",
       "download_size_display": "5.0 MB",
       "size": "5.0 MB",
-      "size_bytes": 5229548,
-      "download_size_bytes": 5229548,
+      "size_bytes": 5229541,
+      "download_size_bytes": 5229541,
       "payload_cards": [
-        "Builds/Models/PACK-COLLECTION-Printing-and-Sharing/Cards/PACK-COLLECTION-Printing-and-Sharing.jpg"
+        "Builds/Packs/Built/PACK-COLLECTION-Printing-and-Sharing/Cards/PACK-COLLECTION-Printing-and-Sharing.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-COLLECTION-Printing-and-Sharing"
+      "pack_models_folder": "Builds/Packs/Built/PACK-COLLECTION-Printing-and-Sharing"
     },
     {
       "pack_name": "AI Control Card",
@@ -975,10 +975,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "Forge",
       "pack_type": "Forge",
       "pack_section": "Forge",
@@ -986,7 +986,7 @@
       "pack_group": "Forge",
       "Type": "Forge",
       "Number": "7",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-FORGE-AI-Control-Card",
@@ -1006,7 +1006,7 @@
       "artifact_name": "PACK-FORGE-AI-Control-Card",
       "source_directory": "Builds/Templates/SVG/Creative Suite/Packs (4)/FORGE-AI-Control-Card-4921450",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:01",
+      "generated_at": "2026-12-15T21:03:22",
       "cards": [
         "Builds/Templates/Output/AICTRL-Full.jpg",
         "Builds/Templates/Output/AICTRL-Full-Gold.jpg",
@@ -1194,7 +1194,7 @@
       "content_count": 6,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-FOR#7en",
+      "uci": "CINTERPACK20261215PACK-FOR#7en",
       "card_type": "CINTER-PACK",
       "Download Size": "10 MB",
       "Download Size (text)": "10 MB",
@@ -1206,12 +1206,12 @@
       "download_size_text": "10 MB",
       "download_size_display": "10 MB",
       "size": "10 MB",
-      "size_bytes": 10826827,
-      "download_size_bytes": 10826827,
+      "size_bytes": 10826830,
+      "download_size_bytes": 10826830,
       "payload_cards": [
-        "Builds/Models/PACK-FORGE-AI-Control-Card/Cards/PACK-FORGE-AI-Control-Card.jpg"
+        "Builds/Packs/Built/PACK-FORGE-AI-Control-Card/Cards/PACK-FORGE-AI-Control-Card.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-FORGE-AI-Control-Card"
+      "pack_models_folder": "Builds/Packs/Built/PACK-FORGE-AI-Control-Card"
     },
     {
       "pack_name": "CraftMaster",
@@ -1226,10 +1226,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "Forge",
       "pack_type": "Forge",
       "pack_section": "Forge",
@@ -1237,7 +1237,7 @@
       "pack_group": "Forge",
       "Type": "Forge",
       "Number": "8",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-FORGE-CraftMaster-Minecraft",
@@ -1257,7 +1257,7 @@
       "artifact_name": "PACK-FORGE-CraftMaster",
       "source_directory": "Builds/Templates/SVG/CraftMaster/Packs (1)/FORGE-CraftMaster-4921410",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:02",
+      "generated_at": "2026-12-15T21:03:23",
       "cards": [
         "Builds/Templates/Output/CONV-CRAFTMASTER.jpg",
         "Builds/Templates/Output/CRAFTMASTER-World-Black.jpg",
@@ -1445,7 +1445,7 @@
       "content_count": 6,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-FOR#8en",
+      "uci": "CINTERPACK20261215PACK-FOR#8en",
       "card_type": "CINTER-PACK",
       "Download Size": "16 MB",
       "Download Size (text)": "16 MB",
@@ -1457,12 +1457,12 @@
       "download_size_text": "16 MB",
       "download_size_display": "16 MB",
       "size": "16 MB",
-      "size_bytes": 16580274,
-      "download_size_bytes": 16580274,
+      "size_bytes": 16580267,
+      "download_size_bytes": 16580267,
       "payload_cards": [
-        "Builds/Models/PACK-FORGE-CraftMaster/Cards/PACK-FORGE-CraftMaster.jpg"
+        "Builds/Packs/Built/PACK-FORGE-CraftMaster/Cards/PACK-FORGE-CraftMaster.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-FORGE-CraftMaster"
+      "pack_models_folder": "Builds/Packs/Built/PACK-FORGE-CraftMaster"
     },
     {
       "pack_name": "Creative Suite",
@@ -1477,10 +1477,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "Forge",
       "pack_type": "Forge",
       "pack_section": "Forge",
@@ -1488,7 +1488,7 @@
       "pack_group": "Forge",
       "Type": "Forge",
       "Number": "9",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-FORGE-Creative-Suite",
@@ -1508,7 +1508,7 @@
       "artifact_name": "PACK-FORGE-Creative-Suite",
       "source_directory": "Builds/Templates/SVG/Creative Suite/Packs (4)/FORGE-Creative-Suite-4921470",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:03",
+      "generated_at": "2026-12-15T21:03:24",
       "cards": [
         "Builds/Templates/Output/CONV-REMBRANDT.jpg",
         "Builds/Templates/Output/INSTALL-App-CinterForgeAudio.jpg",
@@ -2247,7 +2247,7 @@
       "content_count": 25,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-FOR#9en",
+      "uci": "CINTERPACK20261215PACK-FOR#9en",
       "card_type": "CINTER-PACK",
       "Download Size": "45 MB",
       "Download Size (text)": "45 MB",
@@ -2259,12 +2259,12 @@
       "download_size_text": "45 MB",
       "download_size_display": "45 MB",
       "size": "45 MB",
-      "size_bytes": 46683508,
-      "download_size_bytes": 46683508,
+      "size_bytes": 46683505,
+      "download_size_bytes": 46683505,
       "payload_cards": [
-        "Builds/Models/PACK-FORGE-Creative-Suite/Cards/PACK-FORGE-Creative-Suite.jpg"
+        "Builds/Packs/Built/PACK-FORGE-Creative-Suite/Cards/PACK-FORGE-Creative-Suite.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-FORGE-Creative-Suite"
+      "pack_models_folder": "Builds/Packs/Built/PACK-FORGE-Creative-Suite"
     },
     {
       "pack_name": "Halloween Experience Card",
@@ -2279,10 +2279,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "Forge",
       "pack_type": "Forge",
       "pack_section": "Forge",
@@ -2290,7 +2290,7 @@
       "pack_group": "Forge",
       "Type": "Forge",
       "Number": "10",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-Halloween-Experience-Card",
@@ -2310,7 +2310,7 @@
       "artifact_name": "PACK-FORGE-Halloween-Experience-Card",
       "source_directory": "Builds/Templates/SVG/Creative Suite/Packs (4)/FORGE-Halloween-Experience-Card-4921790",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:05",
+      "generated_at": "2026-12-15T21:03:26",
       "cards": [
         "Builds/Templates/Output/EXPERIENCE-Halloween-Creature.jpg",
         "Builds/Templates/Output/EXPERIENCE-Halloween-Food.jpg",
@@ -2469,7 +2469,7 @@
       "content_count": 5,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-FOR#10en",
+      "uci": "CINTERPACK20261215PACK-FOR#10en",
       "card_type": "CINTER-PACK",
       "Download Size": "1.5 MB",
       "Download Size (text)": "1.5 MB",
@@ -2481,12 +2481,12 @@
       "download_size_text": "1.5 MB",
       "download_size_display": "1.5 MB",
       "size": "1.5 MB",
-      "size_bytes": 1550011,
-      "download_size_bytes": 1550011,
+      "size_bytes": 1550008,
+      "download_size_bytes": 1550008,
       "payload_cards": [
-        "Builds/Models/PACK-FORGE-Halloween-Experience-Card/Cards/PACK-FORGE-Halloween-Experience-Card.jpg"
+        "Builds/Packs/Built/PACK-FORGE-Halloween-Experience-Card/Cards/PACK-FORGE-Halloween-Experience-Card.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-FORGE-Halloween-Experience-Card"
+      "pack_models_folder": "Builds/Packs/Built/PACK-FORGE-Halloween-Experience-Card"
     },
     {
       "pack_name": "IDE",
@@ -2501,10 +2501,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "Forge",
       "pack_type": "Forge",
       "pack_section": "Forge",
@@ -2512,7 +2512,7 @@
       "pack_group": "Forge",
       "Type": "Forge",
       "Number": "11",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-FORGE-Interactive-Fiction-Starter",
@@ -2532,7 +2532,7 @@
       "artifact_name": "PACK-FORGE-IDE",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/FORGE-IDE-5164580",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:05",
+      "generated_at": "2026-12-15T21:03:26",
       "cards": [
         "Builds/Templates/Output/EXPERIENCE-IF-Person.jpg",
         "Builds/Templates/Output/EXPERIENCE-IF-Place.jpg",
@@ -2691,7 +2691,7 @@
       "content_count": 5,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-FOR#11en",
+      "uci": "CINTERPACK20261215PACK-FOR#11en",
       "card_type": "CINTER-PACK",
       "Download Size": "4.5 MB",
       "Download Size (text)": "4.5 MB",
@@ -2703,12 +2703,12 @@
       "download_size_text": "4.5 MB",
       "download_size_display": "4.5 MB",
       "size": "4.5 MB",
-      "size_bytes": 4699463,
-      "download_size_bytes": 4699463,
+      "size_bytes": 4699457,
+      "download_size_bytes": 4699457,
       "payload_cards": [
-        "Builds/Models/PACK-FORGE-IDE/Cards/PACK-FORGE-IDE.jpg"
+        "Builds/Packs/Built/PACK-FORGE-IDE/Cards/PACK-FORGE-IDE.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-FORGE-IDE"
+      "pack_models_folder": "Builds/Packs/Built/PACK-FORGE-IDE"
     },
     {
       "pack_name": "TCG Experience Card",
@@ -2723,10 +2723,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "Forge",
       "pack_type": "Forge",
       "pack_section": "Forge",
@@ -2734,7 +2734,7 @@
       "pack_group": "Forge",
       "Type": "Forge",
       "Number": "12",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-TCG-Experience-Card",
@@ -2754,7 +2754,7 @@
       "artifact_name": "PACK-FORGE-TCG-Experience-Card",
       "source_directory": "Builds/Templates/SVG/Creative Suite/Packs (4)/FORGE-TCG-Experience-Card-4921420",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:06",
+      "generated_at": "2026-12-15T21:03:27",
       "cards": [
         "Builds/Templates/Output/EXPERIENCE-TCG-Food.jpg",
         "Builds/Templates/Output/EXPERIENCE-TCG-Item.jpg",
@@ -2913,7 +2913,7 @@
       "content_count": 5,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-FOR#12en",
+      "uci": "CINTERPACK20261215PACK-FOR#12en",
       "card_type": "CINTER-PACK",
       "Download Size": "1.5 MB",
       "Download Size (text)": "1.5 MB",
@@ -2928,9 +2928,9 @@
       "size_bytes": 1549843,
       "download_size_bytes": 1549843,
       "payload_cards": [
-        "Builds/Models/PACK-FORGE-TCG-Experience-Card/Cards/PACK-FORGE-TCG-Experience-Card.jpg"
+        "Builds/Packs/Built/PACK-FORGE-TCG-Experience-Card/Cards/PACK-FORGE-TCG-Experience-Card.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-FORGE-TCG-Experience-Card"
+      "pack_models_folder": "Builds/Packs/Built/PACK-FORGE-TCG-Experience-Card"
     },
     {
       "pack_name": "Magic The Gathering",
@@ -2945,10 +2945,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "Identifire",
       "pack_type": "Identifire",
       "pack_section": "Identifire",
@@ -2956,7 +2956,7 @@
       "pack_group": "Identifire",
       "Type": "Identifire",
       "Number": "13",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-IDENTIFIRE-Magic-The-Gathering",
@@ -2976,7 +2976,7 @@
       "artifact_name": "PACK-IDENTIFIRE-Magic-The-Gathering",
       "source_directory": "Builds/Templates/SVG/Identifire/Packs (7)/IDENTIFIRE-Magic-The-Gathering-4921350",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:06",
+      "generated_at": "2026-12-15T21:03:27",
       "cards": [
         "Builds/Templates/Output/UCREG-MAGIC.jpg"
       ],
@@ -3019,7 +3019,7 @@
       "content_count": 1,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-IDE#13en",
+      "uci": "CINTERPACK20261215PACK-IDE#13en",
       "card_type": "CINTER-PACK",
       "Download Size": "3.0 MB",
       "Download Size (text)": "3.0 MB",
@@ -3031,12 +3031,12 @@
       "download_size_text": "3.0 MB",
       "download_size_display": "3.0 MB",
       "size": "3.0 MB",
-      "size_bytes": 3126286,
-      "download_size_bytes": 3126286,
+      "size_bytes": 3126284,
+      "download_size_bytes": 3126284,
       "payload_cards": [
-        "Builds/Models/PACK-IDENTIFIRE-Magic-The-Gathering/Cards/PACK-IDENTIFIRE-Magic-The-Gathering.jpg"
+        "Builds/Packs/Built/PACK-IDENTIFIRE-Magic-The-Gathering/Cards/PACK-IDENTIFIRE-Magic-The-Gathering.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-IDENTIFIRE-Magic-The-Gathering"
+      "pack_models_folder": "Builds/Packs/Built/PACK-IDENTIFIRE-Magic-The-Gathering"
     },
     {
       "pack_name": "Pokemon",
@@ -3051,10 +3051,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "Identifire",
       "pack_type": "Identifire",
       "pack_section": "Identifire",
@@ -3062,7 +3062,7 @@
       "pack_group": "Identifire",
       "Type": "Identifire",
       "Number": "14",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-IDENTIFIRE-Pokemon",
@@ -3082,7 +3082,7 @@
       "artifact_name": "PACK-IDENTIFIRE-Pokemon",
       "source_directory": "Builds/Templates/SVG/Identifire/Packs (7)/IDENTIFIRE-Pokemon-4921390",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:06",
+      "generated_at": "2026-12-15T21:03:28",
       "cards": [
         "Builds/Templates/Output/UCREG-POKEMON.jpg"
       ],
@@ -3125,7 +3125,7 @@
       "content_count": 1,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-IDE#14en",
+      "uci": "CINTERPACK20261215PACK-IDE#14en",
       "card_type": "CINTER-PACK",
       "Download Size": "3.1 MB",
       "Download Size (text)": "3.1 MB",
@@ -3140,9 +3140,9 @@
       "size_bytes": 3281120,
       "download_size_bytes": 3281120,
       "payload_cards": [
-        "Builds/Models/PACK-IDENTIFIRE-Pokemon/Cards/PACK-IDENTIFIRE-Pokemon.jpg"
+        "Builds/Packs/Built/PACK-IDENTIFIRE-Pokemon/Cards/PACK-IDENTIFIRE-Pokemon.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-IDENTIFIRE-Pokemon"
+      "pack_models_folder": "Builds/Packs/Built/PACK-IDENTIFIRE-Pokemon"
     },
     {
       "pack_name": "YuGiOh",
@@ -3157,10 +3157,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "Identifire",
       "pack_type": "Identifire",
       "pack_section": "Identifire",
@@ -3168,7 +3168,7 @@
       "pack_group": "Identifire",
       "Type": "Identifire",
       "Number": "15",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-IDENTIFIRE-YuGiOh",
@@ -3188,7 +3188,7 @@
       "artifact_name": "PACK-IDENTIFIRE-YuGiOh",
       "source_directory": "Builds/Templates/SVG/Identifire/Packs (7)/IDENTIFIRE-YuGiOh-4921520",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:07",
+      "generated_at": "2026-12-15T21:03:28",
       "cards": [
         "Builds/Templates/Output/UCREG-YUGIOH.jpg"
       ],
@@ -3231,7 +3231,7 @@
       "content_count": 1,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-IDE#15en",
+      "uci": "CINTERPACK20261215PACK-IDE#15en",
       "card_type": "CINTER-PACK",
       "Download Size": "3.0 MB",
       "Download Size (text)": "3.0 MB",
@@ -3243,12 +3243,12 @@
       "download_size_text": "3.0 MB",
       "download_size_display": "3.0 MB",
       "size": "3.0 MB",
-      "size_bytes": 3192760,
-      "download_size_bytes": 3192760,
+      "size_bytes": 3192754,
+      "download_size_bytes": 3192754,
       "payload_cards": [
-        "Builds/Models/PACK-IDENTIFIRE-YuGiOh/Cards/PACK-IDENTIFIRE-YuGiOh.jpg"
+        "Builds/Packs/Built/PACK-IDENTIFIRE-YuGiOh/Cards/PACK-IDENTIFIRE-YuGiOh.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-IDENTIFIRE-YuGiOh"
+      "pack_models_folder": "Builds/Packs/Built/PACK-IDENTIFIRE-YuGiOh"
     },
     {
       "pack_name": "All Things Devours",
@@ -3263,10 +3263,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "STORY",
       "pack_type": "STORY",
       "pack_section": "STORY",
@@ -3274,7 +3274,7 @@
       "pack_group": "STORY",
       "Type": "STORY",
       "Number": "16",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-STORY-All-Things-Devours",
@@ -3294,7 +3294,7 @@
       "artifact_name": "PACK-STORY-All-Things-Devours",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-All-Things-Devours-4720940",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:07",
+      "generated_at": "2026-12-15T21:03:29",
       "cards": [
         "Builds/Templates/Output/STORY-All-Things-Devours.jpg"
       ],
@@ -3337,7 +3337,7 @@
       "content_count": 1,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-STO#16en",
+      "uci": "CINTERPACK20261215PACK-STO#16en",
       "card_type": "CINTER-PACK",
       "Download Size": "3.4 MB",
       "Download Size (text)": "3.4 MB",
@@ -3349,12 +3349,12 @@
       "download_size_text": "3.4 MB",
       "download_size_display": "3.4 MB",
       "size": "3.4 MB",
-      "size_bytes": 3566192,
-      "download_size_bytes": 3566192,
+      "size_bytes": 3514629,
+      "download_size_bytes": 3514629,
       "payload_cards": [
-        "Builds/Models/PACK-STORY-All-Things-Devours/Cards/PACK-STORY-All-Things-Devours.jpg"
+        "Builds/Packs/Built/PACK-STORY-All-Things-Devours/Cards/PACK-STORY-All-Things-Devours.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-STORY-All-Things-Devours"
+      "pack_models_folder": "Builds/Packs/Built/PACK-STORY-All-Things-Devours"
     },
     {
       "pack_name": "Colossal Cave Adventure",
@@ -3369,10 +3369,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "STORY",
       "pack_type": "STORY",
       "pack_section": "STORY",
@@ -3380,7 +3380,7 @@
       "pack_group": "STORY",
       "Type": "STORY",
       "Number": "17",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-STORY-Colossal-Cave-Adventure",
@@ -3400,7 +3400,7 @@
       "artifact_name": "PACK-STORY-Colossal-Cave-Adventure",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Colossal-Cave-Adventure-4921360",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:08",
+      "generated_at": "2026-12-15T21:03:29",
       "cards": [
         "Builds/Templates/Output/STORY-Colossal-Cave-Adventure.jpg"
       ],
@@ -3443,7 +3443,7 @@
       "content_count": 1,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-STO#17en",
+      "uci": "CINTERPACK20261215PACK-STO#17en",
       "card_type": "CINTER-PACK",
       "Download Size": "3.6 MB",
       "Download Size (text)": "3.6 MB",
@@ -3455,12 +3455,12 @@
       "download_size_text": "3.6 MB",
       "download_size_display": "3.6 MB",
       "size": "3.6 MB",
-      "size_bytes": 3788897,
-      "download_size_bytes": 3788897,
+      "size_bytes": 3777101,
+      "download_size_bytes": 3777101,
       "payload_cards": [
-        "Builds/Models/PACK-STORY-Colossal-Cave-Adventure/Cards/PACK-STORY-Colossal-Cave-Adventure.jpg"
+        "Builds/Packs/Built/PACK-STORY-Colossal-Cave-Adventure/Cards/PACK-STORY-Colossal-Cave-Adventure.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-STORY-Colossal-Cave-Adventure"
+      "pack_models_folder": "Builds/Packs/Built/PACK-STORY-Colossal-Cave-Adventure"
     },
     {
       "pack_name": "CraftMaster University",
@@ -3475,10 +3475,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "STORY",
       "pack_type": "STORY",
       "pack_section": "STORY",
@@ -3486,7 +3486,7 @@
       "pack_group": "STORY",
       "Type": "STORY",
       "Number": "18",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-STORY-CraftMaster-University",
@@ -3506,7 +3506,7 @@
       "artifact_name": "PACK-STORY-CraftMaster-University",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-CraftMaster-University-000002",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:08",
+      "generated_at": "2026-12-15T21:03:30",
       "cards": [
         "Builds/Templates/Output/STORY-CraftMaster-University.jpg"
       ],
@@ -3549,7 +3549,7 @@
       "content_count": 1,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-STO#18en",
+      "uci": "CINTERPACK20261215PACK-STO#18en",
       "card_type": "CINTER-PACK",
       "Download Size": "9.6 MB",
       "Download Size (text)": "9.6 MB",
@@ -3561,12 +3561,12 @@
       "download_size_text": "9.6 MB",
       "download_size_display": "9.6 MB",
       "size": "9.6 MB",
-      "size_bytes": 10112010,
-      "download_size_bytes": 10112010,
+      "size_bytes": 10112005,
+      "download_size_bytes": 10112005,
       "payload_cards": [
-        "Builds/Models/PACK-STORY-CraftMaster-University/Cards/PACK-STORY-CraftMaster-University.jpg"
+        "Builds/Packs/Built/PACK-STORY-CraftMaster-University/Cards/PACK-STORY-CraftMaster-University.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-STORY-CraftMaster-University"
+      "pack_models_folder": "Builds/Packs/Built/PACK-STORY-CraftMaster-University"
     },
     {
       "pack_name": "Dracula",
@@ -3581,10 +3581,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "STORY",
       "pack_type": "STORY",
       "pack_section": "STORY",
@@ -3592,7 +3592,7 @@
       "pack_group": "STORY",
       "Type": "STORY",
       "Number": "19",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-STORY-Dracula",
@@ -3612,7 +3612,7 @@
       "artifact_name": "PACK-STORY-Dracula",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Dracula-4921620",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:10",
+      "generated_at": "2026-12-15T21:03:31",
       "cards": [
         "Builds/Templates/Output/STORY-Dracula.jpg"
       ],
@@ -3655,7 +3655,7 @@
       "content_count": 1,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-STO#19en",
+      "uci": "CINTERPACK20261215PACK-STO#19en",
       "card_type": "CINTER-PACK",
       "Download Size": "4.2 MB",
       "Download Size (text)": "4.2 MB",
@@ -3667,12 +3667,12 @@
       "download_size_text": "4.2 MB",
       "download_size_display": "4.2 MB",
       "size": "4.2 MB",
-      "size_bytes": 4429189,
-      "download_size_bytes": 4429189,
+      "size_bytes": 4429184,
+      "download_size_bytes": 4429184,
       "payload_cards": [
-        "Builds/Models/PACK-STORY-Dracula/Cards/PACK-STORY-Dracula.jpg"
+        "Builds/Packs/Built/PACK-STORY-Dracula/Cards/PACK-STORY-Dracula.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-STORY-Dracula"
+      "pack_models_folder": "Builds/Packs/Built/PACK-STORY-Dracula"
     },
     {
       "pack_name": "Frobozz",
@@ -3687,10 +3687,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "STORY",
       "pack_type": "STORY",
       "pack_section": "STORY",
@@ -3698,7 +3698,7 @@
       "pack_group": "STORY",
       "Type": "STORY",
       "Number": "20",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-STORY-Frobozz",
@@ -3718,13 +3718,13 @@
       "artifact_name": "PACK-STORY-Frobozz",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Frobozz-4720950",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:10",
+      "generated_at": "2026-12-15T21:03:32",
       "cards": [],
       "card_references": [
         {
           "id": "STORY-Frobozz",
           "kind": "interactive-fiction-story-pack",
-          "source": "Builds/InteractiveFiction/Projects/STORY-Frobozz",
+          "source": "Projects/STORY-Frobozz",
           "story_id": "STORY-Frobozz",
           "title": "Frobozz",
           "project_type": "Series",
@@ -3739,7 +3739,7 @@
       "content_count": 0,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-STO#20en",
+      "uci": "CINTERPACK20261215PACK-STO#20en",
       "card_type": "CINTER-PACK",
       "Download Size": "2.8 MB",
       "Download Size (text)": "2.8 MB",
@@ -3751,12 +3751,12 @@
       "download_size_text": "2.8 MB",
       "download_size_display": "2.8 MB",
       "size": "2.8 MB",
-      "size_bytes": 2965918,
-      "download_size_bytes": 2965918,
+      "size_bytes": 2965914,
+      "download_size_bytes": 2965914,
       "payload_cards": [
-        "Builds/Models/PACK-STORY-Frobozz/Cards/PACK-STORY-Frobozz.jpg"
+        "Builds/Packs/Built/PACK-STORY-Frobozz/Cards/PACK-STORY-Frobozz.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-STORY-Frobozz"
+      "pack_models_folder": "Builds/Packs/Built/PACK-STORY-Frobozz"
     },
     {
       "pack_name": "The Library of Horror",
@@ -3771,10 +3771,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "STORY",
       "pack_type": "STORY",
       "pack_section": "STORY",
@@ -3782,7 +3782,7 @@
       "pack_group": "STORY",
       "Type": "STORY",
       "Number": "21",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-STORY-The-Library-of-Horror",
@@ -3802,7 +3802,7 @@
       "artifact_name": "PACK-STORY-The-Library-of-Horror",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-The-Library-of-Horror-4921780",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:11",
+      "generated_at": "2026-12-15T21:03:32",
       "cards": [
         "Builds/Templates/Output/STORY-The-Library-of-Horror.jpg"
       ],
@@ -3845,7 +3845,7 @@
       "content_count": 1,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-STO#21en",
+      "uci": "CINTERPACK20261215PACK-STO#21en",
       "card_type": "CINTER-PACK",
       "Download Size": "3.2 MB",
       "Download Size (text)": "3.2 MB",
@@ -3857,12 +3857,12 @@
       "download_size_text": "3.2 MB",
       "download_size_display": "3.2 MB",
       "size": "3.2 MB",
-      "size_bytes": 3349715,
-      "download_size_bytes": 3349715,
+      "size_bytes": 3339822,
+      "download_size_bytes": 3339822,
       "payload_cards": [
-        "Builds/Models/PACK-STORY-The-Library-of-Horror/Cards/PACK-STORY-The-Library-of-Horror.jpg"
+        "Builds/Packs/Built/PACK-STORY-The-Library-of-Horror/Cards/PACK-STORY-The-Library-of-Horror.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-STORY-The-Library-of-Horror"
+      "pack_models_folder": "Builds/Packs/Built/PACK-STORY-The-Library-of-Horror"
     },
     {
       "pack_name": "Welcome To The Lobby",
@@ -3877,10 +3877,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "STORY",
       "pack_type": "STORY",
       "pack_section": "STORY",
@@ -3888,7 +3888,7 @@
       "pack_group": "STORY",
       "Type": "STORY",
       "Number": "22",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-STORY-Welcome-To-The-Lobby",
@@ -3908,7 +3908,7 @@
       "artifact_name": "PACK-STORY-Welcome-To-The-Lobby",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Welcome-To-The-Lobby-000001",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:11",
+      "generated_at": "2026-12-15T21:03:33",
       "cards": [
         "Builds/Templates/Output/STORY-Lets-All-Go-to-the-Lobby.jpg"
       ],
@@ -3951,7 +3951,7 @@
       "content_count": 1,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-STO#22en",
+      "uci": "CINTERPACK20261215PACK-STO#22en",
       "card_type": "CINTER-PACK",
       "Download Size": "63 MB",
       "Download Size (text)": "63 MB",
@@ -3963,12 +3963,12 @@
       "download_size_text": "63 MB",
       "download_size_display": "63 MB",
       "size": "63 MB",
-      "size_bytes": 65773553,
-      "download_size_bytes": 65773553,
+      "size_bytes": 65773547,
+      "download_size_bytes": 65773547,
       "payload_cards": [
-        "Builds/Models/PACK-STORY-Welcome-To-The-Lobby/Cards/PACK-STORY-Welcome-To-The-Lobby.jpg"
+        "Builds/Packs/Built/PACK-STORY-Welcome-To-The-Lobby/Cards/PACK-STORY-Welcome-To-The-Lobby.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-STORY-Welcome-To-The-Lobby"
+      "pack_models_folder": "Builds/Packs/Built/PACK-STORY-Welcome-To-The-Lobby"
     },
     {
       "pack_name": "Zork I The Great Underground Empire",
@@ -3983,10 +3983,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "STORY",
       "pack_type": "STORY",
       "pack_section": "STORY",
@@ -3994,7 +3994,7 @@
       "pack_group": "STORY",
       "Type": "STORY",
       "Number": "23",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-STORY-Zork-I-The-Great-Underground-Empire",
@@ -4014,7 +4014,7 @@
       "artifact_name": "PACK-STORY-Zork-I-The-Great-Underground-Empire",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Zork-I-The-Great-Underground-Empire-4720960",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:13",
+      "generated_at": "2026-12-15T21:03:35",
       "cards": [
         "Builds/Templates/Output/STORY-Zork-I-The-Great-Underground-Empire.jpg"
       ],
@@ -4057,7 +4057,7 @@
       "content_count": 1,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-STO#23en",
+      "uci": "CINTERPACK20261215PACK-STO#23en",
       "card_type": "CINTER-PACK",
       "Download Size": "3.6 MB",
       "Download Size (text)": "3.6 MB",
@@ -4069,12 +4069,12 @@
       "download_size_text": "3.6 MB",
       "download_size_display": "3.6 MB",
       "size": "3.6 MB",
-      "size_bytes": 3822450,
-      "download_size_bytes": 3822450,
+      "size_bytes": 3817024,
+      "download_size_bytes": 3817024,
       "payload_cards": [
-        "Builds/Models/PACK-STORY-Zork-I-The-Great-Underground-Empire/Cards/PACK-STORY-Zork-I-The-Great-Underground-Empire.jpg"
+        "Builds/Packs/Built/PACK-STORY-Zork-I-The-Great-Underground-Empire/Cards/PACK-STORY-Zork-I-The-Great-Underground-Empire.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-STORY-Zork-I-The-Great-Underground-Empire"
+      "pack_models_folder": "Builds/Packs/Built/PACK-STORY-Zork-I-The-Great-Underground-Empire"
     },
     {
       "pack_name": "Zork II The Wizard of Frobozz",
@@ -4089,10 +4089,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "STORY",
       "pack_type": "STORY",
       "pack_section": "STORY",
@@ -4100,7 +4100,7 @@
       "pack_group": "STORY",
       "Type": "STORY",
       "Number": "24",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-STORY-Zork-II-The-Wizard-of-Frobozz",
@@ -4120,7 +4120,7 @@
       "artifact_name": "PACK-STORY-Zork-II-The-Wizard-of-Frobozz",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Zork-II-The-Wizard-of-Frobozz-4720970",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:14",
+      "generated_at": "2026-12-15T21:03:35",
       "cards": [
         "Builds/Templates/Output/STORY-Zork-II-The-Wizard-of-Frobozz.jpg"
       ],
@@ -4163,7 +4163,7 @@
       "content_count": 1,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-STO#24en",
+      "uci": "CINTERPACK20261215PACK-STO#24en",
       "card_type": "CINTER-PACK",
       "Download Size": "3.7 MB",
       "Download Size (text)": "3.7 MB",
@@ -4175,12 +4175,12 @@
       "download_size_text": "3.7 MB",
       "download_size_display": "3.7 MB",
       "size": "3.7 MB",
-      "size_bytes": 3875906,
-      "download_size_bytes": 3875906,
+      "size_bytes": 3870154,
+      "download_size_bytes": 3870154,
       "payload_cards": [
-        "Builds/Models/PACK-STORY-Zork-II-The-Wizard-of-Frobozz/Cards/PACK-STORY-Zork-II-The-Wizard-of-Frobozz.jpg"
+        "Builds/Packs/Built/PACK-STORY-Zork-II-The-Wizard-of-Frobozz/Cards/PACK-STORY-Zork-II-The-Wizard-of-Frobozz.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-STORY-Zork-II-The-Wizard-of-Frobozz"
+      "pack_models_folder": "Builds/Packs/Built/PACK-STORY-Zork-II-The-Wizard-of-Frobozz"
     },
     {
       "pack_name": "Zork III The Dungeon Master",
@@ -4195,10 +4195,10 @@
       "steam_app_name": "",
       "bound_dlcs": [],
       "installer": {},
-      "models_root": "Models",
+      "models_root": "Packs/Built",
       "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "legacy_packs_root": "SteamPipe/Packs",
-      "plugins_root": "DLC/PlugIns",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
       "pack_kind": "STORY",
       "pack_type": "STORY",
       "pack_section": "STORY",
@@ -4206,7 +4206,7 @@
       "pack_group": "STORY",
       "Type": "STORY",
       "Number": "25",
-      "Publish Date": "2026-12-14",
+      "Publish Date": "2026-12-15",
       "Description": "",
       "built_in": false,
       "pack_card_template": "PACK-STORY-Zork-III-The-Dungeon-Master",
@@ -4226,7 +4226,7 @@
       "artifact_name": "PACK-STORY-Zork-III-The-Dungeon-Master",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Zork-III-The-Dungeon-Master-4720980",
       "source_sheet": "",
-      "generated_at": "2026-12-14T16:57:14",
+      "generated_at": "2026-12-15T21:03:36",
       "cards": [
         "Builds/Templates/Output/STORY-Zork-III-The-Dungeon-Master.jpg"
       ],
@@ -4269,7 +4269,7 @@
       "content_count": 1,
       "missing_cards": [],
       "missing_count": 0,
-      "uci": "CINTERPACK20261214PACK-STO#25en",
+      "uci": "CINTERPACK20261215PACK-STO#25en",
       "card_type": "CINTER-PACK",
       "Download Size": "3.7 MB",
       "Download Size (text)": "3.7 MB",
@@ -4281,12 +4281,12 @@
       "download_size_text": "3.7 MB",
       "download_size_display": "3.7 MB",
       "size": "3.7 MB",
-      "size_bytes": 3860751,
-      "download_size_bytes": 3860751,
+      "size_bytes": 3854631,
+      "download_size_bytes": 3854631,
       "payload_cards": [
-        "Builds/Models/PACK-STORY-Zork-III-The-Dungeon-Master/Cards/PACK-STORY-Zork-III-The-Dungeon-Master.jpg"
+        "Builds/Packs/Built/PACK-STORY-Zork-III-The-Dungeon-Master/Cards/PACK-STORY-Zork-III-The-Dungeon-Master.jpg"
       ],
-      "pack_models_folder": "Builds/Models/PACK-STORY-Zork-III-The-Dungeon-Master"
+      "pack_models_folder": "Builds/Packs/Built/PACK-STORY-Zork-III-The-Dungeon-Master"
     }
   ]
 }

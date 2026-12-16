@@ -36,7 +36,7 @@ class WebAppReleaseContract(unittest.TestCase):
         (self.site / 'index.html').write_text('<html>WebApp</html>')
         # Plugins Setup/Build/Stage creates an explicit public-safe catalog.
         # Draft and private CONV FAQs never enter this browser stage.
-        plugin_stage = self.builds / 'Packs/Plugins/Staged/Browser'
+        plugin_stage = self.builds / 'Intermediates/Plugins/FAQ/Approved'
         plugin_stage.mkdir(parents=True)
         (plugin_stage / 'catalog.json').write_text(json.dumps({
             'schema': 'cinterforge.plugins.browser-packs.v1', 'packs': []
@@ -72,12 +72,12 @@ class WebAppReleaseContract(unittest.TestCase):
                 output.write_bytes(content)
 
     def test_plugins_stage_missing_fails_closed(self):
-        (self.builds / 'Packs/Plugins/Staged/Browser/catalog.json').unlink()
+        (self.builds / 'Intermediates/Plugins/FAQ/Approved/catalog.json').unlink()
         with self.assertRaisesRegex(RuntimeError, 'Plugins browser staging missing'):
             build_components(self.repo, self.builds)
 
     def test_plugins_stage_rejects_unlisted_private_pack(self):
-        stage = self.builds / 'Packs/Plugins/Staged/Browser'
+        stage = self.builds / 'Intermediates/Plugins/FAQ/Approved'
         (stage / 'CONV-HOPE').mkdir()
         (stage / 'CONV-HOPE/faq.json').write_text('private')
         with self.assertRaisesRegex(RuntimeError, 'Unreviewed file'):
@@ -130,7 +130,11 @@ class WebAppReleaseContract(unittest.TestCase):
         csv_path.write_text(source)
 
     def test_approved_if_sources_and_stories_are_packaged(self):
-        project = self.builds / 'InteractiveFiction/Projects/STORY-Test/Source'
+        project = self.root / 'CinterForge/Projects/STORY-Test/Source'
+        env = patch.dict('os.environ', {'CINTERFORGE_ROOT': str(self.root / 'CinterForge'),
+                                       'CINTERFORGE_PROJECTS_ROOT': ''})
+        env.start()
+        self.addCleanup(env.stop)
         project.mkdir(parents=True)
         (project / 'story.ni').write_text('Test by Tester.\nThe Test Room is a room.\n')
         game_dir = project.parent / 'Story'

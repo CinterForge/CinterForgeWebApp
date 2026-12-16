@@ -271,7 +271,10 @@ ensure_interactive_fiction_toolchain() {
 
 ensure_interactive_fiction_story_packs() {
   local starter_root="${BUILDS_ROOT}/InteractiveFiction/Intermediates/Interactive Fiction Starter Pack"
-  local packs_root="${BUILDS_ROOT}/InteractiveFiction/Projects"
+  local packs_root="${CINTERFORGE_PROJECTS_ROOT:-${CINTERFORGE_ROOT:-${XDG_DATA_HOME:-$HOME/.local/share}/CinterForge}/Projects}"
+  if [[ -z "${CINTERFORGE_PROJECTS_ROOT:-}" && -z "${CINTERFORGE_ROOT:-}" && "$(uname -s)" == Darwin ]]; then
+    packs_root="$HOME/Library/Application Support/CinterForge/Projects"
+  fi
   local cache_root="${BUILDS_ROOT}/InteractiveFiction/ToolBundles/InteractiveFictionStoryPacksDownload"
   local installer="${SCRIPT_DIR}/interactiveFiction/build_if_story_pack_bundle.py"
   local cloudflare_sync="${SCRIPT_DIR}/publishing/cloudflare_r2_sync.py"

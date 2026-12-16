@@ -5837,12 +5837,12 @@ CollectionWorkspace.prototype = {
   normalizeRuntimeTemplateRepoPath: function (path) {
     path = String(path || "").trim();
     // Runtime template cards are hydrated from installed Pack payloads directly
-    // into Builds/DLC/PlugIns/Templates. Authoring manifests may point at either
+    // into Builds/PlugIns/Templates. Authoring manifests may point at either
     // Builds/Templates/<card> or Builds/Templates/Output/<card>; Output is a
     // build-only directory and must not survive in the installed runtime path.
     return path
-      .replace(/^Builds\/Templates\/Output\//i, "Builds/DLC/PlugIns/Templates/")
-      .replace(/^Builds\/Templates\//i, "Builds/DLC/PlugIns/Templates/");
+      .replace(/^Builds\/Templates\/Output\//i, "Builds/PlugIns/Templates/")
+      .replace(/^Builds\/Templates\//i, "Builds/PlugIns/Templates/");
   },
 
   isLocalFilesystemPath: function (path) {
@@ -6048,8 +6048,8 @@ CollectionWorkspace.prototype = {
     if (!value) return "";
     value = value.replace(/\\/g, "/");
     value = value.split("/")[0] || value;
-    value = value.replace(/^DLC\/Models\//i, "");
-    value = value.replace(/^Builds\/DLC\/Models\//i, "");
+    value = value.replace(/^Models\//i, "");
+    value = value.replace(/^Builds\/Models\//i, "");
     value = value.replace(/^CinterForge\s*-\s*/i, "");
     value = value.replace(/\.(safetensors|ckpt|bin|onnx|json)$/i, "");
     return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();

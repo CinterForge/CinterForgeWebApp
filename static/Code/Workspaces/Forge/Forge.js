@@ -4735,7 +4735,7 @@ ForgeWorkspace.prototype = {
 		if (runtime === "diffusers-single-file") {
 			if (!filePath) throw new Error("Authoritative single-file model row is missing model_file_path: " + modelValue);
 			if (/^(?:[A-Za-z]:[\\/]|[\\/])/.test(filePath) || /^Builds[\\/]DLC[\\/]Models[\\/]/i.test(filePath)) {
-				throw new Error("Authoritative model_file_path must be DLC/Models-relative: " + filePath);
+				throw new Error("Authoritative model_file_path must be Models-relative: " + filePath);
 			}
 		}
 		return row;

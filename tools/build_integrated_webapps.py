@@ -66,7 +66,6 @@ _IF_FORBIDDEN = re.compile(r'(?:zork|frobozz)', re.IGNORECASE)
 
 def bundle_approved_if_games(builds: Path, destination: Path) -> dict:
     approvals = builds / 'InteractiveFiction/CodeDemo/approved_games.json'
-    projects = builds / 'InteractiveFiction/Projects'
     entries = []
     destination.mkdir(parents=True, exist_ok=True)
     if approvals.is_file():
@@ -74,6 +73,12 @@ def bundle_approved_if_games(builds: Path, destination: Path) -> dict:
         if data.get('schema') != 'cinterforge.if.demo.approved.v1' or not isinstance(data.get('games'), list):
             raise RuntimeError(f'Invalid approved IF demo manifest: {approvals}')
         entries = data['games']
+    if entries:
+        server = str(Path(__file__).resolve().parents[2] / 'CinterForgeServer')
+        if server not in sys.path:
+            sys.path.insert(0, server)
+        from cf.ifserver.data.project_paths import story_root
+        projects = story_root()
     catalog = []
     for item in entries:
         if not isinstance(item, dict):

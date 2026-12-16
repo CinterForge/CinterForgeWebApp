@@ -1,206 +1,276 @@
 {
-    "workspaces": [
+  "workspaces": [
+    {
+      "name": "Terminal",
+      "featureFlag": [
+        "Desktop"
+      ],
+      "nativeWorkspace": true,
+      "canvasType": ""
+    },
+    {
+      "name": "Collection",
+      "json": "../../../Code/Workspaces/Collection/Collection.json",
+      "html": "Collection.html",
+      "png": "../../../Assets/Images/Collection.png",
+      "featureFlag": [
+        "Desktop",
+        "Demo",
+        "Internal",
+        "WorkSet-1",
+        "Web"
+      ],
+      "canvasType": "Image"
+    },
+    {
+      "name": "Cinter",
+      "json": "../../../Code/Workspaces/Cinter/Cinter.json",
+      "html": "Cinter.html",
+      "png": "../../../Assets/Images/Cinter.png",
+      "featureFlag": [
+        "Internal",
+        "Desktop",
+        "Web"
+      ],
+      "canvasType": ""
+    },
+    {
+      "name": "Forge",
+      "json": "../../../Code/Workspaces/Forge/Forge.json",
+      "html": "Forge.html",
+      "png": "../../../Assets/Images/Forge.png",
+      "featureFlag": [
+        "Internal",
+        "WorkSet-1",
+        "Forge",
+        "WorkSet-2",
+        "Desktop",
+        "DemoB",
+        "Web"
+      ],
+      "canvasType": ""
+    },
+    {
+      "name": "Identifire",
+      "json": "../../../Workspaces/Identifire/Identifire.json",
+      "html": "Identifire.html",
+      "png": "../../../Assets/Images/Identifire.png",
+      "featureFlag": [
+        "Demo",
+        "Internal",
+        "DemoB"
+      ],
+      "canvasType": "WebView"
+    },
+    {
+      "name": "Brewery",
+      "json": "../../../Code/Workspaces/Brewery/Brewery.json",
+      "html": "Brewery.html",
+      "png": "../../../Assets/Images/Environment.png",
+      "featureFlag": [
+        "Internal"
+      ],
+      "canvasType": ""
+    },
+    {
+      "name": "Lobby",
+      "json": "../../../Code/Workspaces/Lobby/Lobby.json",
+      "html": "Lobby.html",
+      "png": "../../../Assets/Images/Lobby.png",
+      "featureFlag": [
+        "Internal"
+      ],
+      "canvasType": ""
+    },
+    {
+      "name": "DS",
+      "json": "../../../Code/Workspaces/DS/DS.json",
+      "html": "DS.html",
+      "png": "../../../Assets/Images/Cinter.png",
+      "featureFlag": [
+        "Internal",
+        "DesignSystem"
+      ],
+      "canvasType": ""
+    },
+    {
+      "name": "Universe",
+      "json": "../../../Workspaces/Universe/Universe.json",
+      "html": "Universe.html",
+      "png": "../../../Assets/Images/Universe.png",
+      "featureFlag": [
+        "Demo",
+        "Internal",
+        "WorkSet-2",
+        "Desktop",
+        "Web"
+      ],
+      "canvasType": "3D"
+    },
+    {
+      "name": "ViewAR",
+      "json": "../../../Code/Workspaces/ViewAR/ViewAR.json",
+      "html": "ViewAR.html",
+      "png": "../../../Assets/Images/ViewAR.png",
+      "featureFlag": [
+        "Internal"
+      ],
+      "canvasType": ""
+    },
+    {
+      "name": "Research",
+      "json": "../../../Code/Workspaces/Research/Research.json",
+      "html": "Research.html",
+      "png": "../../../Assets/Images/Cinter.png",
+      "featureFlag": [
+        "Internal"
+      ],
+      "canvasType": ""
+    },
+    {
+      "name": "Template",
+      "json": "../../../Code/Workspaces/Template/Template.json",
+      "html": "Template.html",
+      "png": "../../../Assets/Images/Template.png",
+      "featureFlag": [
+        "Internal"
+      ],
+      "canvasType": ""
+    },
+    {
+      "name": "Help",
+      "json": "../../../Code/Workspaces/Help/Help.json",
+      "html": "Help.html",
+      "png": "../../../Assets/Images/Help.png",
+      "featureFlag": [],
+      "canvasType": ""
+    },
+    {
+      "name": "Plugin",
+      "json": "../../../Workspaces/Plugin/Plugin.json",
+      "html": "Plugin.html",
+      "png": "../../../Assets/Images/Plugin.png",
+      "featureFlag": [
+        "Photoshop",
+        "hidden"
+      ],
+      "canvasType": ""
+    },
+    {
+      "name": "Mosaic",
+      "json": "../../../Code/Workspaces/Mosaic/Mosaic.json",
+      "html": "Mosaic.html",
+      "png": "../../../Assets/Images/Mosaic.png",
+      "featureFlag": [
+        "hidden"
+      ],
+      "canvasType": ""
+    },
+    {
+      "name": "Code",
+      "featureFlag": [
+        "Desktop",
+        "Web"
+      ],
+      "nativeWorkspace": true,
+      "canvasType": "",
+      "entitlement": "code-editor",
+      "sharedWorkspace": true,
+      "png": "../../../Assets/Images/Template.png",
+      "tools": [
         {
-            "name": "Terminal",
-            "featureFlag": [
-                "Desktop"
-            ],
-            "nativeWorkspace": true,
-            "canvasType": ""
-        },
-        {
-            "name": "Collection",
-            "json": "../../../Code/Workspaces/Collection/Collection.json",
-            "html": "Collection.html",
-            "png": "../../../Assets/Images/Collection.png",
-            "featureFlag": [
-                "Desktop",
-                "Demo",
-                "Internal",
-                "WorkSet-1",
-                "Web"
-            ],
-            "canvasType": "Image"
-        },
-        {
-            "name": "Cinter",
-            "json": "../../../Code/Workspaces/Cinter/Cinter.json",
-            "html": "Cinter.html",
-            "png": "../../../Assets/Images/Cinter.png",
-            "featureFlag": [
-                "Internal",
-                "Desktop",
-                "Web"
-            ],
-            "canvasType": ""
-        },
-        {
-            "name": "Forge",
-            "json": "../../../Code/Workspaces/Forge/Forge.json",
-            "html": "Forge.html",
-            "png": "../../../Assets/Images/Forge.png",
-            "featureFlag": [
-                "Internal",
-                "WorkSet-1",
-                "Forge",
-                "WorkSet-2",
-                "Desktop",
-                "DemoB",
-                "Web"
-            ],
-            "canvasType": ""
-        },
-        {
-            "name": "Identifire",
-            "json": "../../../Workspaces/Identifire/Identifire.json",
-            "html": "Identifire.html",
-            "png": "../../../Assets/Images/Identifire.png",
-            "featureFlag": [
-                "Demo",
-                "Internal",
-                "DemoB"
-            ],
-            "canvasType": "WebView"
-        },
-        {
-            "name": "Brewery",
-            "json": "../../../Code/Workspaces/Brewery/Brewery.json",
-            "html": "Brewery.html",
-            "png": "../../../Assets/Images/Environment.png",
-            "featureFlag": [
-                "Internal"
-            ],
-            "canvasType": ""
-        },
-        {
-            "name": "Lobby",
-            "json": "../../../Code/Workspaces/Lobby/Lobby.json",
-            "html": "Lobby.html",
-            "png": "../../../Assets/Images/Lobby.png",
-            "featureFlag": [
-                "Internal"
-            ],
-            "canvasType": ""
-        },
-        {
-            "name": "DS",
-            "json": "../../../Code/Workspaces/DS/DS.json",
-            "html": "DS.html",
-            "png": "../../../Assets/Images/Cinter.png",
-            "featureFlag": [
-                "Internal",
-                "DesignSystem"
-            ],
-            "canvasType": ""
-        },
-        {
-            "name": "Universe",
-            "json": "../../../Workspaces/Universe/Universe.json",
-            "html": "Universe.html",
-            "png": "../../../Assets/Images/Universe.png",
-            "featureFlag": [
-                "Demo",
-                "Internal",
-                "WorkSet-2",
-                "Desktop"
-            ],
-            "canvasType": "3D"
-        },
-        {
-            "name": "ViewAR",
-            "json": "../../../Code/Workspaces/ViewAR/ViewAR.json",
-            "html": "ViewAR.html",
-            "png": "../../../Assets/Images/ViewAR.png",
-            "featureFlag": [
-                "Internal"
-            ],
-            "canvasType": ""
-        },
-        {
-            "name": "Research",
-            "json": "../../../Code/Workspaces/Research/Research.json",
-            "html": "Research.html",
-            "png": "../../../Assets/Images/Cinter.png",
-            "featureFlag": [
-                "Internal"
-            ],
-            "canvasType": ""
-        },
-        {
-            "name": "Template",
-            "json": "../../../Code/Workspaces/Template/Template.json",
-            "html": "Template.html",
-            "png": "../../../Assets/Images/Template.png",
-            "featureFlag": [
-                "Internal"
-            ],
-            "canvasType": ""
-        },
-        {
-            "name": "Help",
-            "json": "../../../Code/Workspaces/Help/Help.json",
-            "html": "Help.html",
-            "png": "../../../Assets/Images/Help.png",
-            "featureFlag": [],
-            "canvasType": ""
-        },
-        {
-            "name": "Plugin",
-            "json": "../../../Workspaces/Plugin/Plugin.json",
-            "html": "Plugin.html",
-            "png": "../../../Assets/Images/Plugin.png",
-            "featureFlag": [
-                "Photoshop",
-                "hidden"
-            ],
-            "canvasType": ""
-        },
-        {
-            "name": "Mosaic",
-            "json": "../../../Code/Workspaces/Mosaic/Mosaic.json",
-            "html": "Mosaic.html",
-            "png": "../../../Assets/Images/Mosaic.png",
-            "featureFlag": [
-                "hidden"
-            ],
-            "canvasType": ""
-        },
-        {
-            "name": "Code",
-            "featureFlag": [
-                "Desktop"
-            ],
-            "nativeWorkspace": true,
-            "canvasType": "",
-            "entitlement": "code-editor"
-        },
-        {
-            "name": "Voxel",
-            "featureFlag": [
-                "Desktop"
-            ],
-            "nativeWorkspace": true,
-            "canvasType": "",
-            "entitlement": "voxel"
-        },
-        {
-            "name": "Converter",
-            "featureFlag": [
-                "Desktop"
-            ],
-            "nativeWorkspace": true,
-            "canvasType": "",
-            "entitlement": "converter"
-        },
-        {
-            "name": "Publisher",
-            "featureFlag": [
-                "Desktop"
-            ],
-            "nativeWorkspace": true,
-            "canvasType": "",
-            "entitlement": "publisher"
+          "label": "Beta Lobby \u2014 read only",
+          "route": "codeoss/out/vs/code/browser/workbench/workbench.html?cinterforgePreview=lobby"
         }
-    ],
-    "current": "Collection"
+      ]
+    },
+    {
+      "name": "Publish",
+      "featureFlag": [
+        "Desktop",
+        "Web"
+      ],
+      "nativeWorkspace": false,
+      "canvasType": "",
+      "entitlement": "publisher",
+      "sharedWorkspace": true,
+      "png": "../../../Assets/Images/CraftMaster.png",
+      "tools": [
+        {
+          "label": "Live Candlewood world",
+          "url": "https://candlewood.ucreg.io/atlas"
+        },
+        {
+          "label": "Local CraftMaster Admin",
+          "url": "http://127.0.0.1:20330/admin/",
+          "localOnly": true
+        }
+      ]
+    },
+    {
+      "name": "Convert",
+      "featureFlag": [
+        "Desktop",
+        "Web"
+      ],
+      "nativeWorkspace": false,
+      "canvasType": "",
+      "entitlement": "converter",
+      "sharedWorkspace": true,
+      "png": "../../../Assets/Images/Generate.png",
+      "tools": [
+        {
+          "label": "Supported formats",
+          "route": "creative-suite/media-encoder/formats.html"
+        },
+        {
+          "label": "Conversion Queue",
+          "route": "creative-suite/media-encoder/MediaEncoder/index.html",
+          "capability": "convertAssets",
+          "localOnly": true
+        },
+        {
+          "label": "Asset Search",
+          "route": "creative-suite/media-encoder/DataSources/index.html",
+          "capability": "searchAssets",
+          "localOnly": true
+        }
+      ]
+    },
+    {
+      "name": "Voxel",
+      "featureFlag": [
+        "Desktop",
+        "Web"
+      ],
+      "nativeWorkspace": false,
+      "canvasType": "",
+      "entitlement": "voxel",
+      "sharedWorkspace": true,
+      "png": "../../../Assets/Images/3DAssets.png",
+      "tools": [
+        {
+          "label": "Beta Assets Gallery",
+          "url": "https://cinterforge.ucreg.io/cinterforge/assets/beta/AssetGallery.html"
+        },
+        {
+          "label": "Voxel editor",
+          "route": "blockbench/index.html",
+          "localOnly": true
+        },
+        {
+          "label": "Terrain Atelier",
+          "route": "terrain-atelier/index.html",
+          "localOnly": true
+        },
+        {
+          "label": "Blockify",
+          "route": "creative-suite/media-encoder/Blockify/index.html",
+          "capability": "convertAssets",
+          "localOnly": true
+        }
+      ]
+    }
+  ],
+  "current": "Collection"
 }

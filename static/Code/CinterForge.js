@@ -1152,7 +1152,7 @@ Cinter.IdleAppInitialization = function () {
             self.IdleAppInitialization()
         } else {
             const entry = this.gWorkspaces.workspaces[this.numWorkspacesLoaded];
-            if (entry.nativeWorkspace) {
+            if (entry.nativeWorkspace || entry.sharedWorkspace) {
                 self.numWorkspacesLoaded++;
                 self.IdleAppInitialization();
                 return;
@@ -1387,14 +1387,20 @@ Cinter.InitializedCinterServer = function (callback) {
                         }
 
                         self.gDesktopEntitlements = new Set(Array.isArray(app_mode.entitlements) ? app_mode.entitlements : []);
+                        self.gWorkspaceCapabilities = app_mode.capabilities || {};
+                        self.gWebExecutionMode = self.Web.enabled && app_mode.execution_mode === "dev" &&
+                            app_mode.entitlement_policy === "developer" && app_mode.local_preview === true &&
+                            /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname)
+                            ? "dev" : "website";
+                        self.gWorkspaceLocalPreview = self.gWebExecutionMode === "dev";
+                        document.body.setAttribute("data-execution-mode", self.Web.enabled
+                            ? self.gWebExecutionMode : "terminal");
+                        self.gActiveWorkspaces = [];
                         for (i = 0; i < workspaceCount; i++) {
                             var workspaceEntry = self.gWorkspaces.workspaces[i];
                             if (workspaceEntry == undefined) continue;
 
-                            var featureFlag = workspaceEntry.featureFlag || "";
-                            if (featureFlag.includes(self.app_mode) &&
-                                (!workspaceEntry.entitlement || self.gDesktopEntitlements.has(workspaceEntry.entitlement)) &&
-                                (!workspaceEntry.nativeWorkspace || window.CINTERFORGE_DESKTOP_HOST === true)) {
+                            if (self.IsWorkspaceAvailable(workspaceEntry)) {
                                 var buttonIDString = "workspaceBtn" + i;
                                 var workspaceName = workspaceEntry.name;
                                 var iconPath = workspaceEntry.png ? "./Code/Workspaces/" + workspaceName + "/" + workspaceEntry.png : "";
@@ -2373,6 +2379,124 @@ Cinter.InitializeWorkspace = function (workspaceName) {
 /*
 // Handles click on a workspace button, updates UI and saves state
 */
+// Browser workspace previews are not commercial entitlements. Native desktop
+// access retains the account gate; native operations additionally need a real
+// backend capability. Shared workspace metadata is the single navigation list.
+Cinter.IsWorkspaceAvailable = function (entry) {
+    const desktop = window.CINTERFORGE_DESKTOP_HOST === true;
+    if (!(entry.featureFlag || []).includes(this.app_mode)) return false;
+    if (entry.nativeWorkspace && !entry.sharedWorkspace && !desktop) return false;
+    if (entry.entitlement && this.app_mode !== "Web") {
+        return Boolean(this.gDesktopEntitlements && this.gDesktopEntitlements.has(entry.entitlement));
+    }
+    return true;
+};
+
+Cinter.RenderSharedWorkspace = function (entry, navigation) {
+    const container = document.getElementById("workspace");
+    const panel = document.createElement("section");
+    panel.className = "shared-product-workspace";
+    const header = document.createElement("header");
+    const heading = document.createElement("h2");
+    heading.textContent = entry.name;
+    header.appendChild(heading);
+    const actions = document.createElement("nav");
+    actions.setAttribute("aria-label", entry.name + " tools");
+    header.appendChild(actions);
+    const body = document.createElement("div");
+    body.className = "shared-product-workspace__body";
+    panel.append(header, body);
+    container.replaceChildren(panel);
+    const message = (text) => {
+        const paragraph = document.createElement("p");
+        paragraph.textContent = text;
+        body.appendChild(paragraph);
+        return paragraph;
+    };
+    const link = (parent, label, href) => {
+        const element = document.createElement("a");
+        element.textContent = label;
+        element.href = href;
+        element.target = "_blank";
+        element.rel = "noopener noreferrer";
+        parent.appendChild(element);
+    };
+    if (entry.name === "Universe") {
+        // Public Registry discovery does not require any installed Identifire
+        // Pack or a local Registry warehouse. The native Universe viewer is
+        // retained for its installed-data workflow.
+        message("Explore published Cards in the Universal Card Registry.");
+        link(body, "Open Universal Card Registry", "https://ucreg.io/");
+        return;
+    }
+    // The public site has no Converter capability. In the standalone local
+    // preview, verify the actual separate owner service only when needed.
+    const capabilities = Object.assign({}, this.gWorkspaceCapabilities || {});
+    const localPreview = this.Web.enabled && this.gWebExecutionMode === "dev" && this.gWorkspaceLocalPreview === true &&
+        /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+    const nativeHost = window.CINTERFORGE_DESKTOP_HOST === true;
+    const frame = document.createElement("iframe");
+    frame.className = "shared-product-workspace__tool";
+    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-downloads");
+    const select = (tool, button) => {
+        for (const child of actions.children) child.setAttribute("aria-pressed", String(child === button));
+        frame.title = tool.label;
+        frame.src = new URL(tool.url || tool.route, window.location.href).href;
+        // Remote public surfaces may disallow embedding. Keep their actual
+        // destination available without granting cross-origin access.
+        frame.setAttribute("sandbox", tool.url
+            ? "allow-scripts allow-forms allow-downloads"
+            : "allow-scripts allow-same-origin allow-forms allow-downloads");
+    };
+    const mounted = new Set();
+    const addTools = () => {
+        for (const tool of entry.tools || []) {
+            const key = tool.route || tool.url;
+            // Dev shows the authored local tool surface regardless of commercial
+            // ownership. The tool's owner still reports actual service readiness.
+            if (mounted.has(key) || (tool.localOnly && !nativeHost && !localPreview) ||
+                (tool.capability && !localPreview && capabilities[tool.capability] !== true)) continue;
+            if (tool.localOnly && tool.url) {
+                link(actions, tool.label, tool.url);
+                mounted.add(key);
+                continue;
+            }
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = tool.label;
+            button.setAttribute("aria-pressed", "false");
+            button.addEventListener("click", () => select(tool, button));
+            actions.appendChild(button);
+            if (!mounted.size) {
+                body.appendChild(frame);
+                select(tool, button);
+            }
+            if (tool.url) link(actions, "Open " + tool.label, tool.url);
+            mounted.add(key);
+        }
+    };
+    addTools();
+    if (localPreview && (entry.name === "Convert" || entry.name === "Voxel")) {
+        const status = message("Checking local Converter service…");
+        fetch("/creative-suite/media-encoder/api/health", {cache: "no-store", credentials: "same-origin"})
+            .then(async response => {
+                const result = await response.json();
+                if (!response.ok || result.ok !== true || result.schema !== "cinterforge.cfconverter.api.v1" || result.mode !== "local") {
+                    throw new Error(result.error || "Invalid Converter health response (HTTP " + response.status + ")");
+                }
+                if (this._workspaceNavigation !== navigation) return;
+                capabilities.convertAssets = result.converter === true;
+                capabilities.searchAssets = true;
+                status.textContent = result.converter === true ? "Local Converter connected." : "Local Converter connected; native conversion executable is not installed.";
+                addTools();
+            }).catch(error => {
+                if (this._workspaceNavigation === navigation) status.textContent = "Local Converter unavailable: " + error.message;
+            });
+    } else if (entry.name === "Convert" && !mounted.size) {
+        message("Conversion and asset searching require the local Converter backend. The public website does not execute these operations.");
+    }
+};
+
 Cinter.WorkspaceButtonClicked = function (buttonName) {
     const desktop = window.CinterForgeDesktop;
     if (this.app_mode === "Desktop") {
@@ -2448,7 +2572,10 @@ Cinter.WorkspaceButtonClicked = function (buttonName) {
     this.gOriginalWorkspacesJSON.current = buttonName;  // e.g., buttonName = "Universe"
 
     const nativeWorkspace = desktop && desktop.isNativeWorkspace(buttonName);
-    var url = nativeWorkspace ? "" : "./Code/Workspaces/" + buttonName + "/" + buttonName + ".html";
+    const entry = (this.gOriginalWorkspacesJSON.workspaces || []).find(item => item.name === buttonName);
+    const sharedWorkspace = !nativeWorkspace && entry &&
+        (entry.sharedWorkspace || (entry.name === "Universe" && this.Web.enabled));
+    var url = nativeWorkspace || sharedWorkspace ? "" : "./Code/Workspaces/" + buttonName + "/" + buttonName + ".html";
 
     // document.getElementById("workspace").src = url;
     document.getElementById("workspace").setAttribute("data-src", url);
@@ -2520,6 +2647,12 @@ Cinter.WorkspaceButtonClicked = function (buttonName) {
             this.UpdateStatusBar(String(error.message || error));
         });
         return selection;
+    }
+
+    if (sharedWorkspace) {
+        this.gCurrentWorkspaceName = buttonName;
+        this.RenderSharedWorkspace(entry, navigation);
+        return;
     }
 
     // Note: Replaces the innerHTML of a div with the content of another file. [KB]

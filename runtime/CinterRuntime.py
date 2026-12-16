@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 from functools import lru_cache
 from http import HTTPStatus
+from http.client import HTTPConnection, HTTPException
 import json
 import mimetypes
 import os
@@ -47,6 +48,8 @@ MAX_MANIFEST_BYTES = 8 * 1024 * 1024
 _LOCAL_BUILDS: Path | None = None
 _LOCAL_SITE: Path | None = None
 _LOCAL_WEBSITE: Path | None = None
+# Only main() may enable Dev. Hosted WSGI always uses Website policy.
+_LOCAL_EXECUTION_MODE = "website"
 _BUILDS_CATALOG = Path("Intermediates/Reports/Builds/BUILDS_CATALOG.json")
 _LOCAL_ASSET_PREFIX = "/_builds-assets/"
 _PUBLIC_BUILD_KINDS = frozenset({"pack-card", "pack-install-card", "pack-master", "template"})
@@ -321,6 +324,8 @@ def _web_initialization_config() -> dict:
     """
     config = {
         "app_mode": "Web", "default_workspace": "Collection",
+        "execution_mode": "website", "entitlement_policy": "preview",
+        "local_preview": False,
         "workspace_buttons": True, "status_bar": True,
         "help_button": False, "cinter_button": True,
     }
@@ -418,7 +423,7 @@ def dispatch(path: str, method: str = "GET", query: dict | None = None, body: by
     if path == "/api/initialize" and method in ("GET", "HEAD"):
         return _json_response(200, _web_initialization())
     if path in ("/api/health", "/api/capabilities") and method in ("GET", "HEAD"):
-        return _json_response(200, {"ok": True, "mode": "web", "workspaces": ["Collection", "Cinter", "Forge"],
+        return _json_response(200, {"ok": True, "mode": "web", "execution_mode": "website", "workspaces": ["Collection", "Cinter", "Forge", "Universe", "Code", "Publish", "Convert", "Voxel"],
                                     "capabilities": {"browseRemoteCards": True, "inspectCards": True,
                                     "previewTemplates": True, "installPacks": False,
                                     "generateAI": False, "generateMinecraftWorld": False,
@@ -624,44 +629,116 @@ def _guess_builds_root() -> Path:
     raise FileNotFoundError('Specify --builds with the canonical Builds root')
 
 
-@lru_cache(maxsize=1)
-def _load_converter_api():
-    """Load the private cfconverter WSGI bridge, never a Hugo/static module."""
-    from importlib.util import module_from_spec, spec_from_file_location
-    source = Path(__file__).resolve().parent / 'cfconverter/ConverterAPI.py'
-    if not source.is_file():
-        return None
-    spec = spec_from_file_location('cfconverter_portable_api', source)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f'Invalid cfconverter module: {source}')
-    module = module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+# Only the local preview may reach the separately running Converter owner.
+# Never load Converter Python source into this public WebApp distribution.
+_CONVERTER_PORT = 20340
+_CONVERTER_API = '/creative-suite/media-encoder/api'
+_CONVERTER_MAX_REQUEST = 128 * 1024 * 1024 + 4096
+
+
+def _local_origin(environ):
+    host = environ.get('HTTP_HOST', '')
+    if not re.fullmatch(r'(?:127\.0\.0\.1|localhost)(?::[0-9]+)?', host, re.I):
+        return False
+    if environ.get('REMOTE_ADDR') not in ('127.0.0.1', '::1'):
+        return False
+    if environ.get('HTTP_SEC_FETCH_SITE') == 'cross-site':
+        return False
+    origin = environ.get('HTTP_ORIGIN')
+    if origin and origin != 'http://' + host:
+        return False
+    if environ.get('REQUEST_METHOD') == 'POST' and origin != 'http://' + host:
+        return False
+    return True
+
+
+def _converter_proxy(environ, start_response, path):
+    """Forward the fixed owner API, not arbitrary URLs or private credentials."""
+    if _LOCAL_EXECUTION_MODE != "dev" or not _local_origin(environ):
+        return _respond(environ, start_response, *_json_response(403, {'ok': False, 'error': 'Converter requires same-origin loopback Dev mode'}))
+    method = environ.get('REQUEST_METHOD', 'GET').upper()
+    if method not in ('GET', 'HEAD', 'POST'):
+        return _respond(environ, start_response, *_json_response(405, {'ok': False, 'error': 'Method not allowed'}))
+    try:
+        length = int(environ.get('CONTENT_LENGTH') or '0')
+        if length < 0 or length > _CONVERTER_MAX_REQUEST:
+            return _respond(environ, start_response, *_json_response(413, {'ok': False, 'error': 'Converter request too large'}))
+    except ValueError:
+        return _respond(environ, start_response, *_json_response(400, {'ok': False, 'error': 'Invalid Content-Length'}))
+    if any(part in ('.', '..') for part in path.split('/')) or '\\' in path or '\x00' in path:
+        return _respond(environ, start_response, *_json_response(400, {'ok': False, 'error': 'Invalid Converter path'}))
+    query = environ.get('QUERY_STRING', '')
+    target = quote(path, safe='/') + ('?' + query if query else '')
+    connection = HTTPConnection('127.0.0.1', _CONVERTER_PORT, timeout=30)
+    try:
+        # Pass only the owner protocol's required headers; no browser cookies,
+        # credentials or client-selected destination. Stream bounded uploads.
+        headers = {'Content-Length': str(length)}
+        if environ.get('CONTENT_TYPE'):
+            headers['Content-Type'] = environ['CONTENT_TYPE']
+        connection.putrequest(method, target)
+        for key, value in headers.items():
+            connection.putheader(key, value)
+        connection.endheaders()
+        remaining = length
+        while remaining:
+            chunk = environ['wsgi.input'].read(min(remaining, 1024 * 1024))
+            if not chunk:
+                raise OSError('Incomplete Converter upload body')
+            connection.send(chunk)
+            remaining -= len(chunk)
+        response = connection.getresponse()
+    except (OSError, HTTPException, ValueError) as error:
+        connection.close()
+        return _respond(environ, start_response, *_json_response(503, {'ok': False, 'error': f'Converter service on port {_CONVERTER_PORT}: {error}'}))
+    headers = [(key, value) for key, value in response.getheaders()
+               if key.lower() in ('content-type', 'content-length', 'content-disposition', 'content-security-policy', 'x-content-type-options')]
+    headers.append(('Cache-Control', 'no-store'))
+    start_response(f'{response.status} {response.reason}', headers)
+    def stream():
+        try:
+            if method != 'HEAD':
+                while chunk := response.read(1024 * 1024):
+                    yield chunk
+        finally:
+            response.close()
+            connection.close()
+    return stream()
 
 
 def _local_application(environ, start_response):
     """Serve the *staged* website and API from the same local HTTP origin."""
-    path = environ.get("PATH_INFO", "/")
-    # Converter is a local filesystem/subprocess service. This route MUST
-    # NOT be added to the public Registry/Namecheap WSGI application().
-    converter_api = '/creative-suite/media-encoder/api'
-    if path == converter_api or path.startswith(converter_api + '/'):
-        module = _load_converter_api()
-        if module is None:
-            return _respond(environ, start_response, *_json_response(503, {
-                'ok': False, 'error': 'cfconverter backend not staged'}))
-        local = dict(environ, **{'cfconverter.builds_root': str(_LOCAL_BUILDS)})
-        return module.application(local, start_response)
-    # Retain the existing IFPlayer /api/search URL while Converter owns its
-    # single bundled catalog and query implementation. Local runtime ONLY.
+    path = environ.get('PATH_INFO', '/')
+    if path == _CONVERTER_API or path.startswith(_CONVERTER_API + '/'):
+        return _converter_proxy(environ, start_response, path)
     if path == '/api/search':
-        module = _load_converter_api()
-        if module is None:
-            return _respond(environ, start_response, *_json_response(503, {
-                'error': 'cfconverter search API not staged'}))
-        local = dict(environ, **{'PATH_INFO': '/creative-suite/media-encoder/api/search',
-                                 'cfconverter.builds_root': str(_LOCAL_BUILDS)})
-        return module.application(local, start_response)
+        return _converter_proxy(environ, start_response, _CONVERTER_API + '/search')
+    # Mode is selected by the local server process, never by a URL parameter,
+    # a browser flag, or the public WSGI entry point. Keep the existing Web
+    # app_mode contract independent of execution policy.
+    if _LOCAL_EXECUTION_MODE == "dev" and _local_origin(environ):
+        method = environ.get('REQUEST_METHOD', 'GET')
+        if method in ('GET', 'HEAD'):
+            route = _requested_route(environ, parse_qs(environ.get('QUERY_STRING', '')))
+            if path in ('/Code/Workspaces/app_mode.json', '/websites/dev/Code/Workspaces/app_mode.json'):
+                route = '/api/initialize'
+            if path in ('/api', '/api/initialize', '/api/health', '/api/capabilities',
+                        '/Code/Workspaces/app_mode.json', '/websites/dev/Code/Workspaces/app_mode.json'):
+                if route == '/api/initialize':
+                    config = _web_initialization()
+                    config.update(execution_mode='dev', entitlement_policy='developer', local_preview=True)
+                    status, headers, payload = _json_response(200, config)
+                elif route in ('/api/health', '/api/capabilities'):
+                    status, headers, payload = dispatch(route, method)
+                    config = json.loads(payload)
+                    config.update(execution_mode='dev', entitlement_policy='developer', local_preview=True)
+                    # These flags describe actual public API operations, not
+                    # hypothetical installation or inference availability.
+                    status, headers, payload = _json_response(status, config)
+                else:
+                    return application(environ, start_response)
+                headers = [(k, v) for k, v in headers if k.lower() != 'cache-control']
+                return _respond(environ, start_response, status, headers + [('Cache-Control', 'no-store')], payload)
     # CodeOSS's compiled workbench uses absolute /codeoss/... resource URLs.
     # The integrated Website mounts its files under /websites/dev/codeoss/.
     # Keep both URLs on the same mini-server origin and restrict both to the
@@ -715,14 +792,19 @@ def _local_application(environ, start_response):
 
 def main(argv: list[str] | None = None) -> int:
     """Launch a mini HTTP server; the Registry host calls application(), not main()."""
-    global _LOCAL_BUILDS, _LOCAL_SITE, _LOCAL_WEBSITE
+    global _LOCAL_BUILDS, _LOCAL_SITE, _LOCAL_WEBSITE, _LOCAL_EXECUTION_MODE
     parser = argparse.ArgumentParser(description="Test CinterForge's real website API against local Builds")
     parser.add_argument("--builds", type=Path, help="Shared Builds directory (defaults to sibling Builds)")
     parser.add_argument("--site-root", type=Path, help="Staged WebApp root (default Builds/websites/dev)")
     parser.add_argument("--website-root", type=Path, help="Built corporate Hugo site; serves it with the API on this origin")
     parser.add_argument("--host", default="127.0.0.1", help="Bind address, default loopback only")
     parser.add_argument("--port", type=int, default=20383)
+    parser.add_argument("--mode", choices=("website", "dev"), default="website",
+                        help="Website previews or loopback-only developer access")
     args = parser.parse_args(argv)
+    if args.mode == "dev" and args.host not in ("127.0.0.1", "localhost"):
+        parser.error("Dev mode requires a loopback bind address")
+    _LOCAL_EXECUTION_MODE = args.mode
     _LOCAL_BUILDS = (args.builds or _guess_builds_root()).expanduser().resolve()
     _LOCAL_SITE = (args.site_root or (_LOCAL_BUILDS / "websites/dev")).expanduser().resolve()
     website = args.website_root or _LOCAL_BUILDS / 'websites/site'
@@ -735,6 +817,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(f"Staged website missing: {_LOCAL_SITE}")
     from wsgiref.simple_server import make_server
     with make_server(args.host, args.port, _local_application) as server:
+        print(f"[CinterRuntime] Mode: {_LOCAL_EXECUTION_MODE}", flush=True)
         print(f"[CinterRuntime] WebApp: {_LOCAL_SITE}", flush=True)
         if _LOCAL_WEBSITE is not None:
             print(f"[CinterRuntime] corporate Hugo website: {_LOCAL_WEBSITE}", flush=True)

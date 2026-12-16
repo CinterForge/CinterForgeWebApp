@@ -161,7 +161,7 @@ def bundle_browser_faq(repo: Path, destination: Path) -> dict:
     return {'entries': len(entries), 'source_sha256': digest(source)}
 
 
-def build(repo: Path, builds: Path, site_output: Path | None = None) -> dict:
+def build(repo: Path, builds: Path, site_output: Path | None = None, *, hugo: str = "") -> dict:
     site = site_output if site_output is not None else builds / 'websites/dev'
     if not (site / 'index.html').is_file():
         raise RuntimeError('Hugo output is missing: build the main CinterForge WebApp first')
@@ -180,12 +180,8 @@ def build(repo: Path, builds: Path, site_output: Path | None = None) -> dict:
     faq = bundle_browser_faq(repo, site / 'cinter/faq.json')
     from web_lifecycle import plugins
     plugin_packs = plugins.embed(builds, site)
-    # Converter is a separately built native Creative Suite application. Do not
-    # build CC, ship a Converter browser bundle, or delete IFPlayer's own
-    # Blockify sources. The latter are needed independently of Converter.
-    old_converter = site / 'creative-suite/media-encoder'
-    if old_converter.exists():
-        shutil.rmtree(old_converter)
+    from web_lifecycle import creative_tools
+    products.update(creative_tools.build(repo.parent, builds, site, hugo))
     # Never carry obsolete precompiled vendors into a release even if a local
     # checkout still contains old artifacts from before the ownership migration.
     old_vendor = site / 'Code/Libs/CinterForgeVendor'
@@ -197,7 +193,7 @@ def build(repo: Path, builds: Path, site_output: Path | None = None) -> dict:
                 'plugin_packs': plugin_packs}
     (site / 'cinterforge-web-components.json').write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + '\n', encoding='utf-8')
-    print(f'[WebApp] Integrated Code and Voxel inside one Hugo site: {site}', flush=True)
+    print(f'[WebApp] Integrated Code, Voxel, Converter and Terrain Atelier inside one Hugo site: {site}', flush=True)
     return manifest
 
 
@@ -206,10 +202,11 @@ def main() -> int:
     parser.add_argument('--repo-root', type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument('--builds', type=Path)
     parser.add_argument('--site-output', type=Path, help='Fresh Hugo candidate output directory')
+    parser.add_argument('--hugo', required=True, help='Website-owned pinned Hugo executable')
     args = parser.parse_args()
     repo = args.repo_root.resolve()
     build(repo, (args.builds or repo.parent / 'Builds').resolve(),
-          args.site_output.resolve() if args.site_output else None)
+          args.site_output.resolve() if args.site_output else None, hugo=args.hugo)
     return 0
 
 

@@ -14,6 +14,7 @@ from unittest.mock import patch
 from types import SimpleNamespace
 
 from build_integrated_webapps import build as build_components
+from web_lifecycle import creative_tools
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'runtime'))
 from package import build as build_webapp
@@ -71,17 +72,52 @@ class WebAppReleaseContract(unittest.TestCase):
                 output.parent.mkdir(parents=True, exist_ok=True)
                 output.write_bytes(content)
 
+        # Use actual Converter-authored frontend source to exercise the owner
+        # artifact consumer; the native bridge is never packaged in the site.
+        source_root = Path(__file__).resolve().parents[2]
+        artifact = self.builds / creative_tools.CONVERTER
+        shutil.copytree(source_root / 'CinterForgeConverter/web', artifact / 'frontend')
+        (artifact / 'ConverterAPI.py').write_text('# local backend, not browser content')
+        (artifact / 'frontend/vendor').mkdir()
+        for name in ('babylon.js', 'babylonjs.loaders.min.js'):
+            (artifact / 'frontend/vendor' / name).write_text('standalone Babylon')
+            target = self.site / creative_tools.BABYLON / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text('shared Babylon')
+        (artifact / 'manifest.json').write_text(json.dumps({
+            'schema': 'cinterforge.cfconverter.v1', 'key': 'cfconverter',
+            'version': '2026', 'frontend': 'frontend',
+            'source_files': {p.relative_to(artifact).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                             for p in artifact.rglob('*') if p.is_file()}
+        }))
+        shutil.copytree(source_root / 'cinterforge-craftmaster/terrain/studio',
+                        self.root / 'cinterforge-craftmaster/terrain/studio',
+                        ignore=shutil.ignore_patterns('public', '.hugo_build.lock'))
+        # Offline unit test of the consumer, not a claim of a real Hugo build.
+        # Emulate Hugo's output using this specific static authored template.
+        def terrain_hugo(command, **kwargs):
+            self.assertEqual(command[0], '/fixture/hugo')
+            source = Path(command[command.index('--source') + 1])
+            output = Path(command[command.index('--destination') + 1])
+            shutil.copytree(source / 'static', output)
+            shutil.copy2(source / 'layouts/index.html', output / 'index.html')
+        self.terrain_hugo = terrain_hugo
+
+    def build_components(self):
+        with patch.object(creative_tools.subprocess, 'run', side_effect=self.terrain_hugo):
+            return build_components(self.repo, self.builds, hugo='/fixture/hugo')
+
     def test_plugins_stage_missing_fails_closed(self):
         (self.builds / 'Intermediates/Plugins/FAQ/Approved/catalog.json').unlink()
         with self.assertRaisesRegex(RuntimeError, 'Plugins browser staging missing'):
-            build_components(self.repo, self.builds)
+            self.build_components()
 
     def test_plugins_stage_rejects_unlisted_private_pack(self):
         stage = self.builds / 'Intermediates/Plugins/FAQ/Approved'
         (stage / 'CONV-HOPE').mkdir()
         (stage / 'CONV-HOPE/faq.json').write_text('private')
         with self.assertRaisesRegex(RuntimeError, 'Unreviewed file'):
-            build_components(self.repo, self.builds)
+            self.build_components()
 
     def test_existing_collection_cinter_forge_modes_remain_loaded(self):
         # The first three website demos are modes of ONE WebApp, not new
@@ -96,23 +132,34 @@ class WebAppReleaseContract(unittest.TestCase):
         self.assertTrue((source / 'static/Code/CinterForge.js').is_file())
         self.assertFalse((source / 'static/Code/Cinter.js').exists())
 
-    def test_webapp_packages_code_voxel_without_converter(self):
-        built = build_components(self.repo, self.builds)
-        self.assertEqual(set(built['components']), {'CodeOSS', 'Blockbench'})
+    def test_webapp_packages_verified_creative_tools(self):
+        built = self.build_components()
+        self.assertEqual(set(built['components']), {'CodeOSS', 'Blockbench', 'Converter', 'TerrainAtelier'})
         packaged = build_webapp(self.repo, self.builds)
         release = json.loads((packaged / 'manifest.json').read_text())
-        self.assertEqual(release['embedded'], ['CodeOSS', 'Voxel/Blockbench'])
+        self.assertEqual(release['embedded'], ['CodeOSS', 'Voxel/Blockbench', 'Converter', 'TerrainAtelier'])
         self.assertEqual(release['launchable_webapps'], ['CinterForgeWebApp'])
         self.assertFalse((packaged / 'runtime/cfconverter').exists())
         for component in ('codeoss/out/vs/code/browser/workbench/workbench.html',
                           'blockbench/index.html'):
             self.assertTrue((packaged / 'websites/dev' / component).is_file())
-        self.assertFalse((packaged / 'websites/dev/creative-suite/media-encoder').exists())
+        converter = packaged / 'websites/dev/creative-suite/media-encoder'
+        self.assertTrue((converter / 'MediaEncoder/index.html').is_file())
+        self.assertTrue((converter / 'DataSources/index.html').is_file())
+        self.assertFalse((converter / 'ConverterAPI.py').exists())
+        self.assertFalse((converter / 'vendor').exists())
+        self.assertFalse((converter / 'desktop').exists())
+        self.assertIn('../../../Code/Libs/Babylon/9.26.1/babylon.js',
+                      (converter / 'Blockify/index.html').read_text())
+        terrain = packaged / 'websites/dev/terrain-atelier/index.html'
+        self.assertTrue(terrain.is_file())
+        self.assertIn('../Code/Libs/Babylon/9.26.1/babylon.js', terrain.read_text())
+        self.assertNotIn('cdn.babylonjs.com', terrain.read_text())
         self.assertTrue((packaged / 'websites/dev/Code/IFPlayer/Runtime/Engine/Asset/Blockify/CIFBlockify.js').is_file())
         self.assertEqual(len(list((self.builds / 'WebApps/Components').glob('*.zip'))), 2)
 
     def test_no_model_faq_is_built_and_packaged(self):
-        built = build_components(self.repo, self.builds)
+        built = self.build_components()
         self.assertEqual(built['faq']['entries'], 12)
         faq = json.loads((self.site / 'cinter/faq.json').read_text())
         self.assertEqual(faq['schema'], 'cinterforge.faq.browser.v1')
@@ -126,7 +173,7 @@ class WebAppReleaseContract(unittest.TestCase):
         source = csv_path.read_text()
         csv_path.write_text(source.replace('/products/cinterforge-desktop/', '//unsafe.example/', 1))
         with self.assertRaisesRegex(RuntimeError, 'Invalid browser FAQ'):
-            build_components(self.repo, self.builds)
+            self.build_components()
         csv_path.write_text(source)
 
     def test_approved_if_sources_and_stories_are_packaged(self):
@@ -145,7 +192,7 @@ class WebAppReleaseContract(unittest.TestCase):
         approvals.write_text(json.dumps({'schema':'cinterforge.if.demo.approved.v1','games':[
             {'story_id':'STORY-Test','title':'Test Story','license':'Test License',
              'redistribution_approved':True,'source_file':'story.ni','story_file':'story.z8'}]}))
-        build_components(self.repo, self.builds)
+        self.build_components()
         manifest = json.loads((self.site / 'codeoss/if/games.json').read_text())
         self.assertEqual([item['id'] for item in manifest['games']], ['STORY-Test'])
         self.assertTrue((self.site / 'codeoss/if/games/STORY-Test/story.ni').is_file())
@@ -160,12 +207,12 @@ class WebAppReleaseContract(unittest.TestCase):
             {'story_id':'STORY-Zork','title':'Zork','license':'test',
              'redistribution_approved':True,'source_file':'story.ni','story_file':'story.z8'}]}))
         with self.assertRaisesRegex(RuntimeError, 'not approved for redistribution'):
-            build_components(self.repo, self.builds)
+            self.build_components()
 
     def test_finder_metadata_is_excluded_and_archive_hashes_match(self):
         # macOS Finder can rewrite these while Hugo mounts the WebApp output.
         # The release must not hash or archive host-local Finder metadata.
-        build_components(self.repo, self.builds)
+        self.build_components()
         for folder in (self.site, self.builds / 'websites/site',
                        self.builds / 'websites/site/websites/dev'):
             folder.mkdir(parents=True, exist_ok=True)
@@ -194,7 +241,7 @@ class WebAppReleaseContract(unittest.TestCase):
         # On macOS the old package may receive .DS_Store after rmtree has
         # enumerated a directory. That must never invalidate the new release
         # or leave a .previous-build gate that breaks the next Build.
-        build_components(self.repo, self.builds)
+        self.build_components()
         package = build_webapp(self.repo, self.builds)
         old_manifest = json.loads((package / 'manifest.json').read_text())
         original_rmtree = shutil.rmtree
@@ -228,7 +275,7 @@ class WebAppReleaseContract(unittest.TestCase):
         self.assertFalse(package.with_name(package.name + '.previous-build').exists())
 
     def test_packaging_failure_keeps_previous_release_and_zip(self):
-        build_components(self.repo, self.builds)
+        self.build_components()
         package = build_webapp(self.repo, self.builds)
         before = (package / 'manifest.json').read_bytes()
         archive = self.builds / 'CreativeSuite/Zipped/CinterForgeWebApp-2026.zip'
@@ -239,14 +286,22 @@ class WebAppReleaseContract(unittest.TestCase):
         self.assertEqual((package / 'manifest.json').read_bytes(), before)
         self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), archive_hash)
 
-    def test_even_if_converter_checkout_exists_website_does_not_build_it(self):
-        converter = self.root / 'CinterForgeConverter'
-        converter.mkdir()
-        (converter / 'CC').write_text('# must not invoke')
-        with patch('subprocess.run', side_effect=AssertionError('Converter must not be launched')):
-            result = build_components(self.repo, self.builds)
-        self.assertEqual(set(result['components']), {'CodeOSS', 'Blockbench'})
-        self.assertFalse((self.builds / 'CreativeSuite/Built/cfconverter').exists())
+    def test_setup_reuses_converter_without_invoking_owner_build(self):
+        with patch('subprocess.run', side_effect=AssertionError('Unexpected producer invocation')):
+            creative_tools.setup(self.root, self.builds)
+        self.assertTrue((self.builds / creative_tools.CONVERTER / 'manifest.json').is_file())
+
+    def test_converter_hash_mismatch_fails_before_copy(self):
+        artifact = self.builds / creative_tools.CONVERTER / 'frontend/MediaEncoder/app.js'
+        artifact.write_text('modified after owner build')
+        with self.assertRaisesRegex(RuntimeError, 'Converter Web hash mismatch'):
+            self.build_components()
+        self.assertFalse((self.site / creative_tools.CONVERTER_ROUTE).exists())
+
+    def test_missing_converter_output_fails_closed(self):
+        (self.builds / creative_tools.CONVERTER / 'manifest.json').unlink()
+        with self.assertRaisesRegex(RuntimeError, 'Converter Web build missing'):
+            creative_tools.setup(self.root, self.builds)
 
     def test_converter_vendor_artifact_does_not_ship(self):
         # Hugo copies the complete vendor directory: remove only Converter from
@@ -258,9 +313,10 @@ class WebAppReleaseContract(unittest.TestCase):
         old_route = self.site / 'creative-suite/media-encoder'
         old_route.mkdir(parents=True)
         (old_route / 'index.html').write_text('old')
-        build_components(self.repo, self.builds)
+        self.build_components()
         self.assertFalse(candidate.exists())
-        self.assertFalse(old_route.exists())
+        self.assertTrue((old_route / "MediaEncoder/index.html").is_file())
+        self.assertNotEqual((old_route / "index.html").read_text(), "old")
 
     def test_web_setup_plugins_use_browser_only_not_full_rag_acquisition(self):
         from web_lifecycle import plugins
@@ -339,13 +395,13 @@ class WebAppReleaseContract(unittest.TestCase):
         source = self.builds / 'InteractiveFiction/CodeOSS/Web/out/nls.messages.js'
         source.unlink()
         with self.assertRaisesRegex(RuntimeError, 'source build is missing assets'):
-            build_components(self.repo, self.builds)
+            self.build_components()
         self.assertFalse((self.builds / 'CreativeSuite/Zipped/CinterForgeWebApp-2026.zip').exists())
 
     def test_repo_contains_no_compiled_component_fallback(self):
         (self.vendor / 'CodeOSS.cflib').write_bytes(b'old')
         (self.vendor / 'Blockbench.cflib').write_bytes(b'old')
-        self.assertTrue(build_components(self.repo, self.builds)['components'])
+        self.assertTrue(self.build_components()['components'])
         # Old source inputs must never be copied into the packaged WebApp.
         self.assertFalse((self.site / 'Code/Libs/CinterForgeVendor').exists())
 

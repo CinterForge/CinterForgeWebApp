@@ -1,20 +1,15 @@
 {
-  "generated_at": "2026-12-15T21:41:09",
+  "generated_at": "2026-12-16T12:47:13",
   "count": 25,
   "cards_folder": "Builds/Intermediates/Packs/PackMasters",
   "intermediates_folder": "Builds/Intermediates/Packs",
   "source_directory": "Builds/Templates/SVG",
-  "discovered_count": 29,
+  "discovered_count": 28,
   "unavailable_packs": [
     {
       "content_id": "PACK-COLLECTION-Lagomorph-1",
       "template_id": "COLLECTION-Lagomorph-1",
       "reason": "Lagomorph game delivery is not release-ready"
-    },
-    {
-      "content_id": "PACK-IDENTIFIRE-Identifire",
-      "template_id": "PACK-IDENTIFIRE-Identifire-4921610",
-      "reason": "No authored content assigned to this Pack face"
     },
     {
       "content_id": "PACK-STORY-Candlewood-Manor",
@@ -383,11 +378,11 @@
       "built_in": false,
       "pack_card_template": "PACK-CINTER-AgathaAssistant",
       "template_id": "PACK-CINTER-AgathaAssistant",
-      "template_path": "Builds/Templates/SVG/IDE/Packs (13)/CINTER-Agatha-Assistant-5164570/Pack Card/PACK-CINTER-AgathaAssistant.svg",
-      "pack_path": "Builds/Templates/SVG/IDE/Packs (13)/CINTER-Agatha-Assistant-5164570/Pack Card/PACK-CINTER-AgathaAssistant.svg",
-      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (13)/CINTER-Agatha-Assistant-5164570/Pack Card/PACK-CINTER-AgathaAssistant.svg",
+      "template_path": "Builds/Templates/SVG/IDE/Packs (12)/CINTER-Agatha-Assistant-5164570/Pack Card/PACK-CINTER-AgathaAssistant.svg",
+      "pack_path": "Builds/Templates/SVG/IDE/Packs (12)/CINTER-Agatha-Assistant-5164570/Pack Card/PACK-CINTER-AgathaAssistant.svg",
+      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (12)/CINTER-Agatha-Assistant-5164570/Pack Card/PACK-CINTER-AgathaAssistant.svg",
       "content_template": "PACK-CINTER-AgathaAssistant",
-      "content_template_path": "Builds/Templates/SVG/IDE/Packs (13)/CINTER-Agatha-Assistant-5164570/Pack Card/PACK-CINTER-AgathaAssistant.svg",
+      "content_template_path": "Builds/Templates/SVG/IDE/Packs (12)/CINTER-Agatha-Assistant-5164570/Pack Card/PACK-CINTER-AgathaAssistant.svg",
       "template_card_ref": "repo:Builds/Templates/Output/PACK-CINTER-AgathaAssistant.jpg",
       "template_source_ref": "repo:Builds/Templates/Output/PACK-CINTER-AgathaAssistant.jpg",
       "template_card_path": "Builds/Templates/Output/PACK-CINTER-AgathaAssistant.jpg",
@@ -396,9 +391,9 @@
       "depends_on": [],
       "aliases": {},
       "artifact_name": "PACK-CINTER-Agatha-Assistant",
-      "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/CINTER-Agatha-Assistant-5164570",
+      "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/CINTER-Agatha-Assistant-5164570",
       "source_sheet": "",
-      "generated_at": "2026-12-15T21:02:59",
+      "generated_at": "2026-12-16T10:14:09",
       "cards": [
         "Builds/Templates/Output/CONV-AGATHA.jpg"
       ],
@@ -1508,7 +1503,7 @@
       "artifact_name": "PACK-FORGE-Creative-Suite",
       "source_directory": "Builds/Templates/SVG/Creative Suite/Packs (4)/FORGE-Creative-Suite-4921470",
       "source_sheet": "",
-      "generated_at": "2026-12-15T21:03:24",
+      "generated_at": "2026-12-16T10:14:21",
       "cards": [
         "Builds/Templates/Output/CONV-REMBRANDT.jpg",
         "Builds/Templates/Output/INSTALL-App-CinterForgeAudio.jpg",
@@ -1532,9 +1527,7 @@
         "Builds/Intermediates/Packs/MODMasters/Depth Anything V2 Small.jpg",
         "Builds/Intermediates/Packs/MODMasters/Pleias-RAG-1B F16.jpg",
         "Builds/Intermediates/Packs/MODMasters/Pleias-RAG-1B Q8_0.jpg",
-        "Builds/Intermediates/Packs/MODMasters/Remove Background.jpg",
-        "Builds/Templates/Output/INSTALL-WebApp-Blockbench.jpg",
-        "Builds/Templates/Output/INSTALL-WebApp-CinterForgeConverter.jpg"
+        "Builds/Intermediates/Packs/MODMasters/Remove Background.jpg"
       ],
       "card_references": [
         {
@@ -1651,16 +1644,6 @@
           "id": "INSTALL-Mod-tomjackson2023-rembg",
           "kind": "model-installer",
           "card": "Builds/Intermediates/Packs/MODMasters/Remove Background.jpg"
-        },
-        {
-          "id": "INSTALL-WebApp-Blockbench",
-          "kind": "template-card",
-          "card": "Builds/Templates/Output/INSTALL-WebApp-Blockbench.jpg"
-        },
-        {
-          "id": "INSTALL-WebApp-CinterForgeConverter",
-          "kind": "template-card",
-          "card": "Builds/Templates/Output/INSTALL-WebApp-CinterForgeConverter.jpg"
         }
       ],
       "authored_card_ids": [
@@ -1686,9 +1669,7 @@
         "INSTALL-Mod-depth-anything-Depth-Anything-V2-Small-hf",
         "INSTALL-Mod-PleIAs-Pleias-RAG-1b-F16",
         "INSTALL-Mod-PleIAs-Pleias-RAG-1b-Q8_0",
-        "INSTALL-Mod-tomjackson2023-rembg",
-        "INSTALL-WebApp-Blockbench",
-        "INSTALL-WebApp-CinterForgeConverter"
+        "INSTALL-Mod-tomjackson2023-rembg"
       ],
       "contents": [
         {
@@ -1943,28 +1924,6 @@
           "card_type": "CINTER-MODS",
           "template_id": "INSTALL-Mod-tomjackson2023-rembg",
           "download_size": "0.2GB"
-        },
-        {
-          "title": "INSTALL-WebApp-Blockbench",
-          "name": "INSTALL-WebApp-Blockbench",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/INSTALL-WebApp-Blockbench.jpg",
-          "card_type": "",
-          "template_id": "INSTALL-WebApp-Blockbench",
-          "download_size": ""
-        },
-        {
-          "title": "INSTALL-WebApp-CinterForgeConverter",
-          "name": "INSTALL-WebApp-CinterForgeConverter",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/INSTALL-WebApp-CinterForgeConverter.jpg",
-          "card_type": "",
-          "template_id": "INSTALL-WebApp-CinterForgeConverter",
-          "download_size": ""
         }
       ],
       "included_cards": [
@@ -2220,47 +2179,25 @@
           "card_type": "CINTER-MODS",
           "template_id": "INSTALL-Mod-tomjackson2023-rembg",
           "download_size": "0.2GB"
-        },
-        {
-          "title": "INSTALL-WebApp-Blockbench",
-          "name": "INSTALL-WebApp-Blockbench",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/INSTALL-WebApp-Blockbench.jpg",
-          "card_type": "",
-          "template_id": "INSTALL-WebApp-Blockbench",
-          "download_size": ""
-        },
-        {
-          "title": "INSTALL-WebApp-CinterForgeConverter",
-          "name": "INSTALL-WebApp-CinterForgeConverter",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/INSTALL-WebApp-CinterForgeConverter.jpg",
-          "card_type": "",
-          "template_id": "INSTALL-WebApp-CinterForgeConverter",
-          "download_size": ""
         }
       ],
-      "content_count": 25,
+      "content_count": 23,
       "missing_cards": [],
       "missing_count": 0,
       "uci": "CINTERPACK20261215PACK-FOR#9en",
       "card_type": "CINTER-PACK",
-      "Download Size": "45 MB",
-      "Download Size (text)": "45 MB",
-      "Download Size (display)": "45 MB",
-      "Size": "45 MB",
-      "Size (text)": "45 MB",
-      "Size (display)": "45 MB",
-      "download_size": "45 MB",
-      "download_size_text": "45 MB",
-      "download_size_display": "45 MB",
-      "size": "45 MB",
-      "size_bytes": 46683505,
-      "download_size_bytes": 46683505,
+      "Download Size": "41 MB",
+      "Download Size (text)": "41 MB",
+      "Download Size (display)": "41 MB",
+      "Size": "41 MB",
+      "Size (text)": "41 MB",
+      "Size (display)": "41 MB",
+      "download_size": "41 MB",
+      "download_size_text": "41 MB",
+      "download_size_display": "41 MB",
+      "size": "41 MB",
+      "size_bytes": 43080417,
+      "download_size_bytes": 43080417,
       "payload_cards": [
         "Builds/Packs/Built/PACK-FORGE-Creative-Suite/Cards/PACK-FORGE-Creative-Suite.jpg"
       ],
@@ -2489,228 +2426,6 @@
       "pack_models_folder": "Builds/Packs/Built/PACK-FORGE-Halloween-Experience-Card"
     },
     {
-      "pack_name": "IDE",
-      "pack_title": "IDE",
-      "Title": "IDE",
-      "schema": "cinterforge.pack.thumbnail.v1",
-      "smart_thumbnail": true,
-      "payload_policy": "reference_payload_card",
-      "content_id": "PACK-FORGE-IDE",
-      "legacy_steam_app_id": "5164580",
-      "steam_app_id": "",
-      "steam_app_name": "",
-      "bound_dlcs": [],
-      "installer": {},
-      "models_root": "Packs/Built",
-      "pack_masters_root": "Intermediates/Packs/PackMasters",
-      "staged_packs_root": "Packs/Staged",
-      "plugins_root": "PlugIns",
-      "pack_kind": "Forge",
-      "pack_type": "Forge",
-      "pack_section": "Forge",
-      "steam_section": "Forge",
-      "pack_group": "Forge",
-      "Type": "Forge",
-      "Number": "11",
-      "Publish Date": "2026-12-15",
-      "Description": "",
-      "built_in": false,
-      "pack_card_template": "PACK-FORGE-Interactive-Fiction-Starter",
-      "template_id": "PACK-FORGE-Interactive-Fiction-Starter",
-      "template_path": "Builds/Templates/SVG/IDE/Packs (13)/FORGE-IDE-5164580/Pack Card/PACK-FORGE-Interactive-Fiction-Starter.svg",
-      "pack_path": "Builds/Templates/SVG/IDE/Packs (13)/FORGE-IDE-5164580/Pack Card/PACK-FORGE-Interactive-Fiction-Starter.svg",
-      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (13)/FORGE-IDE-5164580/Pack Card/PACK-FORGE-Interactive-Fiction-Starter.svg",
-      "content_template": "PACK-FORGE-Interactive-Fiction-Starter",
-      "content_template_path": "Builds/Templates/SVG/IDE/Packs (13)/FORGE-IDE-5164580/Pack Card/PACK-FORGE-Interactive-Fiction-Starter.svg",
-      "template_card_ref": "repo:Builds/Templates/Output/PACK-FORGE-Interactive-Fiction-Starter.jpg",
-      "template_source_ref": "repo:Builds/Templates/Output/PACK-FORGE-Interactive-Fiction-Starter.jpg",
-      "template_card_path": "Builds/Templates/Output/PACK-FORGE-Interactive-Fiction-Starter.jpg",
-      "pack_card_image": "Builds/Intermediates/Packs/PackMasters/PACK-FORGE-IDE.jpg",
-      "pack_archive": "Builds/Intermediates/Packs/PACK-FORGE-IDE.zip",
-      "depends_on": [],
-      "aliases": {},
-      "artifact_name": "PACK-FORGE-IDE",
-      "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/FORGE-IDE-5164580",
-      "source_sheet": "",
-      "generated_at": "2026-12-15T21:03:26",
-      "cards": [
-        "Builds/Templates/Output/EXPERIENCE-IF-Person.jpg",
-        "Builds/Templates/Output/EXPERIENCE-IF-Place.jpg",
-        "Builds/Templates/Output/EXPERIENCE-IF-Story.jpg",
-        "Builds/Templates/Output/EXPERIENCE-IF-Thing.jpg",
-        "Builds/Templates/Output/EXPERIENCE-IF-World.jpg"
-      ],
-      "card_references": [
-        {
-          "id": "EXPERIENCE-IF-Person",
-          "kind": "template-card",
-          "card": "Builds/Templates/Output/EXPERIENCE-IF-Person.jpg"
-        },
-        {
-          "id": "EXPERIENCE-IF-Place",
-          "kind": "template-card",
-          "card": "Builds/Templates/Output/EXPERIENCE-IF-Place.jpg"
-        },
-        {
-          "id": "EXPERIENCE-IF-Story",
-          "kind": "template-card",
-          "card": "Builds/Templates/Output/EXPERIENCE-IF-Story.jpg"
-        },
-        {
-          "id": "EXPERIENCE-IF-Thing",
-          "kind": "template-card",
-          "card": "Builds/Templates/Output/EXPERIENCE-IF-Thing.jpg"
-        },
-        {
-          "id": "EXPERIENCE-IF-World",
-          "kind": "template-card",
-          "card": "Builds/Templates/Output/EXPERIENCE-IF-World.jpg"
-        }
-      ],
-      "authored_card_ids": [
-        "EXPERIENCE-IF-Person",
-        "EXPERIENCE-IF-Place",
-        "EXPERIENCE-IF-Story",
-        "EXPERIENCE-IF-Thing",
-        "EXPERIENCE-IF-World"
-      ],
-      "contents": [
-        {
-          "title": "EXPERIENCE-IF-Person",
-          "name": "EXPERIENCE-IF-Person",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/EXPERIENCE-IF-Person.jpg",
-          "card_type": "",
-          "template_id": "EXPERIENCE-IF-Person",
-          "download_size": ""
-        },
-        {
-          "title": "EXPERIENCE-IF-Place",
-          "name": "EXPERIENCE-IF-Place",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/EXPERIENCE-IF-Place.jpg",
-          "card_type": "",
-          "template_id": "EXPERIENCE-IF-Place",
-          "download_size": ""
-        },
-        {
-          "title": "EXPERIENCE-IF-Story",
-          "name": "EXPERIENCE-IF-Story",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/EXPERIENCE-IF-Story.jpg",
-          "card_type": "",
-          "template_id": "EXPERIENCE-IF-Story",
-          "download_size": ""
-        },
-        {
-          "title": "EXPERIENCE-IF-Thing",
-          "name": "EXPERIENCE-IF-Thing",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/EXPERIENCE-IF-Thing.jpg",
-          "card_type": "",
-          "template_id": "EXPERIENCE-IF-Thing",
-          "download_size": ""
-        },
-        {
-          "title": "EXPERIENCE-IF-World",
-          "name": "EXPERIENCE-IF-World",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/EXPERIENCE-IF-World.jpg",
-          "card_type": "",
-          "template_id": "EXPERIENCE-IF-World",
-          "download_size": ""
-        }
-      ],
-      "included_cards": [
-        {
-          "title": "EXPERIENCE-IF-Person",
-          "name": "EXPERIENCE-IF-Person",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/EXPERIENCE-IF-Person.jpg",
-          "card_type": "",
-          "template_id": "EXPERIENCE-IF-Person",
-          "download_size": ""
-        },
-        {
-          "title": "EXPERIENCE-IF-Place",
-          "name": "EXPERIENCE-IF-Place",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/EXPERIENCE-IF-Place.jpg",
-          "card_type": "",
-          "template_id": "EXPERIENCE-IF-Place",
-          "download_size": ""
-        },
-        {
-          "title": "EXPERIENCE-IF-Story",
-          "name": "EXPERIENCE-IF-Story",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/EXPERIENCE-IF-Story.jpg",
-          "card_type": "",
-          "template_id": "EXPERIENCE-IF-Story",
-          "download_size": ""
-        },
-        {
-          "title": "EXPERIENCE-IF-Thing",
-          "name": "EXPERIENCE-IF-Thing",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/EXPERIENCE-IF-Thing.jpg",
-          "card_type": "",
-          "template_id": "EXPERIENCE-IF-Thing",
-          "download_size": ""
-        },
-        {
-          "title": "EXPERIENCE-IF-World",
-          "name": "EXPERIENCE-IF-World",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/EXPERIENCE-IF-World.jpg",
-          "card_type": "",
-          "template_id": "EXPERIENCE-IF-World",
-          "download_size": ""
-        }
-      ],
-      "content_count": 5,
-      "missing_cards": [],
-      "missing_count": 0,
-      "uci": "CINTERPACK20261215PACK-FOR#11en",
-      "card_type": "CINTER-PACK",
-      "Download Size": "4.5 MB",
-      "Download Size (text)": "4.5 MB",
-      "Download Size (display)": "4.5 MB",
-      "Size": "4.5 MB",
-      "Size (text)": "4.5 MB",
-      "Size (display)": "4.5 MB",
-      "download_size": "4.5 MB",
-      "download_size_text": "4.5 MB",
-      "download_size_display": "4.5 MB",
-      "size": "4.5 MB",
-      "size_bytes": 4699457,
-      "download_size_bytes": 4699457,
-      "payload_cards": [
-        "Builds/Packs/Built/PACK-FORGE-IDE/Cards/PACK-FORGE-IDE.jpg"
-      ],
-      "pack_models_folder": "Builds/Packs/Built/PACK-FORGE-IDE"
-    },
-    {
       "pack_name": "TCG Experience Card",
       "pack_title": "TCG Experience Card",
       "Title": "TCG Experience Card",
@@ -2931,6 +2646,170 @@
         "Builds/Packs/Built/PACK-FORGE-TCG-Experience-Card/Cards/PACK-FORGE-TCG-Experience-Card.jpg"
       ],
       "pack_models_folder": "Builds/Packs/Built/PACK-FORGE-TCG-Experience-Card"
+    },
+    {
+      "pack_name": "Identifire",
+      "pack_title": "Identifire",
+      "Title": "Identifire",
+      "schema": "cinterforge.pack.thumbnail.v1",
+      "smart_thumbnail": true,
+      "payload_policy": "reference_payload_card",
+      "content_id": "PACK-IDENTIFIRE-Identifire",
+      "legacy_steam_app_id": "4921610",
+      "steam_app_id": "",
+      "steam_app_name": "",
+      "bound_dlcs": [],
+      "installer": {},
+      "models_root": "Packs/Built",
+      "pack_masters_root": "Intermediates/Packs/PackMasters",
+      "staged_packs_root": "Packs/Staged",
+      "plugins_root": "PlugIns",
+      "pack_kind": "Identifire",
+      "pack_type": "Identifire",
+      "pack_section": "Identifire",
+      "steam_section": "Identifire",
+      "pack_group": "Identifire",
+      "Type": "Identifire",
+      "Number": "12",
+      "Publish Date": "2026-12-16",
+      "Description": "",
+      "built_in": false,
+      "pack_card_template": "PACK-IDENTIFIRE-Identifire-4921610",
+      "template_id": "PACK-IDENTIFIRE-Identifire-4921610",
+      "template_path": "Builds/Templates/SVG/Identifire/Packs (7)/IDENTIFIRE-Identifire-4921610/Pack Card/PACK-IDENTIFIRE-Identifire-4921610.svg",
+      "pack_path": "Builds/Templates/SVG/Identifire/Packs (7)/IDENTIFIRE-Identifire-4921610/Pack Card/PACK-IDENTIFIRE-Identifire-4921610.svg",
+      "pack_template_path": "Builds/Templates/SVG/Identifire/Packs (7)/IDENTIFIRE-Identifire-4921610/Pack Card/PACK-IDENTIFIRE-Identifire-4921610.svg",
+      "content_template": "PACK-IDENTIFIRE-Identifire-4921610",
+      "content_template_path": "Builds/Templates/SVG/Identifire/Packs (7)/IDENTIFIRE-Identifire-4921610/Pack Card/PACK-IDENTIFIRE-Identifire-4921610.svg",
+      "template_card_ref": "repo:Builds/Templates/Output/PACK-IDENTIFIRE-Identifire-4921610.jpg",
+      "template_source_ref": "repo:Builds/Templates/Output/PACK-IDENTIFIRE-Identifire-4921610.jpg",
+      "template_card_path": "Builds/Templates/Output/PACK-IDENTIFIRE-Identifire-4921610.jpg",
+      "pack_card_image": "Builds/Intermediates/Packs/PackMasters/PACK-IDENTIFIRE-Identifire.jpg",
+      "pack_archive": "Builds/Intermediates/Packs/PACK-IDENTIFIRE-Identifire.zip",
+      "depends_on": [],
+      "aliases": {},
+      "artifact_name": "PACK-IDENTIFIRE-Identifire",
+      "source_directory": "Builds/Templates/SVG/Identifire/Packs (7)/IDENTIFIRE-Identifire-4921610",
+      "source_sheet": "",
+      "generated_at": "2026-12-16T12:47:08",
+      "cards": [
+        "Builds/Templates/Output/UCREG-MAGIC.jpg",
+        "Builds/Templates/Output/UCREG-POKEMON.jpg",
+        "Builds/Templates/Output/UCREG-YUGIOH.jpg"
+      ],
+      "card_references": [
+        {
+          "id": "UCREG-MAGIC",
+          "kind": "template-card",
+          "card": "Builds/Templates/Output/UCREG-MAGIC.jpg"
+        },
+        {
+          "id": "UCREG-POKEMON",
+          "kind": "template-card",
+          "card": "Builds/Templates/Output/UCREG-POKEMON.jpg"
+        },
+        {
+          "id": "UCREG-YUGIOH",
+          "kind": "template-card",
+          "card": "Builds/Templates/Output/UCREG-YUGIOH.jpg"
+        }
+      ],
+      "authored_card_ids": [
+        "UCREG-MAGIC",
+        "UCREG-POKEMON",
+        "UCREG-YUGIOH"
+      ],
+      "contents": [
+        {
+          "title": "UCREG-MAGIC",
+          "name": "UCREG-MAGIC",
+          "kind": "template",
+          "role": "template_or_support",
+          "platform": "all",
+          "card": "Builds/Templates/Output/UCREG-MAGIC.jpg",
+          "card_type": "",
+          "template_id": "UCREG-MAGIC",
+          "download_size": ""
+        },
+        {
+          "title": "UCREG-POKEMON",
+          "name": "UCREG-POKEMON",
+          "kind": "template",
+          "role": "template_or_support",
+          "platform": "all",
+          "card": "Builds/Templates/Output/UCREG-POKEMON.jpg",
+          "card_type": "",
+          "template_id": "UCREG-POKEMON",
+          "download_size": ""
+        },
+        {
+          "title": "UCREG-YUGIOH",
+          "name": "UCREG-YUGIOH",
+          "kind": "template",
+          "role": "template_or_support",
+          "platform": "all",
+          "card": "Builds/Templates/Output/UCREG-YUGIOH.jpg",
+          "card_type": "",
+          "template_id": "UCREG-YUGIOH",
+          "download_size": ""
+        }
+      ],
+      "included_cards": [
+        {
+          "title": "UCREG-MAGIC",
+          "name": "UCREG-MAGIC",
+          "kind": "template",
+          "role": "template_or_support",
+          "platform": "all",
+          "card": "Builds/Templates/Output/UCREG-MAGIC.jpg",
+          "card_type": "",
+          "template_id": "UCREG-MAGIC",
+          "download_size": ""
+        },
+        {
+          "title": "UCREG-POKEMON",
+          "name": "UCREG-POKEMON",
+          "kind": "template",
+          "role": "template_or_support",
+          "platform": "all",
+          "card": "Builds/Templates/Output/UCREG-POKEMON.jpg",
+          "card_type": "",
+          "template_id": "UCREG-POKEMON",
+          "download_size": ""
+        },
+        {
+          "title": "UCREG-YUGIOH",
+          "name": "UCREG-YUGIOH",
+          "kind": "template",
+          "role": "template_or_support",
+          "platform": "all",
+          "card": "Builds/Templates/Output/UCREG-YUGIOH.jpg",
+          "card_type": "",
+          "template_id": "UCREG-YUGIOH",
+          "download_size": ""
+        }
+      ],
+      "content_count": 3,
+      "missing_cards": [],
+      "missing_count": 0,
+      "uci": "CINTERPLGN20261215PACK-IDE#96en",
+      "card_type": "CINTER-PACK",
+      "Download Size": "3.5 MB",
+      "Download Size (text)": "3.5 MB",
+      "Download Size (display)": "3.5 MB",
+      "Size": "3.5 MB",
+      "Size (text)": "3.5 MB",
+      "Size (display)": "3.5 MB",
+      "download_size": "3.5 MB",
+      "download_size_text": "3.5 MB",
+      "download_size_display": "3.5 MB",
+      "size": "3.5 MB",
+      "size_bytes": 3660588,
+      "download_size_bytes": 3660588,
+      "payload_cards": [
+        "Builds/Packs/Built/PACK-IDENTIFIRE-Identifire/Cards/PACK-IDENTIFIRE-Identifire.jpg"
+      ],
+      "pack_models_folder": "Builds/Packs/Built/PACK-IDENTIFIRE-Identifire"
     },
     {
       "pack_name": "Magic The Gathering",
@@ -3279,11 +3158,11 @@
       "built_in": false,
       "pack_card_template": "PACK-STORY-All-Things-Devours",
       "template_id": "PACK-STORY-All-Things-Devours",
-      "template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-All-Things-Devours-4720940/Pack Card/PACK-STORY-All-Things-Devours.svg",
-      "pack_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-All-Things-Devours-4720940/Pack Card/PACK-STORY-All-Things-Devours.svg",
-      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-All-Things-Devours-4720940/Pack Card/PACK-STORY-All-Things-Devours.svg",
+      "template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-All-Things-Devours-4720940/Pack Card/PACK-STORY-All-Things-Devours.svg",
+      "pack_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-All-Things-Devours-4720940/Pack Card/PACK-STORY-All-Things-Devours.svg",
+      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-All-Things-Devours-4720940/Pack Card/PACK-STORY-All-Things-Devours.svg",
       "content_template": "PACK-STORY-All-Things-Devours",
-      "content_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-All-Things-Devours-4720940/Pack Card/PACK-STORY-All-Things-Devours.svg",
+      "content_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-All-Things-Devours-4720940/Pack Card/PACK-STORY-All-Things-Devours.svg",
       "template_card_ref": "repo:Builds/Templates/Output/PACK-STORY-All-Things-Devours.jpg",
       "template_source_ref": "repo:Builds/Templates/Output/PACK-STORY-All-Things-Devours.jpg",
       "template_card_path": "Builds/Templates/Output/PACK-STORY-All-Things-Devours.jpg",
@@ -3292,9 +3171,9 @@
       "depends_on": [],
       "aliases": {},
       "artifact_name": "PACK-STORY-All-Things-Devours",
-      "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-All-Things-Devours-4720940",
+      "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/STORY-All-Things-Devours-4720940",
       "source_sheet": "",
-      "generated_at": "2026-12-15T21:03:29",
+      "generated_at": "2026-12-16T10:14:24",
       "cards": [
         "Builds/Templates/Output/STORY-All-Things-Devours.jpg"
       ],
@@ -3349,8 +3228,8 @@
       "download_size_text": "3.4 MB",
       "download_size_display": "3.4 MB",
       "size": "3.4 MB",
-      "size_bytes": 3514629,
-      "download_size_bytes": 3514629,
+      "size_bytes": 3514653,
+      "download_size_bytes": 3514653,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-All-Things-Devours/Cards/PACK-STORY-All-Things-Devours.jpg"
       ],
@@ -3385,11 +3264,11 @@
       "built_in": false,
       "pack_card_template": "PACK-STORY-Colossal-Cave-Adventure",
       "template_id": "PACK-STORY-Colossal-Cave-Adventure",
-      "template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Colossal-Cave-Adventure-4921360/Pack Card/PACK-STORY-Colossal-Cave-Adventure.svg",
-      "pack_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Colossal-Cave-Adventure-4921360/Pack Card/PACK-STORY-Colossal-Cave-Adventure.svg",
-      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Colossal-Cave-Adventure-4921360/Pack Card/PACK-STORY-Colossal-Cave-Adventure.svg",
+      "template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Colossal-Cave-Adventure-4921360/Pack Card/PACK-STORY-Colossal-Cave-Adventure.svg",
+      "pack_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Colossal-Cave-Adventure-4921360/Pack Card/PACK-STORY-Colossal-Cave-Adventure.svg",
+      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Colossal-Cave-Adventure-4921360/Pack Card/PACK-STORY-Colossal-Cave-Adventure.svg",
       "content_template": "PACK-STORY-Colossal-Cave-Adventure",
-      "content_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Colossal-Cave-Adventure-4921360/Pack Card/PACK-STORY-Colossal-Cave-Adventure.svg",
+      "content_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Colossal-Cave-Adventure-4921360/Pack Card/PACK-STORY-Colossal-Cave-Adventure.svg",
       "template_card_ref": "repo:Builds/Templates/Output/PACK-STORY-Colossal-Cave-Adventure.jpg",
       "template_source_ref": "repo:Builds/Templates/Output/PACK-STORY-Colossal-Cave-Adventure.jpg",
       "template_card_path": "Builds/Templates/Output/PACK-STORY-Colossal-Cave-Adventure.jpg",
@@ -3398,9 +3277,9 @@
       "depends_on": [],
       "aliases": {},
       "artifact_name": "PACK-STORY-Colossal-Cave-Adventure",
-      "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Colossal-Cave-Adventure-4921360",
+      "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Colossal-Cave-Adventure-4921360",
       "source_sheet": "",
-      "generated_at": "2026-12-15T21:03:29",
+      "generated_at": "2026-12-16T10:14:24",
       "cards": [
         "Builds/Templates/Output/STORY-Colossal-Cave-Adventure.jpg"
       ],
@@ -3455,8 +3334,8 @@
       "download_size_text": "3.6 MB",
       "download_size_display": "3.6 MB",
       "size": "3.6 MB",
-      "size_bytes": 3777101,
-      "download_size_bytes": 3777101,
+      "size_bytes": 3777110,
+      "download_size_bytes": 3777110,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-Colossal-Cave-Adventure/Cards/PACK-STORY-Colossal-Cave-Adventure.jpg"
       ],
@@ -3491,11 +3370,11 @@
       "built_in": false,
       "pack_card_template": "PACK-STORY-CraftMaster-University",
       "template_id": "PACK-STORY-CraftMaster-University",
-      "template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-CraftMaster-University-000002/Pack Card/PACK-STORY-CraftMaster-University.svg",
-      "pack_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-CraftMaster-University-000002/Pack Card/PACK-STORY-CraftMaster-University.svg",
-      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-CraftMaster-University-000002/Pack Card/PACK-STORY-CraftMaster-University.svg",
+      "template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-CraftMaster-University-000002/Pack Card/PACK-STORY-CraftMaster-University.svg",
+      "pack_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-CraftMaster-University-000002/Pack Card/PACK-STORY-CraftMaster-University.svg",
+      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-CraftMaster-University-000002/Pack Card/PACK-STORY-CraftMaster-University.svg",
       "content_template": "PACK-STORY-CraftMaster-University",
-      "content_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-CraftMaster-University-000002/Pack Card/PACK-STORY-CraftMaster-University.svg",
+      "content_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-CraftMaster-University-000002/Pack Card/PACK-STORY-CraftMaster-University.svg",
       "template_card_ref": "repo:Builds/Templates/Output/PACK-STORY-CraftMaster-University.jpg",
       "template_source_ref": "repo:Builds/Templates/Output/PACK-STORY-CraftMaster-University.jpg",
       "template_card_path": "Builds/Templates/Output/PACK-STORY-CraftMaster-University.jpg",
@@ -3504,9 +3383,9 @@
       "depends_on": [],
       "aliases": {},
       "artifact_name": "PACK-STORY-CraftMaster-University",
-      "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-CraftMaster-University-000002",
+      "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/STORY-CraftMaster-University-000002",
       "source_sheet": "",
-      "generated_at": "2026-12-15T21:03:30",
+      "generated_at": "2026-12-16T10:14:25",
       "cards": [
         "Builds/Templates/Output/STORY-CraftMaster-University.jpg"
       ],
@@ -3561,8 +3440,8 @@
       "download_size_text": "9.6 MB",
       "download_size_display": "9.6 MB",
       "size": "9.6 MB",
-      "size_bytes": 10112005,
-      "download_size_bytes": 10112005,
+      "size_bytes": 10111994,
+      "download_size_bytes": 10111994,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-CraftMaster-University/Cards/PACK-STORY-CraftMaster-University.jpg"
       ],
@@ -3597,11 +3476,11 @@
       "built_in": false,
       "pack_card_template": "PACK-STORY-Dracula",
       "template_id": "PACK-STORY-Dracula",
-      "template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Dracula-4921620/Pack Card/PACK-STORY-Dracula.svg",
-      "pack_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Dracula-4921620/Pack Card/PACK-STORY-Dracula.svg",
-      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Dracula-4921620/Pack Card/PACK-STORY-Dracula.svg",
+      "template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Dracula-4921620/Pack Card/PACK-STORY-Dracula.svg",
+      "pack_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Dracula-4921620/Pack Card/PACK-STORY-Dracula.svg",
+      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Dracula-4921620/Pack Card/PACK-STORY-Dracula.svg",
       "content_template": "PACK-STORY-Dracula",
-      "content_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Dracula-4921620/Pack Card/PACK-STORY-Dracula.svg",
+      "content_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Dracula-4921620/Pack Card/PACK-STORY-Dracula.svg",
       "template_card_ref": "repo:Builds/Templates/Output/PACK-STORY-Dracula.jpg",
       "template_source_ref": "repo:Builds/Templates/Output/PACK-STORY-Dracula.jpg",
       "template_card_path": "Builds/Templates/Output/PACK-STORY-Dracula.jpg",
@@ -3610,9 +3489,9 @@
       "depends_on": [],
       "aliases": {},
       "artifact_name": "PACK-STORY-Dracula",
-      "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Dracula-4921620",
+      "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Dracula-4921620",
       "source_sheet": "",
-      "generated_at": "2026-12-15T21:03:31",
+      "generated_at": "2026-12-16T10:14:26",
       "cards": [
         "Builds/Templates/Output/STORY-Dracula.jpg"
       ],
@@ -3667,8 +3546,8 @@
       "download_size_text": "4.2 MB",
       "download_size_display": "4.2 MB",
       "size": "4.2 MB",
-      "size_bytes": 4429184,
-      "download_size_bytes": 4429184,
+      "size_bytes": 4429190,
+      "download_size_bytes": 4429190,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-Dracula/Cards/PACK-STORY-Dracula.jpg"
       ],
@@ -3703,11 +3582,11 @@
       "built_in": false,
       "pack_card_template": "PACK-STORY-Frobozz",
       "template_id": "PACK-STORY-Frobozz",
-      "template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Frobozz-4720950/Pack Card/PACK-STORY-Frobozz.svg",
-      "pack_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Frobozz-4720950/Pack Card/PACK-STORY-Frobozz.svg",
-      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Frobozz-4720950/Pack Card/PACK-STORY-Frobozz.svg",
+      "template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Frobozz-4720950/Pack Card/PACK-STORY-Frobozz.svg",
+      "pack_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Frobozz-4720950/Pack Card/PACK-STORY-Frobozz.svg",
+      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Frobozz-4720950/Pack Card/PACK-STORY-Frobozz.svg",
       "content_template": "PACK-STORY-Frobozz",
-      "content_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Frobozz-4720950/Pack Card/PACK-STORY-Frobozz.svg",
+      "content_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Frobozz-4720950/Pack Card/PACK-STORY-Frobozz.svg",
       "template_card_ref": "repo:Builds/Templates/Output/PACK-STORY-Frobozz.jpg",
       "template_source_ref": "repo:Builds/Templates/Output/PACK-STORY-Frobozz.jpg",
       "template_card_path": "Builds/Templates/Output/PACK-STORY-Frobozz.jpg",
@@ -3716,9 +3595,9 @@
       "depends_on": [],
       "aliases": {},
       "artifact_name": "PACK-STORY-Frobozz",
-      "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Frobozz-4720950",
+      "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Frobozz-4720950",
       "source_sheet": "",
-      "generated_at": "2026-12-15T21:03:32",
+      "generated_at": "2026-12-16T10:14:27",
       "cards": [],
       "card_references": [
         {
@@ -3787,11 +3666,11 @@
       "built_in": false,
       "pack_card_template": "PACK-STORY-The-Library-of-Horror",
       "template_id": "PACK-STORY-The-Library-of-Horror",
-      "template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-The-Library-of-Horror-4921780/Pack Card/PACK-STORY-The-Library-of-Horror.svg",
-      "pack_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-The-Library-of-Horror-4921780/Pack Card/PACK-STORY-The-Library-of-Horror.svg",
-      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-The-Library-of-Horror-4921780/Pack Card/PACK-STORY-The-Library-of-Horror.svg",
+      "template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-The-Library-of-Horror-4921780/Pack Card/PACK-STORY-The-Library-of-Horror.svg",
+      "pack_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-The-Library-of-Horror-4921780/Pack Card/PACK-STORY-The-Library-of-Horror.svg",
+      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-The-Library-of-Horror-4921780/Pack Card/PACK-STORY-The-Library-of-Horror.svg",
       "content_template": "PACK-STORY-The-Library-of-Horror",
-      "content_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-The-Library-of-Horror-4921780/Pack Card/PACK-STORY-The-Library-of-Horror.svg",
+      "content_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-The-Library-of-Horror-4921780/Pack Card/PACK-STORY-The-Library-of-Horror.svg",
       "template_card_ref": "repo:Builds/Templates/Output/PACK-STORY-The-Library-of-Horror.jpg",
       "template_source_ref": "repo:Builds/Templates/Output/PACK-STORY-The-Library-of-Horror.jpg",
       "template_card_path": "Builds/Templates/Output/PACK-STORY-The-Library-of-Horror.jpg",
@@ -3800,9 +3679,9 @@
       "depends_on": [],
       "aliases": {},
       "artifact_name": "PACK-STORY-The-Library-of-Horror",
-      "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-The-Library-of-Horror-4921780",
+      "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/STORY-The-Library-of-Horror-4921780",
       "source_sheet": "",
-      "generated_at": "2026-12-15T21:03:32",
+      "generated_at": "2026-12-16T10:14:27",
       "cards": [
         "Builds/Templates/Output/STORY-The-Library-of-Horror.jpg"
       ],
@@ -3857,8 +3736,8 @@
       "download_size_text": "3.2 MB",
       "download_size_display": "3.2 MB",
       "size": "3.2 MB",
-      "size_bytes": 3339822,
-      "download_size_bytes": 3339822,
+      "size_bytes": 3339849,
+      "download_size_bytes": 3339849,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-The-Library-of-Horror/Cards/PACK-STORY-The-Library-of-Horror.jpg"
       ],
@@ -3893,11 +3772,11 @@
       "built_in": false,
       "pack_card_template": "PACK-STORY-Welcome-To-The-Lobby",
       "template_id": "PACK-STORY-Welcome-To-The-Lobby",
-      "template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Welcome-To-The-Lobby-000001/Pack Card/PACK-STORY-Welcome-To-The-Lobby.svg",
-      "pack_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Welcome-To-The-Lobby-000001/Pack Card/PACK-STORY-Welcome-To-The-Lobby.svg",
-      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Welcome-To-The-Lobby-000001/Pack Card/PACK-STORY-Welcome-To-The-Lobby.svg",
+      "template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Welcome-To-The-Lobby-000001/Pack Card/PACK-STORY-Welcome-To-The-Lobby.svg",
+      "pack_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Welcome-To-The-Lobby-000001/Pack Card/PACK-STORY-Welcome-To-The-Lobby.svg",
+      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Welcome-To-The-Lobby-000001/Pack Card/PACK-STORY-Welcome-To-The-Lobby.svg",
       "content_template": "PACK-STORY-Welcome-To-The-Lobby",
-      "content_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Welcome-To-The-Lobby-000001/Pack Card/PACK-STORY-Welcome-To-The-Lobby.svg",
+      "content_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Welcome-To-The-Lobby-000001/Pack Card/PACK-STORY-Welcome-To-The-Lobby.svg",
       "template_card_ref": "repo:Builds/Templates/Output/PACK-STORY-Welcome-To-The-Lobby.jpg",
       "template_source_ref": "repo:Builds/Templates/Output/PACK-STORY-Welcome-To-The-Lobby.jpg",
       "template_card_path": "Builds/Templates/Output/PACK-STORY-Welcome-To-The-Lobby.jpg",
@@ -3906,9 +3785,9 @@
       "depends_on": [],
       "aliases": {},
       "artifact_name": "PACK-STORY-Welcome-To-The-Lobby",
-      "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Welcome-To-The-Lobby-000001",
+      "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Welcome-To-The-Lobby-000001",
       "source_sheet": "",
-      "generated_at": "2026-12-15T21:03:33",
+      "generated_at": "2026-12-16T10:14:28",
       "cards": [
         "Builds/Templates/Output/STORY-Lets-All-Go-to-the-Lobby.jpg"
       ],
@@ -3963,8 +3842,8 @@
       "download_size_text": "63 MB",
       "download_size_display": "63 MB",
       "size": "63 MB",
-      "size_bytes": 65773547,
-      "download_size_bytes": 65773547,
+      "size_bytes": 65773557,
+      "download_size_bytes": 65773557,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-Welcome-To-The-Lobby/Cards/PACK-STORY-Welcome-To-The-Lobby.jpg"
       ],
@@ -3999,11 +3878,11 @@
       "built_in": false,
       "pack_card_template": "PACK-STORY-Zork-I-The-Great-Underground-Empire",
       "template_id": "PACK-STORY-Zork-I-The-Great-Underground-Empire",
-      "template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Zork-I-The-Great-Underground-Empire-4720960/Pack Card/PACK-STORY-Zork-I-The-Great-Underground-Empire.svg",
-      "pack_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Zork-I-The-Great-Underground-Empire-4720960/Pack Card/PACK-STORY-Zork-I-The-Great-Underground-Empire.svg",
-      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Zork-I-The-Great-Underground-Empire-4720960/Pack Card/PACK-STORY-Zork-I-The-Great-Underground-Empire.svg",
+      "template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Zork-I-The-Great-Underground-Empire-4720960/Pack Card/PACK-STORY-Zork-I-The-Great-Underground-Empire.svg",
+      "pack_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Zork-I-The-Great-Underground-Empire-4720960/Pack Card/PACK-STORY-Zork-I-The-Great-Underground-Empire.svg",
+      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Zork-I-The-Great-Underground-Empire-4720960/Pack Card/PACK-STORY-Zork-I-The-Great-Underground-Empire.svg",
       "content_template": "PACK-STORY-Zork-I-The-Great-Underground-Empire",
-      "content_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Zork-I-The-Great-Underground-Empire-4720960/Pack Card/PACK-STORY-Zork-I-The-Great-Underground-Empire.svg",
+      "content_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Zork-I-The-Great-Underground-Empire-4720960/Pack Card/PACK-STORY-Zork-I-The-Great-Underground-Empire.svg",
       "template_card_ref": "repo:Builds/Templates/Output/PACK-STORY-Zork-I-The-Great-Underground-Empire.jpg",
       "template_source_ref": "repo:Builds/Templates/Output/PACK-STORY-Zork-I-The-Great-Underground-Empire.jpg",
       "template_card_path": "Builds/Templates/Output/PACK-STORY-Zork-I-The-Great-Underground-Empire.jpg",
@@ -4012,9 +3891,9 @@
       "depends_on": [],
       "aliases": {},
       "artifact_name": "PACK-STORY-Zork-I-The-Great-Underground-Empire",
-      "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Zork-I-The-Great-Underground-Empire-4720960",
+      "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Zork-I-The-Great-Underground-Empire-4720960",
       "source_sheet": "",
-      "generated_at": "2026-12-15T21:03:35",
+      "generated_at": "2026-12-16T10:14:30",
       "cards": [
         "Builds/Templates/Output/STORY-Zork-I-The-Great-Underground-Empire.jpg"
       ],
@@ -4069,8 +3948,8 @@
       "download_size_text": "3.6 MB",
       "download_size_display": "3.6 MB",
       "size": "3.6 MB",
-      "size_bytes": 3817024,
-      "download_size_bytes": 3817024,
+      "size_bytes": 3817084,
+      "download_size_bytes": 3817084,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-Zork-I-The-Great-Underground-Empire/Cards/PACK-STORY-Zork-I-The-Great-Underground-Empire.jpg"
       ],
@@ -4105,11 +3984,11 @@
       "built_in": false,
       "pack_card_template": "PACK-STORY-Zork-II-The-Wizard-of-Frobozz",
       "template_id": "PACK-STORY-Zork-II-The-Wizard-of-Frobozz",
-      "template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Zork-II-The-Wizard-of-Frobozz-4720970/Pack Card/PACK-STORY-Zork-II-The-Wizard-of-Frobozz.svg",
-      "pack_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Zork-II-The-Wizard-of-Frobozz-4720970/Pack Card/PACK-STORY-Zork-II-The-Wizard-of-Frobozz.svg",
-      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Zork-II-The-Wizard-of-Frobozz-4720970/Pack Card/PACK-STORY-Zork-II-The-Wizard-of-Frobozz.svg",
+      "template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Zork-II-The-Wizard-of-Frobozz-4720970/Pack Card/PACK-STORY-Zork-II-The-Wizard-of-Frobozz.svg",
+      "pack_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Zork-II-The-Wizard-of-Frobozz-4720970/Pack Card/PACK-STORY-Zork-II-The-Wizard-of-Frobozz.svg",
+      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Zork-II-The-Wizard-of-Frobozz-4720970/Pack Card/PACK-STORY-Zork-II-The-Wizard-of-Frobozz.svg",
       "content_template": "PACK-STORY-Zork-II-The-Wizard-of-Frobozz",
-      "content_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Zork-II-The-Wizard-of-Frobozz-4720970/Pack Card/PACK-STORY-Zork-II-The-Wizard-of-Frobozz.svg",
+      "content_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Zork-II-The-Wizard-of-Frobozz-4720970/Pack Card/PACK-STORY-Zork-II-The-Wizard-of-Frobozz.svg",
       "template_card_ref": "repo:Builds/Templates/Output/PACK-STORY-Zork-II-The-Wizard-of-Frobozz.jpg",
       "template_source_ref": "repo:Builds/Templates/Output/PACK-STORY-Zork-II-The-Wizard-of-Frobozz.jpg",
       "template_card_path": "Builds/Templates/Output/PACK-STORY-Zork-II-The-Wizard-of-Frobozz.jpg",
@@ -4118,9 +3997,9 @@
       "depends_on": [],
       "aliases": {},
       "artifact_name": "PACK-STORY-Zork-II-The-Wizard-of-Frobozz",
-      "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Zork-II-The-Wizard-of-Frobozz-4720970",
+      "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Zork-II-The-Wizard-of-Frobozz-4720970",
       "source_sheet": "",
-      "generated_at": "2026-12-15T21:03:35",
+      "generated_at": "2026-12-16T10:14:30",
       "cards": [
         "Builds/Templates/Output/STORY-Zork-II-The-Wizard-of-Frobozz.jpg"
       ],
@@ -4175,8 +4054,8 @@
       "download_size_text": "3.7 MB",
       "download_size_display": "3.7 MB",
       "size": "3.7 MB",
-      "size_bytes": 3870154,
-      "download_size_bytes": 3870154,
+      "size_bytes": 3870181,
+      "download_size_bytes": 3870181,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-Zork-II-The-Wizard-of-Frobozz/Cards/PACK-STORY-Zork-II-The-Wizard-of-Frobozz.jpg"
       ],
@@ -4211,11 +4090,11 @@
       "built_in": false,
       "pack_card_template": "PACK-STORY-Zork-III-The-Dungeon-Master",
       "template_id": "PACK-STORY-Zork-III-The-Dungeon-Master",
-      "template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Zork-III-The-Dungeon-Master-4720980/Pack Card/PACK-STORY-Zork-III-The-Dungeon-Master.svg",
-      "pack_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Zork-III-The-Dungeon-Master-4720980/Pack Card/PACK-STORY-Zork-III-The-Dungeon-Master.svg",
-      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Zork-III-The-Dungeon-Master-4720980/Pack Card/PACK-STORY-Zork-III-The-Dungeon-Master.svg",
+      "template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Zork-III-The-Dungeon-Master-4720980/Pack Card/PACK-STORY-Zork-III-The-Dungeon-Master.svg",
+      "pack_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Zork-III-The-Dungeon-Master-4720980/Pack Card/PACK-STORY-Zork-III-The-Dungeon-Master.svg",
+      "pack_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Zork-III-The-Dungeon-Master-4720980/Pack Card/PACK-STORY-Zork-III-The-Dungeon-Master.svg",
       "content_template": "PACK-STORY-Zork-III-The-Dungeon-Master",
-      "content_template_path": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Zork-III-The-Dungeon-Master-4720980/Pack Card/PACK-STORY-Zork-III-The-Dungeon-Master.svg",
+      "content_template_path": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Zork-III-The-Dungeon-Master-4720980/Pack Card/PACK-STORY-Zork-III-The-Dungeon-Master.svg",
       "template_card_ref": "repo:Builds/Templates/Output/PACK-STORY-Zork-III-The-Dungeon-Master.jpg",
       "template_source_ref": "repo:Builds/Templates/Output/PACK-STORY-Zork-III-The-Dungeon-Master.jpg",
       "template_card_path": "Builds/Templates/Output/PACK-STORY-Zork-III-The-Dungeon-Master.jpg",
@@ -4224,9 +4103,9 @@
       "depends_on": [],
       "aliases": {},
       "artifact_name": "PACK-STORY-Zork-III-The-Dungeon-Master",
-      "source_directory": "Builds/Templates/SVG/IDE/Packs (13)/STORY-Zork-III-The-Dungeon-Master-4720980",
+      "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Zork-III-The-Dungeon-Master-4720980",
       "source_sheet": "",
-      "generated_at": "2026-12-15T21:03:36",
+      "generated_at": "2026-12-16T10:14:31",
       "cards": [
         "Builds/Templates/Output/STORY-Zork-III-The-Dungeon-Master.jpg"
       ],
@@ -4281,8 +4160,8 @@
       "download_size_text": "3.7 MB",
       "download_size_display": "3.7 MB",
       "size": "3.7 MB",
-      "size_bytes": 3854631,
-      "download_size_bytes": 3854631,
+      "size_bytes": 3854652,
+      "download_size_bytes": 3854652,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-Zork-III-The-Dungeon-Master/Cards/PACK-STORY-Zork-III-The-Dungeon-Master.jpg"
       ],

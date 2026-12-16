@@ -55,11 +55,12 @@ def _valid_web(builds: Path, tool: str) -> bool:
 
 def setup(workspace: Path, builds: Path, *, refresh: bool = False) -> None:
     """Delegate each browser product to its WebApp-owned lifecycle file."""
-    from web_lifecycle import code, voxel, plugins, ifplayer, companion
+    from web_lifecycle import code, voxel, plugins, ifplayer, companion, creative_tools
     workspace = workspace.resolve()
     builds = builds.resolve()
     for name, (env, url) in SOURCES.items():
         ensure_checkout(workspace, builds, name, env, url)
+    creative_tools.setup(workspace, builds)
     ifplayer.execute('setup', builds, inspect_only=True)
     code.setup(workspace, builds, refresh=refresh)
     voxel.setup(workspace, builds, refresh=refresh)

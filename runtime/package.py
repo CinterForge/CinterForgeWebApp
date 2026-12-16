@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Package the ONE CinterForge Hugo WebApp and its owned standalone API.
 
-CodeOSS and Blockbench/Voxel are packaged into the compiled Hugo site.
-Converter is a separate native application and is not a WebApp dependency.
+CodeOSS, Blockbench/Voxel, Converter browser assets and Terrain Atelier are
+packaged into the compiled Hugo site. Native services remain separate.
 """
 from __future__ import annotations
 
@@ -105,7 +105,10 @@ def build(repo: Path, builds: Path, corporate_output: Path | None = None) -> Pat
     if not (site / 'index.html').is_file():
         raise RuntimeError(f'Hugo must build the integrated site first: {site}/index.html')
     for requirement in ('codeoss/out/vs/code/browser/workbench/workbench.html',
-                        'blockbench/index.html'):
+                        'blockbench/index.html',
+                        'creative-suite/media-encoder/MediaEncoder/index.html',
+                        'creative-suite/media-encoder/DataSources/index.html',
+                        'terrain-atelier/index.html'):
         if not (site / requirement).is_file():
             raise RuntimeError(f'Integrated WebApp is incomplete: {requirement}')
     for requirement in ('index.html', 'products/cinterforge-desktop/index.html',
@@ -162,7 +165,7 @@ def build(repo: Path, builds: Path, corporate_output: Path | None = None) -> Pat
         (candidate / 'manifest.json').write_text(json.dumps({
             'schema': SCHEMA, 'version': VERSION,
             'launchable_webapps': ['CinterForgeWebApp'],
-            'embedded': ['CodeOSS', 'Voxel/Blockbench'],
+            'embedded': ['CodeOSS', 'Voxel/Blockbench', 'Converter', 'TerrainAtelier'],
             'files': asset_digests,
         }, indent=2, sort_keys=True) + '\n')
         # Complete and validate the immutable archive while the candidate is

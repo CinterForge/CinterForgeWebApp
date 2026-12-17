@@ -2446,18 +2446,21 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
     const localPreview = this.Web.enabled && this.gWebExecutionMode === "dev" && this.gWorkspaceLocalPreview === true &&
         /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
     const nativeHost = window.CINTERFORGE_DESKTOP_HOST === true;
+    const terminalDebug = nativeHost && document.documentElement.dataset.cinterBrowserDebug === "true";
     const frame = document.createElement("iframe");
     frame.className = "shared-product-workspace__tool";
     frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-downloads");
     const select = (tool, button) => {
         for (const child of actions.children) child.setAttribute("aria-pressed", String(child === button));
         frame.title = tool.label;
-        frame.src = new URL(tool.url || tool.route, window.location.href).href;
-        // Remote public surfaces may disallow embedding. Keep their actual
-        // destination available without granting cross-origin access.
-        frame.setAttribute("sandbox", tool.url
-            ? "allow-scripts allow-forms allow-downloads"
-            : "allow-scripts allow-same-origin allow-forms allow-downloads");
+        const destination = new URL(tool.url || tool.route, window.location.href);
+        // These two authored public surfaces need their own origin to access
+        // their own APIs. They remain cross-origin to the private Terminal.
+        const approvedPublic = ["https://candlewood.ucreg.io", "https://cinterforge.ucreg.io"].includes(destination.origin);
+        frame.setAttribute("sandbox", !tool.url || approvedPublic
+            ? "allow-scripts allow-same-origin allow-forms allow-downloads"
+            : "allow-scripts allow-forms allow-downloads");
+        frame.src = destination.href;
     };
     const mounted = new Set();
     const addTools = () => {
@@ -2465,7 +2468,7 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
             const key = tool.route || tool.url;
             // Dev shows the authored local tool surface regardless of commercial
             // ownership. The tool's owner still reports actual service readiness.
-            if (mounted.has(key) || (tool.localOnly && !nativeHost && !localPreview) ||
+            if (mounted.has(key) || (terminalDebug && tool.capability) || (tool.localOnly && !nativeHost && !localPreview) ||
                 (tool.capability && !localPreview && capabilities[tool.capability] !== true)) continue;
             if (tool.localOnly && tool.url) {
                 link(actions, tool.label, tool.url);
@@ -2487,7 +2490,8 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
         }
     };
     addTools();
-    if (localPreview && (entry.name === "Convert" || entry.name === "Voxel")) {
+    if ((localPreview && (entry.name === "Convert" || entry.name === "Voxel")) ||
+        (terminalDebug && entry.name === "Convert")) {
         const status = message("Checking local Converter service…");
         fetch("/creative-suite/media-encoder/api/health", {cache: "no-store", credentials: "same-origin"})
             .then(async response => {
@@ -2496,6 +2500,10 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
                     throw new Error(result.error || "Invalid Converter health response (HTTP " + response.status + ")");
                 }
                 if (this._workspaceNavigation !== navigation) return;
+                if (terminalDebug) {
+                    status.textContent = "Local format inventory connected. Conversion jobs and asset search are not connected in this host yet.";
+                    return;
+                }
                 capabilities.convertAssets = result.converter === true;
                 capabilities.searchAssets = true;
                 status.textContent = result.converter === true ? "Local Converter connected." : "Local Converter connected; native conversion executable is not installed.";

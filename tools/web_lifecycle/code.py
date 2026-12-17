@@ -56,6 +56,7 @@ def build(builds: Path, site: Path, release_dir: Path, zip_tree) -> dict:
     destination = site / 'codeoss'
     result = copy_source_build(source, destination, name)
     archive = 'CinterForgeCode-Web-2026.zip'
-    zip_tree(destination, release_dir / archive)
+    if zip_tree is not None:
+        zip_tree(destination, release_dir / archive)
     return {'path': 'codeoss', 'marker': 'out/vs/code/browser/workbench/workbench.html',
-            'zip': archive, **result}
+            **({'zip': archive} if zip_tree is not None else {}), **result}

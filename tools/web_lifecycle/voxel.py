@@ -27,14 +27,15 @@ def setup(workspace: Path, builds: Path, *, refresh: bool = False) -> None:
         raise RuntimeError('Blockbench browser build is incomplete')
 
 
-def build(builds: Path, site: Path, release_dir: Path, zip_tree) -> dict:
+def build(builds: Path, site: Path, release_dir: Path, zip_tree, *, source: Path | None = None) -> dict:
     """Stage and archive source-built Voxel for the shared WebApp."""
     from build_integrated_webapps import copy_source_build
-    source = builds / 'InteractiveFiction/Blockbench/Web'
+    source = source if source is not None else builds / 'InteractiveFiction/Blockbench/Web'
     if not source.is_dir():
         raise RuntimeError(f'Voxel source-built browser output missing: {source}; run ./Cinter setup web')
     destination = site / 'blockbench'
     result = copy_source_build(source, destination, 'Blockbench')
     archive = 'CinterForgeVoxel-Web-2026.zip'
-    zip_tree(destination, release_dir / archive)
-    return {'path': 'blockbench', 'marker': 'index.html', 'zip': archive, **result}
+    if zip_tree is not None:
+        zip_tree(destination, release_dir / archive)
+    return {'path': 'blockbench', 'marker': 'index.html', **({'zip': archive} if zip_tree is not None else {}), **result}

@@ -28,7 +28,12 @@
                 this.viewport.appendChild(this.track);
                 this.container.appendChild(this.viewport);
             }
-            this.container.classList.add("is-collapsed");
+            if (global.CINTERFORGE_DESKTOP_HOST === true) {
+                this.container.classList.add("is-native-navigation");
+                this._state = "expanded";
+            } else {
+                this.container.classList.add("is-collapsed");
+            }
             this.container.addEventListener("pointerenter", this._expand.bind(this));
             this.container.addEventListener("pointerleave", function () {
                 if (!this.container.classList.contains("is-touch-open")) this._collapse();
@@ -64,7 +69,7 @@
     };
 
     WorkspaceSwitcher.prototype._handleWheel = function (event) {
-        if (!this.viewport || !this.container.classList.contains("is-expanded")) return;
+        if (!this.viewport || (!this.container.classList.contains("is-expanded") && !this.container.classList.contains("is-native-navigation"))) return;
         if (this._activeAnchorFrame) cancelAnimationFrame(this._activeAnchorFrame);
         this._activeAnchorFrame = null;
         var delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
@@ -74,7 +79,7 @@
     };
 
     WorkspaceSwitcher.prototype._expand = function () {
-        if (!this.container) return;
+        if (!this.container || global.CINTERFORGE_DESKTOP_HOST === true) return;
         if (this._state === "opening" || this._state === "expanded" || this._state === "touch-open") return;
         this._state = this.container.classList.contains("is-touch-open") ? "touch-open" : "opening";
         var collapsedWidth = this.container.getBoundingClientRect().width;
@@ -118,7 +123,7 @@
     };
 
     WorkspaceSwitcher.prototype._collapse = function () {
-        if (!this.container) return;
+        if (!this.container || global.CINTERFORGE_DESKTOP_HOST === true) return;
         if (this._state === "collapsed" || this._state === "closing") return;
         this._state = "closing";
         if (this._activeAnchorFrame) cancelAnimationFrame(this._activeAnchorFrame);
@@ -150,7 +155,11 @@
 
     WorkspaceSwitcher.prototype._setExpandedWidth = function () {
         if (!this.container) return;
-        var maxWidth = Math.min(window.innerWidth * 0.5, 1152);
+        var maxWidth = Math.max(120, window.innerWidth - 32);
+        if (global.CINTERFORGE_DESKTOP_HOST === true) {
+            // Profile and menu controls occupy the right-hand edge.
+            maxWidth = Math.max(120, window.innerWidth - 260);
+        }
         this.container.style.width = maxWidth + "px";
     };
 

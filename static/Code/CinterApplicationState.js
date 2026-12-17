@@ -30,7 +30,7 @@ Character to AIControl.
         this.selectedCardsByType = Object.create(null);
         this.selectedTemplatesByType = Object.create(null);
         this.selectedUCIsByType = Object.create(null);
-        this.currentCardType = "experience-tcg";
+        this.currentCardType = "aictrl-full";
         this.currentForgeSession = null;
         this.currentBrewerySession = null;
         this.selectedCollectionCardIdentity = null;
@@ -198,7 +198,7 @@ Character to AIControl.
         },
 
         GetDefaultTemplateForType: function (kind) {
-            kind = this.NormalizeCardType(kind || "experience-tcg") || "experience-tcg";
+            kind = this.NormalizeCardType(kind || "aictrl-full") || "aictrl-full";
             var cfg = this.GetSessionType(kind);
             if (!cfg) {
                 throw new Error("No Forge session is registered for card type: " + kind);
@@ -422,7 +422,7 @@ Character to AIControl.
             return this.BeginForgeSession({
                 source: "implicit",
                 card: this.cinter && this.cinter.gCurrentControlCard ? this.cinter.gCurrentControlCard : null,
-                cardType: this.currentCardType || "experience-tcg"
+                cardType: this.currentCardType || "aictrl-full"
             });
         },
 
@@ -435,7 +435,7 @@ Character to AIControl.
             if (card) return this.GetCardTypeForCard(card, this.currentCardType || "aictrl-full");
             var session = this.currentForgeSession;
             if (session && session.cardType) return this.NormalizeCardType(session.cardType);
-            return this.NormalizeCardType(this.currentCardType || "experience-tcg") || "experience-tcg";
+            return this.NormalizeCardType(this.currentCardType || "aictrl-full") || "aictrl-full";
         },
 
         /*
@@ -560,7 +560,7 @@ Character to AIControl.
             var cinter = this.cinter;
             if (!cinter) return;
             var session = this.currentForgeSession || null;
-            var kind = this.currentCardType || (session && session.cardType) || "experience-tcg";
+            var kind = this.currentCardType || (session && session.cardType) || "aictrl-full";
             var templateName = (session && session.templateName) || this.selectedTemplatesByType[kind] || this.GetDefaultTemplateForType(kind);
             cinter.gCollectionCurrentCardType = kind;
             cinter.gCollectionSelectedCardType = kind;
@@ -595,7 +595,7 @@ Character to AIControl.
         applyCardTypeToCard: function (card, kind, templateName) { return this.ApplySessionTypeToCard(card, kind, templateName); },
         rememberSelectedCard: function (card, kind, uci, templateName) { return this.RememberSelectedCard(card, { cardType: kind, uci: uci, templateName: templateName }); },
         setCurrentCardType: function (kind, templateName) {
-            kind = this.NormalizeCardType(kind || "experience-tcg") || "experience-tcg";
+            kind = this.NormalizeCardType(kind || "aictrl-full") || "aictrl-full";
             this.currentCardType = kind;
             if (templateName) this.selectedTemplatesByType[kind] = this.NormalizeTemplateName(templateName);
             this.SyncLegacyGlobals();

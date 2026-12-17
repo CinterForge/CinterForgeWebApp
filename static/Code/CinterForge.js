@@ -1294,7 +1294,8 @@ Cinter.InitializedCinterServer = function (callback) {
 
         // Do NOT block forever. This is only a bridge-mode hint.
         let bridgeReady = false;
-        if (window.CinterBridge && typeof window.CinterBridge.ready === "function") {
+        if (window.CINTERFORGE_HOST_MODE !== "Terminal" &&
+            window.CinterBridge && typeof window.CinterBridge.ready === "function") {
             try {
                 bridgeReady = await window.CinterBridge.ready(500);
             } catch (e) {
@@ -1307,7 +1308,7 @@ Cinter.InitializedCinterServer = function (callback) {
             this.app_mode = "Desktop";
         } else if (window.uxpHost != undefined) {
             this.app_mode = "Photoshop";
-        } else if (window.CinterBridge && (window.CinterBridge.enabled || bridgeReady)) {
+        } else if (window.CinterBridge?.isSteamHost?.() && (window.CinterBridge.enabled || bridgeReady)) {
             this.app_mode = "Desktop";
         } else if (this.IsIOS()) {
             this.app_mode = "Mobile";
@@ -1320,7 +1321,8 @@ Cinter.InitializedCinterServer = function (callback) {
             : this.viewerServiceBase + "/Code/Workspaces/app_mode.json?mode=" +
             encodeURIComponent(this.app_mode);
 
-        console.log("InitializedCinterServer - Mode: " + this.app_mode);
+        this.host_mode = window.CINTERFORGE_HOST_MODE || (this.Web.enabled ? "Web" : this.app_mode);
+        console.log("InitializedCinterServer - Mode: " + this.app_mode + ", host: " + this.host_mode);
 
         var self = this;
         return new Promise((resolve, reject) => {
@@ -1387,6 +1389,10 @@ Cinter.InitializedCinterServer = function (callback) {
                         }
 
                         self.gDesktopEntitlements = new Set(Array.isArray(app_mode.entitlements) ? app_mode.entitlements : []);
+                        self.gDesktopDevelopmentAccess = window.CINTERFORGE_DESKTOP_HOST === true &&
+                            self.app_mode === "Desktop" && app_mode.entitlement_policy === "developer";
+                        self.gDesktopFullAccess = self.gDesktopDevelopmentAccess &&
+                            app_mode.workspace_access === "Full";
                         self.gWorkspaceCapabilities = app_mode.capabilities || {};
                         self.gWebExecutionMode = self.Web.enabled && app_mode.execution_mode === "dev" &&
                             app_mode.entitlement_policy === "developer" && app_mode.local_preview === true &&
@@ -1711,7 +1717,7 @@ Cinter.DownloadCard = function (commandOrUrl, cb_data, callback) {
 
 Cinter.Initialize3D = function (callback) {
     var gltfURL = "./Assets/3D/Card/Card.gltf"
-    var binURL = "./Assets/3D/Card/Card.bin"
+    var binURL = "./Assets/3D/Card/card.bin"
     this.g3D.initialize(document.getElementById("ThreeDContainerMaster"), gltfURL, binURL, callback)
 }
 
@@ -2384,10 +2390,15 @@ Cinter.InitializeWorkspace = function (workspaceName) {
 // backend capability. Shared workspace metadata is the single navigation list.
 Cinter.IsWorkspaceAvailable = function (entry) {
     const desktop = window.CINTERFORGE_DESKTOP_HOST === true;
-    if (!(entry.featureFlag || []).includes(this.app_mode)) return false;
+    const flags = entry.featureFlag || [];
+    const full = desktop && this.gDesktopFullAccess &&
+        ["Terminal", "Collection", "Cinter", "Forge", "Code", "Publish", "Convert", "Voxel"].includes(entry.name);
+    if (desktop && this.gDesktopFullAccess && !full) return false;
+    if (!full && !flags.includes(this.app_mode)) return false;
     if (entry.nativeWorkspace && !entry.sharedWorkspace && !desktop) return false;
     if (entry.entitlement && this.app_mode !== "Web") {
-        return Boolean(this.gDesktopEntitlements && this.gDesktopEntitlements.has(entry.entitlement));
+        return Boolean((desktop && this.gDesktopDevelopmentAccess) ||
+            (this.gDesktopEntitlements && this.gDesktopEntitlements.has(entry.entitlement)));
     }
     return true;
 };
@@ -3659,7 +3670,7 @@ Cinter.RenderCardWithTemplateAsync = async function (options) {
         artworkUrl = URL.createObjectURL(artworkBlob);
         viewer = new Cinter3D(this);
         var gltfURL = "./Assets/3D/Card/Card.gltf";
-        var binURL = "./Assets/3D/Card/Card.bin";
+        var binURL = "./Assets/3D/Card/card.bin";
         // Automation may already have decoded the template-card payload from the
         // source card.  Pass that bundle straight to Cinter3D so rendering uses the
         // embedded template JSON/assets instead of resolving loose layer files.

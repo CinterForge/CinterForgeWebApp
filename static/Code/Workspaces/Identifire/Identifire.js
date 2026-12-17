@@ -317,7 +317,7 @@ IdentifireWorkspace.prototype = {
 			this.instacardViewerR = new Cinter3D(this.gCinter);
 			this.gCinter.UpdateStatus("Initializing UCReg Viewer...");
 			var gltfURL = "./Assets/3D/Card/Card.gltf";
-			var binURL = "./Assets/3D/Card/Card.bin";
+			var binURL = "./Assets/3D/Card/card.bin";
 			var registryTemplate = this.ResolveRegistryTemplateName();
 			var self = this;
 			if (!registryTemplate) {
@@ -346,7 +346,7 @@ IdentifireWorkspace.prototype = {
 			this.instacardViewerL = new Cinter3D(this.gCinter);
 			this.gCinter.UpdateStatus("Initializing Scan Viewer...");
 			var gltfURL = "./Assets/3D/Card/Card.gltf";
-			var binURL = "./Assets/3D/Card/Card.bin";
+			var binURL = "./Assets/3D/Card/card.bin";
 			var self = this;
 			this.LoadTemplateCardBundle("SOURCE-Timestamp").then(function () {
 				self.ApplyIdentifireViewerTemplateAspect && self.ApplyIdentifireViewerTemplateAspect('left', "SOURCE-Timestamp");

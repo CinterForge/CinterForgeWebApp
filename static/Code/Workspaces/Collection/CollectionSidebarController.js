@@ -667,7 +667,7 @@ CollectionSidebarController.prototype = {
   // Ensures all action menus (global + per-panel) exist.
   ensureCollectionActionMenus: function () {
     this.ensureGlobalCollectionActionMenu();
-    this.ensureSteamOverlayMenu();
+    if (window.CinterBridge?.isSteamHost?.()) this.ensureSteamOverlayMenu();
 
     var root = document.getElementById("collection-workspace") || document;
     var mainTrigger = root.querySelector ? root.querySelector('.global-new-card-action-button') : null;
@@ -692,7 +692,12 @@ CollectionSidebarController.prototype = {
     }
 
     var steamTrigger = root.querySelector ? root.querySelector('[data-collection-steam-overlay-menu-trigger]') : null;
-    if (steamTrigger && !steamTrigger.__collectionSteamOverlayMenuBound) {
+    var steamHost = Boolean(window.CinterBridge?.isSteamHost?.());
+    if (steamTrigger) {
+      steamTrigger.hidden = !steamHost;
+      steamTrigger.style.display = steamHost ? "" : "none";
+    }
+    if (steamHost && steamTrigger && !steamTrigger.__collectionSteamOverlayMenuBound) {
       steamTrigger.__collectionSteamOverlayMenuBound = true;
       var steamControllerThis = this;
       steamTrigger.addEventListener("click", function (event) {
@@ -1842,6 +1847,7 @@ CollectionSidebarController.prototype = {
   },
 
   ensureSteamOverlayMenu: function () {
+    if (!window.CinterBridge?.isSteamHost?.()) return null;
     var menu = document.getElementById("collection-steam-overlay-menu");
     if (menu) {
       this.updateSteamOverlayModeIndicators();
@@ -2181,7 +2187,7 @@ CollectionSidebarController.prototype = {
   },
 
   callSteamOverlayCommand: function (command, label) {
-    if (!command) return false;
+    if (!command || !window.CinterBridge?.isSteamHost?.()) return false;
 
     var displayLabel = String(label || command || "Steam").trim() || "Steam";
     if (!window.CinterBridge || typeof window.CinterBridge.request !== "function") {

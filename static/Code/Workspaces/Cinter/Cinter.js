@@ -2628,6 +2628,11 @@ This override keeps the original UI/rendering code and replaces only the old
     return String(url || "").replace(/#/g, "%23");
   }
 
+  function desktopConversationCardURL(url) {
+    return window.CINTERFORGE_HOST_MODE === "Terminal" && String(url || "").startsWith("/user?")
+      ? "/card-service" + url : url;
+  }
+
   function conversationCardUrl(uci, base) {
     try {
       if (!uci || typeof UCI !== "function") return "";
@@ -3224,9 +3229,9 @@ This override keeps the original UI/rendering code and replaces only the old
         if (self.SetRagStatusText) self.SetRagStatusText(message, status);
       } else if (event.type === "conversation" && event.conversation) {
         self.currentConversationUCI = event.conversation.uci || self.currentConversationUCI || "";
-        self.currentConversationCardUrl = event.conversation.card_uri ||
+        self.currentConversationCardUrl = desktopConversationCardURL(event.conversation.card_uri ||
           event.conversation.card_url ||
-          conversationCardUrl(self.currentConversationUCI, self.gCinter && self.gCinter.viewerServiceBase);
+          conversationCardUrl(self.currentConversationUCI, self.gCinter && self.gCinter.viewerServiceBase));
         self.RenderActiveConversationThumbnail();
         self.RefreshConversationCards();
       } else if (event.type === "error") {
@@ -3344,6 +3349,7 @@ This override keeps the original UI/rendering code and replaces only the old
       var activeClass = isActive ? " is-active" : "";
       var ariaCurrent = isActive ? "true" : "false";
       var thumbUrl = entry && (entry.card_uri || entry.card_url) ? String(entry.card_uri || entry.card_url) : conversationCardUrl(rawUci, base);
+      thumbUrl = desktopConversationCardURL(thumbUrl);
       if (thumbUrl && thumbUrl.indexOf("/user?") === 0 && base) thumbUrl = String(base).replace(/\/$/, "") + thumbUrl;
       thumbUrl = encodeCardUrlHash(thumbUrl);
       var thumb = thumbUrl ? `<span class="cinter-conv-thumb"><img src="${this.EscapeHtml(thumbUrl)}" alt="" loading="lazy"></span>` : `<span class="cinter-conv-thumb cinter-conv-thumb--empty">CONV</span>`;
@@ -3390,7 +3396,7 @@ This override keeps the original UI/rendering code and replaces only the old
       var conv = data.conversation;
       if (conv.uci !== uci) throw new Error("Loaded conversation identity does not match requested UCI");
       this.currentConversationUCI = conv.uci || uci;
-      this.currentConversationCardUrl = conv.card_uri || conv.card_url || conversationCardUrl(this.currentConversationUCI, this.gCinter && this.gCinter.viewerServiceBase);
+      this.currentConversationCardUrl = desktopConversationCardURL(conv.card_uri || conv.card_url || conversationCardUrl(this.currentConversationUCI, this.gCinter && this.gCinter.viewerServiceBase));
       this.SyncConversationActiveState();
       var loadedConvType = normalizeLegacyConvType(conv.conv_type || conv.conversation_type || (conv.template && conv.template.template_id) || "CONV-CINTER");
       this.SetConversationType(loadedConvType, { preserveUci: true });

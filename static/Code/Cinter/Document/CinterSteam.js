@@ -73,6 +73,7 @@ CinterSteam.prototype = {
     initialize: function () {
         var self = this;
 
+        if (window.CINTERFORGE_HOST_MODE === "Terminal") return false;
         if (!window.CinterBridge) {
             console.warn("CinterSteam.initialize: CinterBridge is not available");
             return false;
@@ -88,7 +89,8 @@ CinterSteam.prototype = {
     },
 
     isBridgeAvailable: function () {
-        return !!(window.CinterBridge && typeof window.CinterBridge.request === "function");
+        return !!(window.CinterBridge && window.CinterBridge.isSteamHost?.() &&
+            typeof window.CinterBridge.request === "function");
     },
 
     ready: function (timeoutMs) {
@@ -102,7 +104,7 @@ CinterSteam.prototype = {
         if (!this.isBridgeAvailable()) {
             return Promise.resolve({
                 ok: false,
-                error: "CinterBridge.request is not available",
+                error: "Steam host bridge is unavailable",
                 command: command
             });
         }
@@ -635,7 +637,15 @@ CinterSteam.prototype.loadNativeFeatureInventory = function (force) {
     var mustReload = !this.gNativeFeatureInventoryLoaded || this._nativeFeatureInventoryInvalidated === true;
     if (!mustReload) return Promise.resolve(this.gNativeFeatureInventory || {});
     var self = this;
-    this._nativeFeatureInventoryPromise = this.request('cinterforge.feature.inventory', {}, { timeoutMs: 30000 })
+    // The shared installed-content projection is independent of Steam transport.
+    var request = window.CINTERFORGE_HOST_MODE === "Terminal"
+        ? fetch('/card-service/native/feature-inventory', { cache: 'no-store' }).then(async function (response) {
+            var result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Native inventory HTTP ' + response.status);
+            return result;
+        })
+        : this.request('cinterforge.feature.inventory', {}, { timeoutMs: 30000 });
+    this._nativeFeatureInventoryPromise = request
         .then(function (response) {
             var inventory = response && response.result ? response.result : response;
             if (!inventory || inventory.ok === false) throw new Error((inventory && inventory.error) || 'Native feature inventory unavailable');

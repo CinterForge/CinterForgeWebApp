@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T16:52:08",
+  "generated_at": "2026-12-17T13:56:05",
   "count": 23,
   "cards_folder": "Builds/Intermediates/Packs/PackMasters",
   "intermediates_folder": "Builds/Intermediates/Packs",
@@ -120,18 +120,18 @@
       "missing_count": 0,
       "uci": "CINTERPACK20261215PACK-BRE#1en",
       "card_type": "CINTER-PACK",
-      "Download Size": "6.1 MB",
-      "Download Size (text)": "6.1 MB",
-      "Download Size (display)": "6.1 MB",
-      "Size": "6.1 MB",
-      "Size (text)": "6.1 MB",
-      "Size (display)": "6.1 MB",
-      "download_size": "6.1 MB",
-      "download_size_text": "6.1 MB",
-      "download_size_display": "6.1 MB",
-      "size": "6.1 MB",
-      "size_bytes": 6414085,
-      "download_size_bytes": 6414085,
+      "Download Size": "39 MB",
+      "Download Size (text)": "39 MB",
+      "Download Size (display)": "39 MB",
+      "Size": "39 MB",
+      "Size (text)": "39 MB",
+      "Size (display)": "39 MB",
+      "download_size": "39 MB",
+      "download_size_text": "39 MB",
+      "download_size_display": "39 MB",
+      "size": "39 MB",
+      "size_bytes": 40845935,
+      "download_size_bytes": 40845935,
       "payload_cards": [
         "Builds/Packs/Built/PACK-BREWERY-Magic-The-Gathering-Assistant/Cards/PACK-BREWERY-Magic-The-Gathering-Assistant.jpg"
       ],
@@ -226,18 +226,18 @@
       "missing_count": 0,
       "uci": "CINTERPACK20261215PACK-BRE#2en",
       "card_type": "CINTER-PACK",
-      "Download Size": "6.1 MB",
-      "Download Size (text)": "6.1 MB",
-      "Download Size (display)": "6.1 MB",
-      "Size": "6.1 MB",
-      "Size (text)": "6.1 MB",
-      "Size (display)": "6.1 MB",
-      "download_size": "6.1 MB",
-      "download_size_text": "6.1 MB",
-      "download_size_display": "6.1 MB",
-      "size": "6.1 MB",
-      "size_bytes": 6405784,
-      "download_size_bytes": 6405784,
+      "Download Size": "11 MB",
+      "Download Size (text)": "11 MB",
+      "Download Size (display)": "11 MB",
+      "Size": "11 MB",
+      "Size (text)": "11 MB",
+      "Size (display)": "11 MB",
+      "download_size": "11 MB",
+      "download_size_text": "11 MB",
+      "download_size_display": "11 MB",
+      "size": "11 MB",
+      "size_bytes": 11338012,
+      "download_size_bytes": 11338012,
       "payload_cards": [
         "Builds/Packs/Built/PACK-BREWERY-Pokemon-Assistant/Cards/PACK-BREWERY-Pokemon-Assistant.jpg"
       ],
@@ -332,18 +332,18 @@
       "missing_count": 0,
       "uci": "CINTERPACK20261215PACK-BRE#3en",
       "card_type": "CINTER-PACK",
-      "Download Size": "6.5 MB",
-      "Download Size (text)": "6.5 MB",
-      "Download Size (display)": "6.5 MB",
-      "Size": "6.5 MB",
-      "Size (text)": "6.5 MB",
-      "Size (display)": "6.5 MB",
-      "download_size": "6.5 MB",
-      "download_size_text": "6.5 MB",
-      "download_size_display": "6.5 MB",
-      "size": "6.5 MB",
-      "size_bytes": 6854613,
-      "download_size_bytes": 6854613,
+      "Download Size": "14 MB",
+      "Download Size (text)": "14 MB",
+      "Download Size (display)": "14 MB",
+      "Size": "14 MB",
+      "Size (text)": "14 MB",
+      "Size (display)": "14 MB",
+      "download_size": "14 MB",
+      "download_size_text": "14 MB",
+      "download_size_display": "14 MB",
+      "size": "14 MB",
+      "size_bytes": 14466211,
+      "download_size_bytes": 14466211,
       "payload_cards": [
         "Builds/Packs/Built/PACK-BREWERY-YuGiOh-Assistant/Cards/PACK-BREWERY-YuGiOh-Assistant.jpg"
       ],
@@ -448,8 +448,8 @@
       "download_size_text": "6.3 MB",
       "download_size_display": "6.3 MB",
       "size": "6.3 MB",
-      "size_bytes": 6573339,
-      "download_size_bytes": 6573339,
+      "size_bytes": 6644579,
+      "download_size_bytes": 6644579,
       "payload_cards": [
         "Builds/Packs/Built/PACK-CINTER-Agatha-Assistant/Cards/PACK-CINTER-Agatha-Assistant.jpg"
       ],
@@ -776,18 +776,18 @@
       "missing_count": 0,
       "uci": "CINTERPACK20261215PACK-CIN#5en",
       "card_type": "CINTER-PACK",
-      "Download Size": "706 MB",
-      "Download Size (text)": "706 MB",
-      "Download Size (display)": "706 MB",
-      "Size": "706 MB",
-      "Size (text)": "706 MB",
-      "Size (display)": "706 MB",
-      "download_size": "706 MB",
-      "download_size_text": "706 MB",
-      "download_size_display": "706 MB",
-      "size": "706 MB",
-      "size_bytes": 740788614,
-      "download_size_bytes": 740788614,
+      "Download Size": "712 MB",
+      "Download Size (text)": "712 MB",
+      "Download Size (display)": "712 MB",
+      "Size": "712 MB",
+      "Size (text)": "712 MB",
+      "Size (display)": "712 MB",
+      "download_size": "712 MB",
+      "download_size_text": "712 MB",
+      "download_size_display": "712 MB",
+      "size": "712 MB",
+      "size_bytes": 746303361,
+      "download_size_bytes": 746303361,
       "payload_cards": [
         "Builds/Packs/Built/PACK-CINTER-Cinter-Assistant/Cards/PACK-CINTER-Cinter-Assistant.jpg"
       ],
@@ -950,8 +950,8 @@
       "download_size_text": "5.0 MB",
       "download_size_display": "5.0 MB",
       "size": "5.0 MB",
-      "size_bytes": 5229541,
-      "download_size_bytes": 5229541,
+      "size_bytes": 5238371,
+      "download_size_bytes": 5238371,
       "payload_cards": [
         "Builds/Packs/Built/PACK-COLLECTION-Printing-and-Sharing/Cards/PACK-COLLECTION-Printing-and-Sharing.jpg"
       ],
@@ -1191,18 +1191,18 @@
       "missing_count": 0,
       "uci": "CINTERPACK20261215PACK-FOR#7en",
       "card_type": "CINTER-PACK",
-      "Download Size": "10 MB",
-      "Download Size (text)": "10 MB",
-      "Download Size (display)": "10 MB",
-      "Size": "10 MB",
-      "Size (text)": "10 MB",
-      "Size (display)": "10 MB",
-      "download_size": "10 MB",
-      "download_size_text": "10 MB",
-      "download_size_display": "10 MB",
-      "size": "10 MB",
-      "size_bytes": 10826830,
-      "download_size_bytes": 10826830,
+      "Download Size": "11 MB",
+      "Download Size (text)": "11 MB",
+      "Download Size (display)": "11 MB",
+      "Size": "11 MB",
+      "Size (text)": "11 MB",
+      "Size (display)": "11 MB",
+      "download_size": "11 MB",
+      "download_size_text": "11 MB",
+      "download_size_display": "11 MB",
+      "size": "11 MB",
+      "size_bytes": 11068461,
+      "download_size_bytes": 11068461,
       "payload_cards": [
         "Builds/Packs/Built/PACK-FORGE-AI-Control-Card/Cards/PACK-FORGE-AI-Control-Card.jpg"
       ],
@@ -1442,18 +1442,18 @@
       "missing_count": 0,
       "uci": "CINTERPACK20261215PACK-FOR#8en",
       "card_type": "CINTER-PACK",
-      "Download Size": "16 MB",
-      "Download Size (text)": "16 MB",
-      "Download Size (display)": "16 MB",
-      "Size": "16 MB",
-      "Size (text)": "16 MB",
-      "Size (display)": "16 MB",
-      "download_size": "16 MB",
-      "download_size_text": "16 MB",
-      "download_size_display": "16 MB",
-      "size": "16 MB",
-      "size_bytes": 16578611,
-      "download_size_bytes": 16578611,
+      "Download Size": "20 MB",
+      "Download Size (text)": "20 MB",
+      "Download Size (display)": "20 MB",
+      "Size": "20 MB",
+      "Size (text)": "20 MB",
+      "Size (display)": "20 MB",
+      "download_size": "20 MB",
+      "download_size_text": "20 MB",
+      "download_size_display": "20 MB",
+      "size": "20 MB",
+      "size_bytes": 21133217,
+      "download_size_bytes": 21133217,
       "payload_cards": [
         "Builds/Packs/Built/PACK-FORGE-CraftMaster/Cards/PACK-FORGE-CraftMaster.jpg"
       ],
@@ -2196,8 +2196,8 @@
       "download_size_text": "41 MB",
       "download_size_display": "41 MB",
       "size": "41 MB",
-      "size_bytes": 43080417,
-      "download_size_bytes": 43080417,
+      "size_bytes": 43242772,
+      "download_size_bytes": 43242772,
       "payload_cards": [
         "Builds/Packs/Built/PACK-FORGE-Creative-Suite/Cards/PACK-FORGE-Creative-Suite.jpg"
       ],
@@ -2360,8 +2360,8 @@
       "download_size_text": "3.5 MB",
       "download_size_display": "3.5 MB",
       "size": "3.5 MB",
-      "size_bytes": 3660588,
-      "download_size_bytes": 3660588,
+      "size_bytes": 3664054,
+      "download_size_bytes": 3664054,
       "payload_cards": [
         "Builds/Packs/Built/PACK-IDENTIFIRE-Identifire/Cards/PACK-IDENTIFIRE-Identifire.jpg"
       ],
@@ -2466,8 +2466,8 @@
       "download_size_text": "3.0 MB",
       "download_size_display": "3.0 MB",
       "size": "3.0 MB",
-      "size_bytes": 3126284,
-      "download_size_bytes": 3126284,
+      "size_bytes": 3129687,
+      "download_size_bytes": 3129687,
       "payload_cards": [
         "Builds/Packs/Built/PACK-IDENTIFIRE-Magic-The-Gathering/Cards/PACK-IDENTIFIRE-Magic-The-Gathering.jpg"
       ],
@@ -2572,8 +2572,8 @@
       "download_size_text": "3.1 MB",
       "download_size_display": "3.1 MB",
       "size": "3.1 MB",
-      "size_bytes": 3281120,
-      "download_size_bytes": 3281120,
+      "size_bytes": 3284568,
+      "download_size_bytes": 3284568,
       "payload_cards": [
         "Builds/Packs/Built/PACK-IDENTIFIRE-Pokemon/Cards/PACK-IDENTIFIRE-Pokemon.jpg"
       ],
@@ -2678,8 +2678,8 @@
       "download_size_text": "3.0 MB",
       "download_size_display": "3.0 MB",
       "size": "3.0 MB",
-      "size_bytes": 3192754,
-      "download_size_bytes": 3192754,
+      "size_bytes": 3196361,
+      "download_size_bytes": 3196361,
       "payload_cards": [
         "Builds/Packs/Built/PACK-IDENTIFIRE-YuGiOh/Cards/PACK-IDENTIFIRE-YuGiOh.jpg"
       ],
@@ -2729,63 +2729,41 @@
       "artifact_name": "PACK-STORY-All-Things-Devours",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/STORY-All-Things-Devours-4720940",
       "source_sheet": "",
-      "generated_at": "2026-12-16T10:14:24",
-      "cards": [
-        "Builds/Templates/Output/STORY-All-Things-Devours.jpg"
-      ],
+      "generated_at": "2026-12-16T19:47:35",
+      "cards": [],
       "card_references": [
         {
           "id": "STORY-All-Things-Devours",
-          "kind": "template-card",
-          "card": "Builds/Templates/Output/STORY-All-Things-Devours.jpg"
+          "kind": "interactive-fiction-story-pack",
+          "source": "Projects/STORY-All-Things-Devours/Play",
+          "story_id": "STORY-All-Things-Devours",
+          "title": "All Things Devours",
+          "project_type": "Story",
+          "runtime_pack_required": true
         }
       ],
       "authored_card_ids": [
         "STORY-All-Things-Devours"
       ],
-      "contents": [
-        {
-          "title": "All Things Devours",
-          "name": "STORY-All-Things-Devours",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/STORY-All-Things-Devours.jpg",
-          "card_type": "STORY",
-          "template_id": "",
-          "download_size": ""
-        }
-      ],
-      "included_cards": [
-        {
-          "title": "All Things Devours",
-          "name": "STORY-All-Things-Devours",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/STORY-All-Things-Devours.jpg",
-          "card_type": "STORY",
-          "template_id": "",
-          "download_size": ""
-        }
-      ],
-      "content_count": 1,
+      "contents": [],
+      "included_cards": [],
+      "content_count": 0,
       "missing_cards": [],
       "missing_count": 0,
       "uci": "CINTERPACK20261215PACK-STO#16en",
       "card_type": "CINTER-PACK",
-      "Download Size": "3.4 MB",
-      "Download Size (text)": "3.4 MB",
-      "Download Size (display)": "3.4 MB",
-      "Size": "3.4 MB",
-      "Size (text)": "3.4 MB",
-      "Size (display)": "3.4 MB",
-      "download_size": "3.4 MB",
-      "download_size_text": "3.4 MB",
-      "download_size_display": "3.4 MB",
-      "size": "3.4 MB",
-      "size_bytes": 3514649,
-      "download_size_bytes": 3514649,
+      "Download Size": "3.3 MB",
+      "Download Size (text)": "3.3 MB",
+      "Download Size (display)": "3.3 MB",
+      "Size": "3.3 MB",
+      "Size (text)": "3.3 MB",
+      "Size (display)": "3.3 MB",
+      "download_size": "3.3 MB",
+      "download_size_text": "3.3 MB",
+      "download_size_display": "3.3 MB",
+      "size": "3.3 MB",
+      "size_bytes": 3442992,
+      "download_size_bytes": 3442992,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-All-Things-Devours/Cards/PACK-STORY-All-Things-Devours.jpg"
       ],
@@ -2835,63 +2813,41 @@
       "artifact_name": "PACK-STORY-Colossal-Cave-Adventure",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Colossal-Cave-Adventure-4921360",
       "source_sheet": "",
-      "generated_at": "2026-12-16T10:14:24",
-      "cards": [
-        "Builds/Templates/Output/STORY-Colossal-Cave-Adventure.jpg"
-      ],
+      "generated_at": "2026-12-16T19:47:35",
+      "cards": [],
       "card_references": [
         {
           "id": "STORY-Colossal-Cave-Adventure",
-          "kind": "template-card",
-          "card": "Builds/Templates/Output/STORY-Colossal-Cave-Adventure.jpg"
+          "kind": "interactive-fiction-story-pack",
+          "source": "Projects/STORY-Colossal-Cave-Adventure/Play",
+          "story_id": "STORY-Colossal-Cave-Adventure",
+          "title": "Colossal Cave Adventure",
+          "project_type": "Story",
+          "runtime_pack_required": true
         }
       ],
       "authored_card_ids": [
         "STORY-Colossal-Cave-Adventure"
       ],
-      "contents": [
-        {
-          "title": "Colossal Cave Adventure",
-          "name": "STORY-Colossal-Cave-Adventure",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/STORY-Colossal-Cave-Adventure.jpg",
-          "card_type": "STORY",
-          "template_id": "",
-          "download_size": ""
-        }
-      ],
-      "included_cards": [
-        {
-          "title": "Colossal Cave Adventure",
-          "name": "STORY-Colossal-Cave-Adventure",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/STORY-Colossal-Cave-Adventure.jpg",
-          "card_type": "STORY",
-          "template_id": "",
-          "download_size": ""
-        }
-      ],
-      "content_count": 1,
+      "contents": [],
+      "included_cards": [],
+      "content_count": 0,
       "missing_cards": [],
       "missing_count": 0,
       "uci": "CINTERPACK20261215PACK-STO#17en",
       "card_type": "CINTER-PACK",
-      "Download Size": "3.6 MB",
-      "Download Size (text)": "3.6 MB",
-      "Download Size (display)": "3.6 MB",
-      "Size": "3.6 MB",
-      "Size (text)": "3.6 MB",
-      "Size (display)": "3.6 MB",
-      "download_size": "3.6 MB",
-      "download_size_text": "3.6 MB",
-      "download_size_display": "3.6 MB",
-      "size": "3.6 MB",
-      "size_bytes": 3777111,
-      "download_size_bytes": 3777111,
+      "Download Size": "3.5 MB",
+      "Download Size (text)": "3.5 MB",
+      "Download Size (display)": "3.5 MB",
+      "Size": "3.5 MB",
+      "Size (text)": "3.5 MB",
+      "Size (display)": "3.5 MB",
+      "download_size": "3.5 MB",
+      "download_size_text": "3.5 MB",
+      "download_size_display": "3.5 MB",
+      "size": "3.5 MB",
+      "size_bytes": 3673252,
+      "download_size_bytes": 3673252,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-Colossal-Cave-Adventure/Cards/PACK-STORY-Colossal-Cave-Adventure.jpg"
       ],
@@ -2941,63 +2897,41 @@
       "artifact_name": "PACK-STORY-CraftMaster-University",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/STORY-CraftMaster-University-000002",
       "source_sheet": "",
-      "generated_at": "2026-12-16T10:14:25",
-      "cards": [
-        "Builds/Templates/Output/STORY-CraftMaster-University.jpg"
-      ],
+      "generated_at": "2026-12-16T19:47:36",
+      "cards": [],
       "card_references": [
         {
           "id": "STORY-CraftMaster-University",
-          "kind": "template-card",
-          "card": "Builds/Templates/Output/STORY-CraftMaster-University.jpg"
+          "kind": "interactive-fiction-story-pack",
+          "source": "Projects/STORY-CraftMaster-University/Game",
+          "story_id": "STORY-CraftMaster-University",
+          "title": "CraftMaster University",
+          "project_type": "Story",
+          "runtime_pack_required": true
         }
       ],
       "authored_card_ids": [
         "STORY-CraftMaster-University"
       ],
-      "contents": [
-        {
-          "title": "CraftMaster University",
-          "name": "STORY-CraftMaster-University",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/STORY-CraftMaster-University.jpg",
-          "card_type": "STORY",
-          "template_id": "",
-          "download_size": ""
-        }
-      ],
-      "included_cards": [
-        {
-          "title": "CraftMaster University",
-          "name": "STORY-CraftMaster-University",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/STORY-CraftMaster-University.jpg",
-          "card_type": "STORY",
-          "template_id": "",
-          "download_size": ""
-        }
-      ],
-      "content_count": 1,
+      "contents": [],
+      "included_cards": [],
+      "content_count": 0,
       "missing_cards": [],
       "missing_count": 0,
       "uci": "CINTERPACK20261215PACK-STO#18en",
       "card_type": "CINTER-PACK",
-      "Download Size": "9.6 MB",
-      "Download Size (text)": "9.6 MB",
-      "Download Size (display)": "9.6 MB",
-      "Size": "9.6 MB",
-      "Size (text)": "9.6 MB",
-      "Size (display)": "9.6 MB",
-      "download_size": "9.6 MB",
-      "download_size_text": "9.6 MB",
-      "download_size_display": "9.6 MB",
-      "size": "9.6 MB",
-      "size_bytes": 10111994,
-      "download_size_bytes": 10111994,
+      "Download Size": "9.4 MB",
+      "Download Size (text)": "9.4 MB",
+      "Download Size (display)": "9.4 MB",
+      "Size": "9.4 MB",
+      "Size (text)": "9.4 MB",
+      "Size (display)": "9.4 MB",
+      "download_size": "9.4 MB",
+      "download_size_text": "9.4 MB",
+      "download_size_display": "9.4 MB",
+      "size": "9.4 MB",
+      "size_bytes": 9870325,
+      "download_size_bytes": 9870325,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-CraftMaster-University/Cards/PACK-STORY-CraftMaster-University.jpg"
       ],
@@ -3047,63 +2981,41 @@
       "artifact_name": "PACK-STORY-Dracula",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Dracula-4921620",
       "source_sheet": "",
-      "generated_at": "2026-12-16T10:14:26",
-      "cards": [
-        "Builds/Templates/Output/STORY-Dracula.jpg"
-      ],
+      "generated_at": "2026-12-16T19:47:37",
+      "cards": [],
       "card_references": [
         {
           "id": "STORY-Dracula",
-          "kind": "template-card",
-          "card": "Builds/Templates/Output/STORY-Dracula.jpg"
+          "kind": "interactive-fiction-story-pack",
+          "source": "Projects/STORY-Dracula/Game",
+          "story_id": "STORY-Dracula",
+          "title": "Dracula",
+          "project_type": "Story",
+          "runtime_pack_required": true
         }
       ],
       "authored_card_ids": [
         "STORY-Dracula"
       ],
-      "contents": [
-        {
-          "title": "Dracula",
-          "name": "STORY-Dracula",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/STORY-Dracula.jpg",
-          "card_type": "STORY",
-          "template_id": "",
-          "download_size": ""
-        }
-      ],
-      "included_cards": [
-        {
-          "title": "Dracula",
-          "name": "STORY-Dracula",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/STORY-Dracula.jpg",
-          "card_type": "STORY",
-          "template_id": "",
-          "download_size": ""
-        }
-      ],
-      "content_count": 1,
+      "contents": [],
+      "included_cards": [],
+      "content_count": 0,
       "missing_cards": [],
       "missing_count": 0,
       "uci": "CINTERPACK20261215PACK-STO#19en",
       "card_type": "CINTER-PACK",
-      "Download Size": "4.2 MB",
-      "Download Size (text)": "4.2 MB",
-      "Download Size (display)": "4.2 MB",
-      "Size": "4.2 MB",
-      "Size (text)": "4.2 MB",
-      "Size (display)": "4.2 MB",
-      "download_size": "4.2 MB",
-      "download_size_text": "4.2 MB",
-      "download_size_display": "4.2 MB",
-      "size": "4.2 MB",
-      "size_bytes": 4429190,
-      "download_size_bytes": 4429190,
+      "Download Size": "4.0 MB",
+      "Download Size (text)": "4.0 MB",
+      "Download Size (display)": "4.0 MB",
+      "Size": "4.0 MB",
+      "Size (text)": "4.0 MB",
+      "Size (display)": "4.0 MB",
+      "download_size": "4.0 MB",
+      "download_size_text": "4.0 MB",
+      "download_size_display": "4.0 MB",
+      "size": "4.0 MB",
+      "size_bytes": 4188197,
+      "download_size_bytes": 4188197,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-Dracula/Cards/PACK-STORY-Dracula.jpg"
       ],
@@ -3237,63 +3149,41 @@
       "artifact_name": "PACK-STORY-The-Library-of-Horror",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/STORY-The-Library-of-Horror-4921780",
       "source_sheet": "",
-      "generated_at": "2026-12-16T10:14:27",
-      "cards": [
-        "Builds/Templates/Output/STORY-The-Library-of-Horror.jpg"
-      ],
+      "generated_at": "2026-12-16T19:47:38",
+      "cards": [],
       "card_references": [
         {
           "id": "STORY-The-Library-of-Horror",
-          "kind": "template-card",
-          "card": "Builds/Templates/Output/STORY-The-Library-of-Horror.jpg"
+          "kind": "interactive-fiction-story-pack",
+          "source": "Projects/STORY-The-Library-of-Horror/Play",
+          "story_id": "STORY-The-Library-of-Horror",
+          "title": "The Library of Horror",
+          "project_type": "Story",
+          "runtime_pack_required": true
         }
       ],
       "authored_card_ids": [
         "STORY-The-Library-of-Horror"
       ],
-      "contents": [
-        {
-          "title": "The Library of Horror",
-          "name": "STORY-The-Library-of-Horror",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/STORY-The-Library-of-Horror.jpg",
-          "card_type": "STORY",
-          "template_id": "",
-          "download_size": ""
-        }
-      ],
-      "included_cards": [
-        {
-          "title": "The Library of Horror",
-          "name": "STORY-The-Library-of-Horror",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/STORY-The-Library-of-Horror.jpg",
-          "card_type": "STORY",
-          "template_id": "",
-          "download_size": ""
-        }
-      ],
-      "content_count": 1,
+      "contents": [],
+      "included_cards": [],
+      "content_count": 0,
       "missing_cards": [],
       "missing_count": 0,
       "uci": "CINTERPACK20261215PACK-STO#21en",
       "card_type": "CINTER-PACK",
-      "Download Size": "3.2 MB",
-      "Download Size (text)": "3.2 MB",
-      "Download Size (display)": "3.2 MB",
-      "Size": "3.2 MB",
-      "Size (text)": "3.2 MB",
-      "Size (display)": "3.2 MB",
-      "download_size": "3.2 MB",
-      "download_size_text": "3.2 MB",
-      "download_size_display": "3.2 MB",
-      "size": "3.2 MB",
-      "size_bytes": 3339848,
-      "download_size_bytes": 3339848,
+      "Download Size": "3.1 MB",
+      "Download Size (text)": "3.1 MB",
+      "Download Size (display)": "3.1 MB",
+      "Size": "3.1 MB",
+      "Size (text)": "3.1 MB",
+      "Size (display)": "3.1 MB",
+      "download_size": "3.1 MB",
+      "download_size_text": "3.1 MB",
+      "download_size_display": "3.1 MB",
+      "size": "3.1 MB",
+      "size_bytes": 3286679,
+      "download_size_bytes": 3286679,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-The-Library-of-Horror/Cards/PACK-STORY-The-Library-of-Horror.jpg"
       ],
@@ -3343,47 +3233,25 @@
       "artifact_name": "PACK-STORY-Welcome-To-The-Lobby",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Welcome-To-The-Lobby-000001",
       "source_sheet": "",
-      "generated_at": "2026-12-16T10:14:28",
-      "cards": [
-        "Builds/Templates/Output/STORY-Lets-All-Go-to-the-Lobby.jpg"
-      ],
+      "generated_at": "2026-12-16T19:47:39",
+      "cards": [],
       "card_references": [
         {
           "id": "STORY-Lets-All-Go-to-the-Lobby",
-          "kind": "template-card",
-          "card": "Builds/Templates/Output/STORY-Lets-All-Go-to-the-Lobby.jpg"
+          "kind": "interactive-fiction-story-pack",
+          "source": "Projects/STORY-Lets-All-Go-to-the-Lobby/Game",
+          "story_id": "STORY-Lets-All-Go-to-the-Lobby",
+          "title": "Lets All Go to the Lobby",
+          "project_type": "Story",
+          "runtime_pack_required": true
         }
       ],
       "authored_card_ids": [
         "STORY-Lets-All-Go-to-the-Lobby"
       ],
-      "contents": [
-        {
-          "title": "Lets All Go to the Lobby",
-          "name": "STORY-Lets-All-Go-to-the-Lobby",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/STORY-Lets-All-Go-to-the-Lobby.jpg",
-          "card_type": "STORY",
-          "template_id": "",
-          "download_size": ""
-        }
-      ],
-      "included_cards": [
-        {
-          "title": "Lets All Go to the Lobby",
-          "name": "STORY-Lets-All-Go-to-the-Lobby",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/STORY-Lets-All-Go-to-the-Lobby.jpg",
-          "card_type": "STORY",
-          "template_id": "",
-          "download_size": ""
-        }
-      ],
-      "content_count": 1,
+      "contents": [],
+      "included_cards": [],
+      "content_count": 0,
       "missing_cards": [],
       "missing_count": 0,
       "uci": "CINTERPACK20261215PACK-STO#22en",
@@ -3398,8 +3266,8 @@
       "download_size_text": "63 MB",
       "download_size_display": "63 MB",
       "size": "63 MB",
-      "size_bytes": 65773557,
-      "download_size_bytes": 65773557,
+      "size_bytes": 65600368,
+      "download_size_bytes": 65600368,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-Welcome-To-The-Lobby/Cards/PACK-STORY-Welcome-To-The-Lobby.jpg"
       ],
@@ -3449,63 +3317,41 @@
       "artifact_name": "PACK-STORY-Zork-I-The-Great-Underground-Empire",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Zork-I-The-Great-Underground-Empire-4720960",
       "source_sheet": "",
-      "generated_at": "2026-12-16T10:14:30",
-      "cards": [
-        "Builds/Templates/Output/STORY-Zork-I-The-Great-Underground-Empire.jpg"
-      ],
+      "generated_at": "2026-12-16T19:47:41",
+      "cards": [],
       "card_references": [
         {
           "id": "STORY-Zork-I-The-Great-Underground-Empire",
-          "kind": "template-card",
-          "card": "Builds/Templates/Output/STORY-Zork-I-The-Great-Underground-Empire.jpg"
+          "kind": "interactive-fiction-story-pack",
+          "source": "Projects/STORY-Zork-I-The-Great-Underground-Empire/Play",
+          "story_id": "STORY-Zork-I-The-Great-Underground-Empire",
+          "title": "Zork I The Great Underground Empire",
+          "project_type": "Story",
+          "runtime_pack_required": true
         }
       ],
       "authored_card_ids": [
         "STORY-Zork-I-The-Great-Underground-Empire"
       ],
-      "contents": [
-        {
-          "title": "Zork I: The Great Underground Empire",
-          "name": "STORY-Zork-I-The-Great-Underground-Empire",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/STORY-Zork-I-The-Great-Underground-Empire.jpg",
-          "card_type": "STORY",
-          "template_id": "",
-          "download_size": ""
-        }
-      ],
-      "included_cards": [
-        {
-          "title": "Zork I: The Great Underground Empire",
-          "name": "STORY-Zork-I-The-Great-Underground-Empire",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/STORY-Zork-I-The-Great-Underground-Empire.jpg",
-          "card_type": "STORY",
-          "template_id": "",
-          "download_size": ""
-        }
-      ],
-      "content_count": 1,
+      "contents": [],
+      "included_cards": [],
+      "content_count": 0,
       "missing_cards": [],
       "missing_count": 0,
       "uci": "CINTERPACK20261215PACK-STO#23en",
       "card_type": "CINTER-PACK",
-      "Download Size": "3.6 MB",
-      "Download Size (text)": "3.6 MB",
-      "Download Size (display)": "3.6 MB",
-      "Size": "3.6 MB",
-      "Size (text)": "3.6 MB",
-      "Size (display)": "3.6 MB",
-      "download_size": "3.6 MB",
-      "download_size_text": "3.6 MB",
-      "download_size_display": "3.6 MB",
-      "size": "3.6 MB",
-      "size_bytes": 3817086,
-      "download_size_bytes": 3817086,
+      "Download Size": "3.4 MB",
+      "Download Size (text)": "3.4 MB",
+      "Download Size (display)": "3.4 MB",
+      "Size": "3.4 MB",
+      "Size (text)": "3.4 MB",
+      "Size (display)": "3.4 MB",
+      "download_size": "3.4 MB",
+      "download_size_text": "3.4 MB",
+      "download_size_display": "3.4 MB",
+      "size": "3.4 MB",
+      "size_bytes": 3563938,
+      "download_size_bytes": 3563938,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-Zork-I-The-Great-Underground-Empire/Cards/PACK-STORY-Zork-I-The-Great-Underground-Empire.jpg"
       ],
@@ -3555,63 +3401,41 @@
       "artifact_name": "PACK-STORY-Zork-II-The-Wizard-of-Frobozz",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Zork-II-The-Wizard-of-Frobozz-4720970",
       "source_sheet": "",
-      "generated_at": "2026-12-16T10:14:30",
-      "cards": [
-        "Builds/Templates/Output/STORY-Zork-II-The-Wizard-of-Frobozz.jpg"
-      ],
+      "generated_at": "2026-12-16T19:47:41",
+      "cards": [],
       "card_references": [
         {
           "id": "STORY-Zork-II-The-Wizard-of-Frobozz",
-          "kind": "template-card",
-          "card": "Builds/Templates/Output/STORY-Zork-II-The-Wizard-of-Frobozz.jpg"
+          "kind": "interactive-fiction-story-pack",
+          "source": "Projects/STORY-Zork-II-The-Wizard-of-Frobozz/Play",
+          "story_id": "STORY-Zork-II-The-Wizard-of-Frobozz",
+          "title": "Zork II The Wizard of Frobozz",
+          "project_type": "Story",
+          "runtime_pack_required": true
         }
       ],
       "authored_card_ids": [
         "STORY-Zork-II-The-Wizard-of-Frobozz"
       ],
-      "contents": [
-        {
-          "title": "Zork II: The Wizard of Frobozz",
-          "name": "STORY-Zork-II-The-Wizard-of-Frobozz",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/STORY-Zork-II-The-Wizard-of-Frobozz.jpg",
-          "card_type": "STORY",
-          "template_id": "",
-          "download_size": ""
-        }
-      ],
-      "included_cards": [
-        {
-          "title": "Zork II: The Wizard of Frobozz",
-          "name": "STORY-Zork-II-The-Wizard-of-Frobozz",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/STORY-Zork-II-The-Wizard-of-Frobozz.jpg",
-          "card_type": "STORY",
-          "template_id": "",
-          "download_size": ""
-        }
-      ],
-      "content_count": 1,
+      "contents": [],
+      "included_cards": [],
+      "content_count": 0,
       "missing_cards": [],
       "missing_count": 0,
       "uci": "CINTERPACK20261215PACK-STO#24en",
       "card_type": "CINTER-PACK",
-      "Download Size": "3.7 MB",
-      "Download Size (text)": "3.7 MB",
-      "Download Size (display)": "3.7 MB",
-      "Size": "3.7 MB",
-      "Size (text)": "3.7 MB",
-      "Size (display)": "3.7 MB",
-      "download_size": "3.7 MB",
-      "download_size_text": "3.7 MB",
-      "download_size_display": "3.7 MB",
-      "size": "3.7 MB",
-      "size_bytes": 3870185,
-      "download_size_bytes": 3870185,
+      "Download Size": "3.4 MB",
+      "Download Size (text)": "3.4 MB",
+      "Download Size (display)": "3.4 MB",
+      "Size": "3.4 MB",
+      "Size (text)": "3.4 MB",
+      "Size (display)": "3.4 MB",
+      "download_size": "3.4 MB",
+      "download_size_text": "3.4 MB",
+      "download_size_display": "3.4 MB",
+      "size": "3.4 MB",
+      "size_bytes": 3568253,
+      "download_size_bytes": 3568253,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-Zork-II-The-Wizard-of-Frobozz/Cards/PACK-STORY-Zork-II-The-Wizard-of-Frobozz.jpg"
       ],
@@ -3661,63 +3485,41 @@
       "artifact_name": "PACK-STORY-Zork-III-The-Dungeon-Master",
       "source_directory": "Builds/Templates/SVG/IDE/Packs (12)/STORY-Zork-III-The-Dungeon-Master-4720980",
       "source_sheet": "",
-      "generated_at": "2026-12-16T10:14:31",
-      "cards": [
-        "Builds/Templates/Output/STORY-Zork-III-The-Dungeon-Master.jpg"
-      ],
+      "generated_at": "2026-12-16T19:47:42",
+      "cards": [],
       "card_references": [
         {
           "id": "STORY-Zork-III-The-Dungeon-Master",
-          "kind": "template-card",
-          "card": "Builds/Templates/Output/STORY-Zork-III-The-Dungeon-Master.jpg"
+          "kind": "interactive-fiction-story-pack",
+          "source": "Projects/STORY-Zork-III-The-Dungeon-Master/Play",
+          "story_id": "STORY-Zork-III-The-Dungeon-Master",
+          "title": "Zork III The Dungeon Master",
+          "project_type": "Story",
+          "runtime_pack_required": true
         }
       ],
       "authored_card_ids": [
         "STORY-Zork-III-The-Dungeon-Master"
       ],
-      "contents": [
-        {
-          "title": "Zork III: The Dungeon Master",
-          "name": "STORY-Zork-III-The-Dungeon-Master",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/STORY-Zork-III-The-Dungeon-Master.jpg",
-          "card_type": "STORY",
-          "template_id": "",
-          "download_size": ""
-        }
-      ],
-      "included_cards": [
-        {
-          "title": "Zork III: The Dungeon Master",
-          "name": "STORY-Zork-III-The-Dungeon-Master",
-          "kind": "template",
-          "role": "template_or_support",
-          "platform": "all",
-          "card": "Builds/Templates/Output/STORY-Zork-III-The-Dungeon-Master.jpg",
-          "card_type": "STORY",
-          "template_id": "",
-          "download_size": ""
-        }
-      ],
-      "content_count": 1,
+      "contents": [],
+      "included_cards": [],
+      "content_count": 0,
       "missing_cards": [],
       "missing_count": 0,
       "uci": "CINTERPACK20261215PACK-STO#25en",
       "card_type": "CINTER-PACK",
-      "Download Size": "3.7 MB",
-      "Download Size (text)": "3.7 MB",
-      "Download Size (display)": "3.7 MB",
-      "Size": "3.7 MB",
-      "Size (text)": "3.7 MB",
-      "Size (display)": "3.7 MB",
-      "download_size": "3.7 MB",
-      "download_size_text": "3.7 MB",
-      "download_size_display": "3.7 MB",
-      "size": "3.7 MB",
-      "size_bytes": 3854651,
-      "download_size_bytes": 3854651,
+      "Download Size": "3.4 MB",
+      "Download Size (text)": "3.4 MB",
+      "Download Size (display)": "3.4 MB",
+      "Size": "3.4 MB",
+      "Size (text)": "3.4 MB",
+      "Size (display)": "3.4 MB",
+      "download_size": "3.4 MB",
+      "download_size_text": "3.4 MB",
+      "download_size_display": "3.4 MB",
+      "size": "3.4 MB",
+      "size_bytes": 3547117,
+      "download_size_bytes": 3547117,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-Zork-III-The-Dungeon-Master/Cards/PACK-STORY-Zork-III-The-Dungeon-Master.jpg"
       ],

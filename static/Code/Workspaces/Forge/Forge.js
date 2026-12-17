@@ -7312,7 +7312,7 @@ ForgeWorkspace.prototype = {
 
 			this.gCinter.UpdateStatus("Initializing Card Viewer...");
 			var gltfURL = "./Assets/3D/Card/Card.gltf";
-			var binURL = "./Assets/3D/Card/Card.bin";
+			var binURL = "./Assets/3D/Card/card.bin";
 			var templateName = String(this.gCinter.gCurrentTemplateName || "").trim();
 
 			this.loadTemplateCardBundle(templateName).then(() => {
@@ -7336,7 +7336,7 @@ ForgeWorkspace.prototype = {
 			}
 			this.gCinter.UpdateStatus("Initializing Canvas Viewer...");
 			var gltfURL = "./Assets/3D/Card/Card.gltf";
-			var binURL = "./Assets/3D/Card/Card.bin";
+			var binURL = "./Assets/3D/Card/card.bin";
 			var templateName = String(this.gCinter.gCurrentTemplateName || "").trim();
 
 			this.loadTemplateCardBundle(templateName).then(() => {

@@ -431,8 +431,12 @@
 
 	window.CinterBridge = {
 		get enabled() { return enabled; },
+		isSteamHost() {
+			return window.CINTERFORGE_HOST_MODE === "Steam" && hasBridge;
+		},
 
 		init(callback_i) {
+			if (window.CINTERFORGE_HOST_MODE === "Terminal") return;
 			if (this._inited) {
 				return;
 			}
@@ -452,6 +456,10 @@
 		},
 
 		reset() {
+			// Only the Steam host announces its C++ transport through reset().
+			// The Terminal WebView has its own explicit native host contract.
+			if (window.CINTERFORGE_HOST_MODE === "Terminal") return;
+			window.CINTERFORGE_HOST_MODE = "Steam";
 			hasBridge = true
 			console.log("CinterBridge Enabled!")
 
@@ -465,6 +473,7 @@
 		},
 
 		ready(timeoutMs = 5000) {
+			if (window.CINTERFORGE_HOST_MODE === "Terminal") return Promise.resolve(false);
 			this.init();
 			if (enabled) return Promise.resolve(true);
 			return Promise.race([
@@ -534,9 +543,14 @@
 			// OpenSource/raw-browser mode has no native bridge, but existing code may
 			// still call CinterBridge.request("cinter.command", { command }). Only
 			// use HTTP when the native bridge is not alive.
-			if (t === "cinter.command" && shouldUseHttpCommandFallback()) {
-				return httpCommandFallback(payload && payload.command, opts);
-			}
+			const steamCommand = t === "cinter.command" &&
+                /^\/?steam(?:\/|$)/i.test(cleanBridgeString(payload && payload.command));
+            if (t === "cinter.command" && !steamCommand && shouldUseHttpCommandFallback()) {
+                return httpCommandFallback(payload && payload.command, opts);
+            }
+            if (!this.isSteamHost()) {
+                return Promise.resolve({ ok: false, error: "Steam host bridge is unavailable", t });
+            }
 
 			const id = String(nextId++);
 			const msg = Object.assign({ t, id }, payload || {});
@@ -594,6 +608,7 @@
 		_onNative(jsonStr) {
 			let obj; try { obj = JSON.parse(jsonStr); } catch { return; }
 
+			if (!this.isSteamHost()) return;
 			if (obj && obj.t === "pong") { markReady(); return; }
 
 			if (obj && obj.t === "drop") { onDragDrop(obj); return; }

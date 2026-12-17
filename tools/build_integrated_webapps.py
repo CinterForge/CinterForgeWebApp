@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import os
 import json
 import re
 from pathlib import Path, PurePosixPath
@@ -161,20 +162,22 @@ def bundle_browser_faq(repo: Path, destination: Path) -> dict:
     return {'entries': len(entries), 'source_sha256': digest(source)}
 
 
-def build(repo: Path, builds: Path, site_output: Path | None = None, *, hugo: str = "") -> dict:
+def build(repo: Path, builds: Path, site_output: Path | None = None, *, hugo: str = "", archive_components: bool = True) -> dict:
     site = site_output if site_output is not None else builds / 'websites/dev'
     if not (site / 'index.html').is_file():
         raise RuntimeError('Hugo output is missing: build the main CinterForge WebApp first')
     release_dir = builds / 'WebApps/Components'
-    release_dir.mkdir(parents=True, exist_ok=True)
+    if archive_components:
+        release_dir.mkdir(parents=True, exist_ok=True)
     # Use the same deterministic ZIP producer as the WebApp aggregate package.
     from sys import path as module_path
     module_path.insert(0, str(repo / 'runtime'))
     from package import zip_tree
     from web_lifecycle import code, voxel
     products = {
-        'CodeOSS': code.build(builds, site, release_dir, zip_tree),
-        'Blockbench': voxel.build(builds, site, release_dir, zip_tree),
+        'CodeOSS': code.build(builds, site, release_dir, zip_tree if archive_components else None),
+        'Blockbench': voxel.build(builds, site, release_dir, zip_tree if archive_components else None,
+                                 source=None if archive_components else builds / 'Applications/CinterForgeTerminal/Dependencies/Voxel/Web'),
     }
     if_games = bundle_approved_if_games(builds, site / 'codeoss/if')
     faq = bundle_browser_faq(repo, site / 'cinter/faq.json')
@@ -197,15 +200,51 @@ def build(repo: Path, builds: Path, site_output: Path | None = None, *, hugo: st
     return manifest
 
 
+def build_local(repo: Path, builds: Path, destination: Path, *, hugo: str) -> None:
+    """Build the same integrated site without the corporate site or a release ZIP."""
+    import tempfile
+    import subprocess
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='webapp-', dir=destination.parent) as temporary:
+        candidate = Path(temporary) / 'WebApp'
+        site = candidate / 'websites/dev'
+        site.mkdir(parents=True)
+        subprocess.run([hugo, '--source', str(repo), '--destination', str(site),
+                        '--cacheDir', str(builds / 'Intermediates/WebApps/HugoCache'),
+                        '--noBuildLock', '--baseURL', 'http://127.0.0.1:20300/'],
+                       cwd=repo, check=True, env=dict(os.environ,
+                           HUGO_RESOURCEDIR=str(builds / 'Intermediates/WebApps/HugoResources')))
+        build(repo, builds, site, hugo=hugo, archive_components=False)
+        # A local candidate is usable only after every component has completed.
+        previous = Path(temporary) / 'previous'
+        if destination.exists():
+            destination.rename(previous)
+        try:
+            candidate.rename(destination)
+        except BaseException:
+            if previous.exists():
+                previous.rename(destination)
+            raise
+    print(f'[WebApp] local integrated site: {destination}', flush=True)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repo-root', type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument('--builds', type=Path)
     parser.add_argument('--site-output', type=Path, help='Fresh Hugo candidate output directory')
+    parser.add_argument('--local-dev', type=Path, help='Local integrated output, no corporate site or release archive')
     parser.add_argument('--hugo', required=True, help='Website-owned pinned Hugo executable')
     args = parser.parse_args()
     repo = args.repo_root.resolve()
-    build(repo, (args.builds or repo.parent / 'Builds').resolve(),
+    builds = (args.builds or repo.parent / 'Builds').resolve()
+    if args.local_dev is not None:
+        destination = args.local_dev.resolve()
+        if destination != builds / 'Intermediates/CinterForgeTerminal/Dev/WebApp':
+            parser.error('Local WebApp output must be the Terminal development intermediate')
+        build_local(repo, builds, destination, hugo=args.hugo)
+        return 0
+    build(repo, builds,
           args.site_output.resolve() if args.site_output else None, hugo=args.hugo)
     return 0
 

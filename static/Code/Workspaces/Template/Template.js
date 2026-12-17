@@ -325,7 +325,7 @@ TemplateWorkspace.prototype = {
 		if (!this.instacardViewer) this.instacardViewer = new Cinter3D(this.gCinter);
 
 		var gltfURL = "./Assets/3D/Card/Card.gltf";
-		var binURL = "./Assets/3D/Card/Card.bin";
+		var binURL = "./Assets/3D/Card/card.bin";
 
 		this.instacardViewer.initialize(container, gltfURL, binURL, this.templateName, () => {
 			var scene = this.instacardViewer.scene;

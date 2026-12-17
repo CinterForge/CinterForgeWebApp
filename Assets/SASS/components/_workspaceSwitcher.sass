@@ -421,14 +421,13 @@ $ws-label: map.get($-ws-tokens, 'label')
 
 
 [data-workspace-switcher].is-touch-open
-  max-width: min(50vw, 72rem)
+  max-width: calc(100vw - 2rem)
   overflow: visible
 
 [data-workspace-switcher].is-expanded,
 [data-workspace-switcher].is-touch-open
   --workspace-switcher-easing: #{map.get(f.$motion-easing, 'enter')}
-  // Deliberately narrow during overflow testing; restore after validation.
-  max-width: min(50vw, 72rem)
+  max-width: calc(100vw - 2rem)
   overflow: visible
 
   .workspaceSwitcher__viewport
@@ -448,7 +447,7 @@ $ws-label: map.get($-ws-tokens, 'label')
   border-radius: inherit
   overflow-x: auto
   overflow-y: hidden
-  scrollbar-width: none
+  scrollbar-width: thin
   touch-action: pan-x
 
 [data-workspace-switcher].is-collapsed .workspaceSwitcher__viewport
@@ -486,3 +485,33 @@ $ws-label: map.get($-ws-tokens, 'label')
   [data-workspace-switcher].is-expanded,
   [data-workspace-switcher] .workspaceSwitcherButton
     transition: none
+
+// Terminal has a permanent eight-product navigation strip. Keep it usable
+// even with dynamic sessions and a narrow viewport; never hide overflow.
+html[data-cinter-desktop] [data-workspace-switcher][data-workspace-switcher-style="label-group"]
+  left: .5rem
+  right: 15rem
+  transform: none
+  width: auto
+  max-width: none
+  padding: .25rem
+  border-radius: 1rem
+  min-height: 48px
+  .workspaceSwitcher__viewport
+    width: 100%
+    overflow-x: auto
+    overflow-y: hidden
+    scrollbar-width: thin
+  .workspaceSwitcher__track
+    justify-content: flex-start
+    gap: .25rem
+  .workspaceSwitcherButton
+    flex: 0 0 auto
+    padding: .35rem .45rem
+    margin: 0
+    .workspaceSwitcherButton__label
+      font-size: .8rem
+      margin: 0 .1rem
+      height: auto
+  &.is-collapsed:not(.is-closing) .workspaceSwitcherButton:not(.is-active)
+    display: inline-flex

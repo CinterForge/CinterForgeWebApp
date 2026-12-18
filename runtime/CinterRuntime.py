@@ -518,6 +518,37 @@ def _stream_file(environ, start_response, root: Path, relative: str, *, private:
             # The catalog already restricts local assets to publishable files;
             # Hugo on another loopback port must be able to load their bytes.
             headers.append(("Access-Control-Allow-Origin", "*"))
+        headers.append(("Accept-Ranges", "bytes"))
+        if private:
+            headers.append(("Access-Control-Expose-Headers", "Accept-Ranges, Content-Range, Content-Length"))
+        requested = environ.get("HTTP_RANGE") if method == "GET" and not environ.get("HTTP_IF_RANGE") else None
+        if requested is not None:
+            match = re.fullmatch(r"bytes=([0-9]*)-([0-9]*)", requested)
+            start, end = size, size - 1
+            if match and any(match.groups()):
+                first, last = match.groups()
+                try:
+                    start = int(first) if first else max(0, size - int(last))
+                    end = min(size - 1, int(last)) if first and last else size - 1
+                except ValueError:
+                    start = size
+            headers = [(k, v) for k, v in headers if k != "Content-Length"]
+            if start >= size or end < start:
+                start_response("416 Range Not Satisfiable", headers + [("Content-Range", f"bytes */{size}"), ("Content-Length", "0")])
+                return [b""]
+            count = end - start + 1
+            start_response("206 Partial Content", headers + [("Content-Range", f"bytes {start}-{end}/{size}"), ("Content-Length", str(count))])
+            def stream_range():
+                with resolved_path.open("rb") as stream:
+                    stream.seek(start)
+                    remaining = count
+                    while remaining:
+                        chunk = stream.read(min(1024 * 1024, remaining))
+                        if not chunk:
+                            raise OSError("Asset truncated during range response")
+                        remaining -= len(chunk)
+                        yield chunk
+            return stream_range()
         start_response("200 OK", headers)
         if method == "HEAD":
             return [b""]

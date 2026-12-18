@@ -4871,38 +4871,17 @@ Z.ZoomifyViewport = function (vpID, vpImgPath, vpAnnotPath, vpHotPath, vpTrackPa
 	}
 
 	this.createUnconvertedImageThumbnail = function (image) {
-		if (Z.useCanvas) {
-			if (typeof unconvertedImage !== 'undefined') {
-				var unconvertedImageThumb = null;
-				var thumbScale = 150 / Z.imageW;
-				var w = Z.imageW * thumbScale;
-				var h = Z.imageH * thumbScale;
-				var tempCanvas = Z.Utils.createContainerElement('canvas', 'tempCanvas', 'inline-block', 'absolute', 'visible', w + 'px', h + 'px', '0px', '0px', 'none', '0px', 'transparent', '0px', '0px', 'normal');
-				var tempCtx = tempCanvas.getContext('2d');
-
-				// Trap possible NS_ERROR_FAILURE error if working with large unconverted image.
-				// DEV NOTE: Add retry or soft fail in catch in future implementation for firefox issue with large canvases.
-				try {
-					tempCtx.scale(thumbScale, thumbScale);
-					tempCtx.drawImage(unconvertedImage, 0, 0);
-				} catch (e) {
-					//Z.Utils.showMessage(Z.Utils.getResource('ERROR_SCALINGCANVASFORUNCONVERTEDIMAGE'));
-					console.log('In function initializeViewportContinue scaling canvas:  ' + e);
-				}
-
-				unconvertedImageThumb = new Image();
-				unconvertedImageThumb.src = tempCanvas.toDataURL('image/jpeg', Z.saveImageCompression);
-
-				if (unconvertedImageThumb.width > 0 && unconvertedImageThumb.height > 0) {
-					return unconvertedImageThumb;
-				} else {
-					var drawNavigatorImageTimer = window.setTimeout( function () { Z.Navigator.drawNavigatorImage(image); }, 100);
-				}
-
-			} else {
-				var drawNavigatorImageTimer = window.setTimeout( function () { Z.Navigator.drawNavigatorImage(image); }, 100);
-			}
+		// The navigator only displays the image; it never needs its pixels.
+		// A cross-origin image may be displayed but cannot be read back from
+		// a canvas. Reuse the decoded image URL instead of calling toDataURL.
+		if (Z.useCanvas && unconvertedImage && unconvertedImage.naturalWidth > 0 && unconvertedImage.naturalHeight > 0) {
+			var thumbnail = unconvertedImage.cloneNode(false);
+			var scale = Math.min(1, 150 / unconvertedImage.naturalWidth);
+			thumbnail.width = Math.max(1, Math.round(unconvertedImage.naturalWidth * scale));
+			thumbnail.height = Math.max(1, Math.round(unconvertedImage.naturalHeight * scale));
+			return thumbnail;
 		}
+		return null;
 	}
 
 

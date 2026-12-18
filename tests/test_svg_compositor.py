@@ -101,3 +101,51 @@ def test_svg_loader_and_texture_boundary():
         check(blob.type === "image/svg+xml" && (await blob.text()).includes("rect"), "native SVG export");
         check(compositor.compositingCanvas.getContext("2d").getImageData(1, 1, 1, 1).data[0] === 255, "decoded artwork pixels");
     """)
+
+
+def test_registered_svg_bundle_renders_and_refreshes_without_json():
+    source = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8"><rect width="12" height="8" fill="red"/></svg>'
+    run_browser(source, """
+        const url = "template-card://AICTRL-Full-Gold";
+        let bundle = {templateName: "AICTRL-Full-Gold", cacheKey: url,
+            svgSource: source, template: {cinterui: {panel: {sections: []}}}};
+        const backend = {GetRegisteredTemplateSourceBundle: key => key === url ? bundle : null,
+            DownloadItem: () => {throw Error("unexpected remote template request");}};
+        compositor.gCinter = backend;
+        let pixel;
+        compositor.DrawImageToTexture = (scene, index, image) => {
+            const canvas = document.createElement("canvas"); canvas.width = 12; canvas.height = 8;
+            const ctx = canvas.getContext("2d"); ctx.drawImage(image, 0, 0);
+            pixel = Array.from(ctx.getImageData(1, 1, 1, 1).data);
+        };
+        await new Promise(resolve => compositor.DownloadTemplate(backend, url, null, resolve));
+        check(backend.templateCache[url].svgSource === source, "registered SVG cached");
+        await compositor.DrawCardToTexture({}, 0, url, null, {});
+        check(pixel[0] === 255 && pixel[2] === 0, "registered SVG rendered");
+        bundle = {...bundle, svgSource: source.replace("red", "blue")};
+        await new Promise(resolve => compositor.DownloadTemplate(backend, bundle, null, resolve));
+        await compositor.DrawCardToTexture({}, 0, url, null, {});
+        check(pixel[0] === 0 && pixel[2] === 255, "edited SVG rendered without stale cache");
+    """)
+
+
+def test_zoomify_navigator_requires_no_canvas_readback():
+    vendor = (WEBAPP / 'static/Code/Libs/Zoomify/ZoomifyImageViewerEnterprise-src.js').read_text()
+    start = vendor.index('this.createUnconvertedImageThumbnail = function (image) {')
+    end = vendor.index('\n\t}', start) + len('\n\t}')
+    run_browser(vendor[start:end], """
+        const unconvertedImage = new Image();
+        unconvertedImage.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="150"><rect width="300" height="150" fill="red"/></svg>');
+        await unconvertedImage.decode();
+        // Simulate a browser that denies canvas readback, without disabling
+        // its security policy or changing the actual image decoder.
+        HTMLCanvasElement.prototype.toDataURL = () => {throw new DOMException('Origin restricted', 'SecurityError');};
+        const Z = {useCanvas: true};
+        const navigator = {};
+        new Function('Z', 'unconvertedImage', source).call(navigator, Z, unconvertedImage);
+        const thumbnail = navigator.createUnconvertedImageThumbnail();
+        document.body.appendChild(thumbnail);
+        await thumbnail.decode();
+        check(thumbnail.width === 150 && thumbnail.height === 75, 'navigator dimensions');
+        check(thumbnail.src === unconvertedImage.src && unconvertedImage.width === 300, 'original image retained');
+    """)

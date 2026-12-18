@@ -352,6 +352,7 @@ CinterCompositor.prototype = {
                 cacheKey: cacheKey,
                 remoteUrl: remoteUrl,
                 template: bundle.template || null,
+                svgSource: bundle.svgSource || null,
                 assets: assets,
                 assetEntries: assetEntries,
                 package: bundle.package || null,
@@ -1939,6 +1940,15 @@ CinterCompositor.prototype = {
         Ensure the template cache exists before any cache lookup or write.
         */
         cinter.templateCache = cinter.templateCache || {};
+
+        // A decoded SVG Card carries UI metadata separately from the actual
+        // render document. Never normalize that metadata as a legacy layer tree.
+        if (templateSource && templateSource.svgSource) {
+            const source = templateSource.svgSource;
+            self.ComposeSVG(source);
+            cinter.templateCache[cacheKey] = { svgSource: source };
+            return self.LoadImageElement(artworkURL, callback);
+        }
 
         if (remoteUrl && /\.svg(?:[?#]|$)/i.test(remoteUrl)) {
             return cinter.DownloadItem(remoteUrl, remoteUrl, "text", (source) => {

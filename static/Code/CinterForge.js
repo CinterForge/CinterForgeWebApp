@@ -4642,7 +4642,10 @@ Cinter.SaveCardWithMetadata = function (saveData, jpeg_data, callback, onerror) 
             (this.gCurrentControlCardUCI && this.gCurrentControlCardUCI.getCardUCIString ? this.gCurrentControlCardUCI.getCardUCIString() : "")
         );
         const xhr2 = new XMLHttpRequest();
-        xhr2.open("POST", this.viewerServiceBase + "/saveCard?" + encodeURIComponent(targetUCI), true);
+        const saveBase = window.CINTERFORGE_DESKTOP_HOST === true
+            ? window.location.origin + "/card-service" : this.viewerServiceBase;
+        const saveUrl = saveBase + "/saveCard?" + encodeURIComponent(targetUCI);
+        xhr2.open("POST", saveUrl, true);
         xhr2.responseType = "text";
 
         // Do NOT set Content-Type for FormData
@@ -4665,17 +4668,22 @@ Cinter.SaveCardWithMetadata = function (saveData, jpeg_data, callback, onerror) 
             console.log("SaveCardWithMetadata onload " + xhr2.responseText);
             callback?.(xhr2.responseText);
         };
-        xhr2.onerror = function (e) {
-            console.log("SaveCardWithMetadata onerror " + e);
-            if (onerror) onerror(e);
-            callback?.();
-        };
+        function saveTransportFailure(kind) {
+            const error = new Error("Card save " + kind + ": POST " + saveUrl +
+                " (HTTP " + xhr2.status + "; response " + (xhr2.responseText || "unavailable") + ")");
+            console.error(error.message);
+            if (onerror) onerror(error);
+            else callback?.();
+        }
+        xhr2.onerror = () => saveTransportFailure("network error");
+        xhr2.onabort = () => saveTransportFailure("aborted");
+        xhr2.ontimeout = () => saveTransportFailure("timed out");
 
         xhr2.send(form);
     }).catch(function (e) {
         console.error("SaveCardWithMetadata prepare failed", e);
         if (onerror) onerror(e);
-        callback?.();
+        else callback?.();
     });
 };
 

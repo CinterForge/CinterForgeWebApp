@@ -3241,7 +3241,7 @@ This override keeps the original UI/rendering code and replaces only the old
     fields.summary = this.values.conversation_summary || "";
     fields.personality_id = String((this.values && this.values.personality_id) || "");
     fields.personality = fields.personality_id;
-    fields.temperature = this.values.temperature || "0.7";
+    fields.temperature = String(this.values.temperature ?? "0.7");
     fields.max_tokens = this.values.max_tokens || "1024";
     this.AddLLMContractFields(fields);
     return fields;
@@ -3652,7 +3652,7 @@ This override keeps the original UI/rendering code and replaces only the old
         model_id: String(this.values && (this.values.model_preset || this.values.llm_model_id) || ""),
         model_name: modelName,
         model_path: String(this.values && this.values.llm_model_path || ""),
-        temperature: Number(this.values && this.values.temperature || 0.7),
+        temperature: Number(this.values?.temperature ?? 0.7),
         max_tokens: Number(this.values && this.values.max_tokens || 1024)
       },
       rag: {

@@ -2286,7 +2286,7 @@ Cinter.LoadMasterWorkspaceJSON = function (callback) {
         if (!response || !Array.isArray(response.workspaces)) throw new Error("Invalid workspace registry");
         if (desktop) {
             const names = response.workspaces.map(entry => entry && entry.name);
-            const required = ["Terminal", "Collection", "Cinter", "Forge", "Identifire", "Vault", "Universe", "Code", "Publish", "Convert", "Voxel"];
+            const required = ["Terminal", "Collection", "Cinter", "Forge", "Identifire", "Vault", "Universe", "Code", "Publish", "Media", "Voxel"];
             const missing = required.filter(name => !names.includes(name));
             if (missing.length || new Set(names).size !== names.length)
                 throw new Error("Invalid staged Desktop workspace registry: " + (missing.length ? "missing " + missing.join(", ") : "duplicate names"));
@@ -2404,7 +2404,7 @@ Cinter.IsWorkspaceAvailable = function (entry) {
     const desktop = window.CINTERFORGE_DESKTOP_HOST === true;
     const flags = entry.featureFlag || [];
     const full = desktop && this.gDesktopFullAccess &&
-        ["Terminal", "Collection", "Cinter", "Forge", "Identifire", "Vault", "Universe", "Code", "Publish", "Convert", "Voxel"].includes(entry.name);
+        ["Terminal", "Collection", "Cinter", "Forge", "Identifire", "Vault", "Universe", "Code", "Publish", "Media", "Voxel"].includes(entry.name);
     if (desktop && this.gDesktopFullAccess && !full) return false;
     if (!full && !flags.includes(this.app_mode)) return false;
     if (entry.nativeWorkspace && !entry.sharedWorkspace && !desktop) return false;
@@ -2451,6 +2451,59 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
         /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
     const nativeHost = window.CINTERFORGE_DESKTOP_HOST === true;
     const terminalDebug = nativeHost && document.documentElement.dataset.cinterBrowserDebug === "true";
+    if (entry.name === "Media") {
+        const modes = entry.tools || [];
+        const buttons = new Map();
+        const frame = document.createElement("iframe");
+        frame.className = "shared-product-workspace__tool";
+        frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-downloads allow-popups allow-popups-to-escape-sandbox");
+        const local = (nativeHost && (terminalDebug || this.gDesktopDevelopmentAccess === true)) || localPreview;
+        const show = (mode) => {
+            for (const [id, button] of buttons) button.setAttribute("aria-pressed", String(id === mode));
+            const tool = modes.find(item => item.mode === mode);
+            if (!tool) throw new Error("Unknown Media mode: " + mode);
+            if (mode === "suite") {
+                const suite = document.createElement("section");
+                suite.className = "media-suite";
+                const title = document.createElement("h3");
+                title.textContent = "Creative Suite";
+                const description = document.createElement("p");
+                description.textContent = "External applications — download from their original publishers. Installed-app detection and native launch are not connected yet.";
+                const grid = document.createElement("div");
+                grid.className = "media-suite__grid";
+                for (const app of entry.suiteApps || []) {
+                    const card = document.createElement("article");
+                    const name = document.createElement("h4"); name.textContent = app.name;
+                    const category = document.createElement("p"); category.textContent = app.category;
+                    card.append(name, category);
+                    link(card, "Download from publisher", app.url);
+                    grid.append(card);
+                }
+                suite.append(title, description, grid);
+                body.replaceChildren(suite);
+                return;
+            }
+            if (!local) {
+                const info = document.createElement("p");
+                info.textContent = mode === "search" ? "Asset Search requires the local Media service and prepared databases." : "Conversion requires the local Media service.";
+                body.replaceChildren(info);
+                return;
+            }
+            frame.title = mode === "search" ? "Asset Search" : "Conversion Queue";
+            frame.src = new URL(tool.route, window.location.href).href;
+            body.replaceChildren(frame);
+        };
+        for (const tool of modes) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = tool.label;
+            button.addEventListener("click", () => show(tool.mode));
+            buttons.set(tool.mode, button);
+            actions.append(button);
+        }
+        show(entry.defaultTool || "convert");
+        return;
+    }
     if (entry.name === "Publish" && nativeHost) {
         const admin = "http://127.0.0.1:20330/admin/";
         const status = message("Starting local CraftMaster Admin…");
@@ -2560,8 +2613,7 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
         }
     };
     addTools();
-    if ((localPreview && (entry.name === "Convert" || entry.name === "Voxel")) ||
-        (terminalDebug && entry.name === "Convert")) {
+    if (localPreview && entry.name === "Voxel") {
         const status = message("Checking local Converter service…");
         fetch("/creative-suite/media-encoder/api/health", {cache: "no-store", credentials: "same-origin"})
             .then(async response => {
@@ -2570,10 +2622,6 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
                     throw new Error(result.error || "Invalid Converter health response (HTTP " + response.status + ")");
                 }
                 if (this._workspaceNavigation !== navigation) return;
-                if (terminalDebug) {
-                    status.textContent = "Local format inventory connected. Conversion jobs and asset search are not connected in this host yet.";
-                    return;
-                }
                 capabilities.convertAssets = result.converter === true;
                 capabilities.searchAssets = true;
                 status.textContent = result.converter === true ? "Local Converter connected." : "Local Converter connected; native conversion executable is not installed.";
@@ -2581,8 +2629,6 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
             }).catch(error => {
                 if (this._workspaceNavigation === navigation) status.textContent = "Local Converter unavailable: " + error.message;
             });
-    } else if (entry.name === "Convert" && !mounted.size) {
-        message("Conversion and asset searching require the local Converter backend. The public website does not execute these operations.");
     }
 };
 

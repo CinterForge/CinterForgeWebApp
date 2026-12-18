@@ -198,7 +198,7 @@
       ]
     },
     {
-      "name": "Convert",
+      "name": "Media",
       "featureFlag": [
         "Desktop",
         "Web"
@@ -210,20 +210,65 @@
       "png": "../../../Assets/Images/Generate.png",
       "tools": [
         {
-          "label": "Supported formats",
-          "route": "creative-suite/media-encoder/formats.html"
+          "label": "Suite",
+          "mode": "suite"
         },
         {
-          "label": "Conversion Queue",
-          "route": "creative-suite/media-encoder/MediaEncoder/index.html",
-          "capability": "convertAssets",
-          "localOnly": true
-        },
-        {
-          "label": "Asset Search",
-          "route": "creative-suite/media-encoder/DataSources/index.html",
+          "label": "Search",
+          "mode": "search",
+          "route": "creative-suite/media-encoder/DataSources/index.html?embedded=1",
           "capability": "searchAssets",
           "localOnly": true
+        },
+        {
+          "label": "Convert",
+          "mode": "convert",
+          "route": "creative-suite/media-encoder/MediaEncoder/index.html?embedded=1",
+          "capability": "convertAssets",
+          "localOnly": true
+        }
+      ],
+      "defaultTool": "convert",
+      "suiteApps": [
+        {
+          "name": "Blender",
+          "category": "3D & animation",
+          "url": "https://www.blender.org/download/"
+        },
+        {
+          "name": "GIMP",
+          "category": "Image editing",
+          "url": "https://www.gimp.org/downloads/"
+        },
+        {
+          "name": "Krita",
+          "category": "Digital painting",
+          "url": "https://krita.org/en/download/"
+        },
+        {
+          "name": "Inkscape",
+          "category": "Vector graphics",
+          "url": "https://inkscape.org/release/"
+        },
+        {
+          "name": "darktable",
+          "category": "Photography",
+          "url": "https://www.darktable.org/install/"
+        },
+        {
+          "name": "Audacity",
+          "category": "Audio editing",
+          "url": "https://www.audacityteam.org/download/"
+        },
+        {
+          "name": "Kdenlive",
+          "category": "Video editing",
+          "url": "https://kdenlive.org/download/"
+        },
+        {
+          "name": "LibreOffice",
+          "category": "Documents",
+          "url": "https://www.libreoffice.org/download/download-libreoffice/"
         }
       ]
     },

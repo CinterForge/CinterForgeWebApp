@@ -423,7 +423,7 @@ def dispatch(path: str, method: str = "GET", query: dict | None = None, body: by
     if path == "/api/initialize" and method in ("GET", "HEAD"):
         return _json_response(200, _web_initialization())
     if path in ("/api/health", "/api/capabilities") and method in ("GET", "HEAD"):
-        return _json_response(200, {"ok": True, "mode": "web", "execution_mode": "website", "workspaces": ["Collection", "Cinter", "Forge", "Universe", "Code", "Publish", "Convert", "Voxel"],
+        return _json_response(200, {"ok": True, "mode": "web", "execution_mode": "website", "workspaces": ["Collection", "Cinter", "Forge", "Universe", "Code", "Publish", "Media", "Voxel"],
                                     "capabilities": {"browseRemoteCards": True, "inspectCards": True,
                                     "previewTemplates": True, "installPacks": False,
                                     "generateAI": False, "generateMinecraftWorld": False,

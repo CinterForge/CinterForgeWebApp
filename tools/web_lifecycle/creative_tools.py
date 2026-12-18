@@ -119,8 +119,10 @@ def build_converter(builds: Path, site: Path) -> dict:
         '../vendor/babylonjs.loaders.min.js': f'../../../{BABYLON}/babylonjs.loaders.min.js',
     })
     _rewrite(destination / 'MediaEncoder/index.html', {'href="/formats.html"': 'href="../formats.html"'})
+    _rewrite(destination / 'MediaEncoder/app.js', {"'/Blockify/": "'../Blockify/"})
     _rewrite(destination / 'formats.html', {'href="/"': 'href="./"', 'href="/MediaEncoder/"': 'href="MediaEncoder/"'})
-    _rewrite(destination / 'DataSources/index.html', {'href="/"': 'href="../"', 'href="/DataSources/"': 'href="./"'})
+    _rewrite(destination / 'DataSources/index.html', {'href="/"': 'href="../"', 'href="/DataSources/"': 'href="./"',
+        "'/Blockify/'": "'../Blockify/'"})
     return {'path': CONVERTER_ROUTE, 'marker': 'MediaEncoder/index.html',
             'source_manifest_sha256': _digest(builds / CONVERTER / 'manifest.json'),
             'files': sum(p.is_file() for p in destination.rglob('*'))}

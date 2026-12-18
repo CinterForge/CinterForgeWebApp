@@ -140,6 +140,23 @@ body
       min-height: 0
       border: 0
 
+  .media-suite
+    overflow: auto
+    padding: 1rem
+
+    &__grid
+      display: grid
+      grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr))
+      gap: .75rem
+
+      article
+        padding: 1rem
+        border: 1px solid rgba(128, 128, 128, .4)
+        border-radius: .5rem
+
+        h4
+          margin: 0
+
   #WorkspaceUI
     position: absolute
     inset: 0

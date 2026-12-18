@@ -1,4 +1,4 @@
-{{- $catalog := site.Data.store -}}
+{{- $catalog := hugo.Data.store -}}
 {{- $copy := site.GetPage "/store" -}}
 {{- if not $copy -}}{{ errorf "Store content page missing" }}{{- end -}}
 <dialog id="StorePanel" data-store-panel aria-labelledby="store-panel-title" data-store-catalog="{{ $catalog | jsonify }}">

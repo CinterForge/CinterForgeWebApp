@@ -490,7 +490,13 @@ class StoreOverlayContract(unittest.TestCase):
         self.assertEqual(set(catalog['families']), {'developer', 'designer', 'collectors'})
         self.assertEqual(products['terminal']['price'], 0)
         self.assertEqual(products['studio']['price'], 60)
-        self.assertIn('illustrative', (repo / 'layouts/partials/overlays/store_panel.html').read_text())
+        store_template = (repo / 'layouts/partials/overlays/store_panel.html').read_text()
+        self.assertIn('illustrative', store_template)
+        self.assertIn('hugo.Data.store', store_template)
+        # Hugo 0.172 removes .Site.Data; cover the global shell and every partial.
+        for template in (repo / 'layouts').rglob('*.html'):
+            with self.subTest(template=template.relative_to(repo)):
+                self.assertNotRegex(template.read_text(), r'\b(?:site|Site)\.Data\b')
         for sku, product in products.items():
             self.assertTrue((repo / 'static' / product['image']).is_file(), sku)
             self.assertTrue(set(product.get('includes', [])) <= set(products), sku)

@@ -2452,6 +2452,22 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
     const nativeHost = window.CINTERFORGE_DESKTOP_HOST === true;
     const terminalDebug = nativeHost && document.documentElement.dataset.cinterBrowserDebug === "true";
     if (entry.name === "Media") {
+        panel.className += " media-workspace";
+        header.className = "media-workspace__header";
+        actions.className = "media-workspace__modes";
+        const mark = document.createElement("span");
+        mark.className = "media-workspace__mark";
+        mark.setAttribute("aria-hidden", "true");
+        mark.textContent = "CF";
+        const identity = document.createElement("span");
+        identity.className = "media-workspace__identity";
+        const title = document.createElement("span");
+        title.textContent = "Media";
+        const subtitle = document.createElement("span");
+        subtitle.className = "media-workspace__subtitle";
+        identity.append(title, subtitle);
+        heading.textContent = "";
+        heading.append(mark, identity);
         const modes = entry.tools || [];
         const buttons = new Map();
         const frame = document.createElement("iframe");
@@ -2462,24 +2478,78 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
             for (const [id, button] of buttons) button.setAttribute("aria-pressed", String(id === mode));
             const tool = modes.find(item => item.mode === mode);
             if (!tool) throw new Error("Unknown Media mode: " + mode);
+            subtitle.textContent = {suite: "Creative Suite", search: "Asset Search", convert: "FFmpeg · ImageMagick · Assimp"}[mode];
             if (mode === "suite") {
                 const suite = document.createElement("section");
                 suite.className = "media-suite";
                 const title = document.createElement("h3");
                 title.textContent = "Creative Suite";
                 const description = document.createElement("p");
-                description.textContent = "External applications — download from their original publishers. Installed-app detection and native launch are not connected yet.";
+                description.className = "media-suite__intro";
+                description.textContent = "Original open-source applications. Download from each publisher; install using its native installer.";
                 const grid = document.createElement("div");
                 grid.className = "media-suite__grid";
                 for (const app of entry.suiteApps || []) {
                     const card = document.createElement("article");
+                    card.className = "media-suite__card";
+                    const appHeading = document.createElement("div");
+                    appHeading.className = "media-suite__heading";
+                    // The historical logos were remote Google favicons. Keep the
+                    // native UI offline and its existing CSP intact until local
+                    // publisher artwork is available.
+                    const icon = document.createElement("span");
+                    icon.className = "media-suite__icon";
+                    icon.setAttribute("aria-hidden", "true");
+                    icon.textContent = app.name.slice(0, 2);
+                    icon.setAttribute("data-category", app.category);
+                    const identity = document.createElement("div");
                     const name = document.createElement("h4"); name.textContent = app.name;
-                    const category = document.createElement("p"); category.textContent = app.category;
-                    card.append(name, category);
-                    link(card, "Download from publisher", app.url);
+                    const category = document.createElement("span");
+                    category.className = "media-suite__category";
+                    category.textContent = app.category;
+                    const summary = document.createElement("p");
+                    summary.className = "media-suite__summary";
+                    summary.textContent = app.description;
+                    identity.append(name, category, summary);
+                    appHeading.append(icon, identity);
+                    const links = document.createElement("nav");
+                    links.className = "media-suite__actions";
+                    links.setAttribute("aria-label", app.name + " links");
+                    for (const [key, label, symbol] of [
+                        ["downloads", "Downloads", "↓"], ["product", "Product page", "◎"],
+                        ["donate", "Support the project", "♡"],
+                        ["windows", "Windows x64 · archived installer link", "⊞"],
+                        ["macos", "macOS ARM64 · archived installer link", "●"]
+                    ]) {
+                        const href = app.links?.[key];
+                        if (!href) continue;
+                        const action = document.createElement("a");
+                        action.className = "media-suite__action" + (key === "downloads" ? " media-suite__action--primary" : "");
+                        action.href = href;
+                        action.target = "_blank";
+                        action.rel = "noopener noreferrer";
+                        const glyph = document.createElement("span");
+                        glyph.className = "media-suite__glyph";
+                        glyph.setAttribute("aria-hidden", "true"); glyph.textContent = symbol;
+                        const text = document.createElement("span"); text.textContent = label;
+                        const arrow = document.createElement("span");
+                        arrow.className = "media-suite__arrow";
+                        arrow.setAttribute("aria-hidden", "true"); arrow.textContent = "↗";
+                        action.append(glyph, text, arrow);
+                        links.append(action);
+                    }
+                    card.append(appHeading, links);
+                    if (app.note) {
+                        const note = document.createElement("p");
+                        note.className = "media-suite__note"; note.textContent = app.note;
+                        card.append(note);
+                    }
                     grid.append(card);
                 }
-                suite.append(title, description, grid);
+                const footer = document.createElement("p");
+                footer.className = "media-suite__intro";
+                footer.textContent = "Archived platform links are from the original Suite catalog and may no longer be current. Use Downloads for the publisher’s latest release. Native install and launch are not connected.";
+                suite.append(title, description, grid, footer);
                 body.replaceChildren(suite);
                 return;
             }
@@ -2497,6 +2567,7 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
             const button = document.createElement("button");
             button.type = "button";
             button.textContent = tool.label;
+            button.className = "filter-chip media-workspace__mode";
             button.addEventListener("click", () => show(tool.mode));
             buttons.set(tool.mode, button);
             actions.append(button);

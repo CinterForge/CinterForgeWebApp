@@ -140,22 +140,197 @@ body
       min-height: 0
       border: 0
 
+  // Media owns one branded title bar, not a second browser-native toolbar.
+  .media-workspace
+    > .media-workspace__header
+      justify-content: space-between
+      gap: .75rem
+      padding: .65rem 1rem
+      background: rgba(24, 31, 43, .72)
+      border-bottom: 1px solid rgba(255, 255, 255, .12)
+
+      h2
+        display: flex
+        align-items: center
+        gap: .65rem
+        font-size: 1rem
+
+    &__mark
+      display: inline-flex
+      align-items: center
+      justify-content: center
+      width: 2.2rem
+      height: 2.2rem
+      border-radius: .55rem
+      background: #087cb7
+      color: white
+      font-size: .85rem
+      font-weight: 800
+
+    &__identity
+      display: grid
+      gap: .2rem
+
+    &__subtitle
+      color: rgba(255, 255, 255, .65)
+      font-size: .72rem
+      font-weight: 500
+
+    &__modes
+      padding: .2rem
+      border-radius: 999px
+      border: 1px solid map.get(f.$workspace-switcher, 'container', 'border')
+      background: map.get(f.$workspace-switcher, 'container', 'bg')
+
+    // Reuse the Collection filter-chip component and workspace palette.
+    &__mode.filter-chip
+      appearance: none
+      font-family: inherit
+      background: map.get(f.$workspace-switcher, 'button', 'bg')
+      border-color: map.get(f.$workspace-switcher, 'button', 'border')
+      color: inherit
+      border-radius: 999px
+      padding: .4rem .9rem
+      box-shadow: none
+
+      &:hover
+        background: map.get(f.$workspace-switcher, 'button', 'hover', 'bg')
+
+      &[aria-pressed="true"]
+        background: map.get(f.$workspace-switcher, 'active', 'bg')
+        border-color: map.get(f.$workspace-switcher, 'active', 'border')
+        color: map.get(f.$workspace-switcher, 'active', 'text')
+        box-shadow: map.get(f.$workspace-switcher, 'active', 'shadow')
+
+      &:focus-visible
+        outline: 2px solid map.get(f.$workspace-switcher, 'button', 'focus-outline')
+        outline-offset: 2px
+
+  // Restore the original Creative Suite application tiles, scoped to Media.
   .media-suite
     overflow: auto
-    padding: 1rem
+    padding: 1.25rem clamp(.8rem, 2vw, 2rem) 2rem
+    font-weight: 400
+
+    h3
+      margin: 0 0 .4rem
+      font-size: 1.3rem
+      font-weight: 650
+
+    &__intro
+      margin: 0 0 1rem
+      color: rgba(255, 255, 255, .67)
+      font-size: .85rem
+      font-weight: 400
+      line-height: 1.5
 
     &__grid
       display: grid
-      grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr))
-      gap: .75rem
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr))
+      gap: .9rem
+      margin-bottom: 1rem
 
-      article
-        padding: 1rem
-        border: 1px solid rgba(128, 128, 128, .4)
-        border-radius: .5rem
+    &__card
+      display: flex
+      flex-direction: column
+      min-width: 0
+      padding: 1rem
+      border: 1px solid rgba(150, 168, 195, .25)
+      border-radius: .75rem
+      background: linear-gradient(155deg, rgba(255, 255, 255, .045), transparent 65%), rgba(15, 20, 32, .82)
+      box-shadow: 0 6px 20px rgba(0, 0, 0, .2)
 
-        h4
-          margin: 0
+    &__heading
+      display: flex
+      align-items: center
+      gap: .85rem
+      min-height: 5rem
+      margin-bottom: .85rem
+
+      h4
+        margin: 0 0 .25rem
+        font-size: 1.15rem
+        font-weight: 650
+
+    &__icon
+      display: grid
+      place-items: center
+      flex: 0 0 3.75rem
+      height: 3.75rem
+      border-radius: .75rem
+      border: 1px solid rgba(150, 180, 235, .35)
+      background: linear-gradient(145deg, #2c415c, #18243b)
+      color: #dcecff
+      font-size: 1.3rem
+      font-weight: 750
+      text-transform: uppercase
+
+      &[data-category="3D"]
+        background: linear-gradient(145deg, #684b29, #332a29)
+
+      &[data-category="Sound"]
+        background: linear-gradient(145deg, #28574c, #182d32)
+
+      &[data-category="Video"]
+        background: linear-gradient(145deg, #513b6e, #272438)
+
+    &__category
+      display: inline-block
+      border-radius: .25rem
+      background: rgba(136, 156, 185, .16)
+      color: #d1dced
+      padding: .18rem .5rem
+      font-size: .7rem
+      font-weight: 500
+
+    &__summary, &__note
+      margin: .35rem 0 0
+      color: rgba(255, 255, 255, .62)
+      font-size: .8rem
+      line-height: 1.4
+      font-weight: 400
+
+    &__actions
+      display: grid
+      gap: .35rem
+
+    &__action
+      display: grid
+      grid-template-columns: 1.35rem minmax(0, 1fr) 1rem
+      align-items: center
+      gap: .4rem
+      min-height: 2.2rem
+      padding: .3rem .6rem
+      border: 1px solid rgba(150, 168, 195, .2)
+      border-radius: .45rem
+      background: rgba(12, 17, 28, .7)
+      color: #e5edf9
+      text-decoration: none
+      font-size: .8rem
+      font-weight: 500
+
+      &:hover, &:focus-visible
+        border-color: #5794d2
+        background: rgba(46, 76, 114, .6)
+        color: white
+        text-decoration: none
+
+      &--primary
+        background: #1b4264
+        border-color: #376a9d
+        font-weight: 650
+
+    &__glyph
+      text-align: center
+      color: #83b8f5
+      font-size: 1rem
+
+    &__arrow
+      color: #a1b1c6
+      text-align: right
+
+    &__note
+      margin-top: .65rem
 
   #WorkspaceUI
     position: absolute

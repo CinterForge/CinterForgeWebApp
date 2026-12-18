@@ -406,5 +406,27 @@ class WebAppReleaseContract(unittest.TestCase):
         self.assertFalse((self.site / 'Code/Libs/CinterForgeVendor').exists())
 
 
+
+class LegacyVendorSourceMapContract(unittest.TestCase):
+    def test_only_generated_legacy_dangling_maps_are_removed(self):
+        from build_integrated_webapps import remove_missing_legacy_vendor_maps
+        with tempfile.TemporaryDirectory() as tmp:
+            site = Path(tmp)
+            libs = site / 'Code/Libs'
+            babylon = libs / 'Babylon'
+            pinned = babylon / '9.26.1'
+            pinned.mkdir(parents=True)
+            old = b'run();\n//# sourceMappingURL=babylon.js.map\n'
+            (babylon / 'babylon.js').write_bytes(old)
+            (pinned / 'babylon.js').write_bytes(old)
+            (babylon / 'other.js').write_bytes(b'run();\n//# sourceMappingURL=other.js.map')
+            (babylon / 'other.js.map').write_bytes(b'{}')
+            assert remove_missing_legacy_vendor_maps(site) == 1
+            assert (babylon / 'babylon.js').read_bytes() == b'run();\n'
+            assert (pinned / 'babylon.js').read_bytes() == old
+            assert (babylon / 'other.js').read_bytes().endswith(b'other.js.map')
+            assert remove_missing_legacy_vendor_maps(site) == 0
+
+
 if __name__ == '__main__':
     unittest.main()

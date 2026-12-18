@@ -1127,18 +1127,13 @@ Cinter.IdleAppInitialization = function () {
     var self = this
     if (this.initializationStage == kInitStageBegin) {
 
-        setTimeout(function () {
-            self.LoadDatabase(() => {
-
-                self.initializationStage = kInitStageLoadingUCReg;
-
-                self.LoadMasterWorkspaceJSON(() => {
-                    //Master loaded
-                    self.initializationStage = kInitStageLoadingMasterWorkspaceJSON;
-                    self.IdleAppInitialization()
-                });
-            })
-        }, 3000)
+        self.LoadDatabase(() => {
+            self.initializationStage = kInitStageLoadingUCReg;
+            self.LoadMasterWorkspaceJSON(() => {
+                self.initializationStage = kInitStageLoadingMasterWorkspaceJSON;
+                self.IdleAppInitialization()
+            });
+        });
     }
     else if (this.initializationStage == kInitStageLoadingCraftMaster) {
         this.InitializeInstalledCraftMasterRuntime(() => {

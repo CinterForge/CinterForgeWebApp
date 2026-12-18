@@ -162,6 +162,28 @@ def bundle_browser_faq(repo: Path, destination: Path) -> dict:
     return {'entries': len(entries), 'source_sha256': digest(source)}
 
 
+def remove_missing_legacy_vendor_maps(site: Path) -> int:
+    """Remove dangling final source-map annotations from the staged legacy UI.
+
+    Never change the source checkout, the version-pinned Babylon subtree, or
+    valid source-map references. These annotations do not execute JavaScript.
+    """
+    libs = site / 'Code/Libs'
+    paths = list((libs / 'Babylon').glob('*.js')) + [
+        libs / 'jquery/axios.min.js', libs / 'OCR/stackblur.min.js']
+    suffix = re.compile(rb'(?m)^[ \t]*//[#@][ \t]*sourceMappingURL=([A-Za-z0-9_.-]+\.map)[ \t]*(?:\r?\n)?\Z')
+    changed = 0
+    for script in paths:
+        if not script.is_file() or script.is_symlink():
+            continue
+        data = script.read_bytes()
+        match = suffix.search(data)
+        if match is not None and not (script.parent / match[1].decode('ascii')).is_file():
+            script.write_bytes(data[:match.start()])
+            changed += 1
+    return changed
+
+
 def build(repo: Path, builds: Path, site_output: Path | None = None, *, hugo: str = "", archive_components: bool = True) -> dict:
     site = site_output if site_output is not None else builds / 'websites/dev'
     if not (site / 'index.html').is_file():
@@ -190,6 +212,9 @@ def build(repo: Path, builds: Path, site_output: Path | None = None, *, hugo: st
     old_vendor = site / 'Code/Libs/CinterForgeVendor'
     if old_vendor.exists():
         shutil.rmtree(old_vendor)
+    removed_maps = remove_missing_legacy_vendor_maps(site)
+    if removed_maps:
+        print(f'[WebApp] Removed {removed_maps} unavailable legacy vendor source-map references', flush=True)
     manifest = {'schema': 'cinterforge.webapp.embedded.v1', 'version': VERSION,
                 'launchable': 'CinterForgeWebApp', 'components': products,
                 'if_demo_games': len(if_games['games']), 'faq': faq,

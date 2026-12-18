@@ -558,12 +558,19 @@ UniverseWorkspace.prototype.LoadPublicRegistry = async function () {
     const epoch = ++this.publicRegistryEpoch;
     this.publicRegistryArchive = null;
     this.publicRegistryData = {};
+    this.publicRegistryError = "";
     this.gCinter.ShowZoomify();
     this.FillUCIPanel();
     this.gCinter.UpdateStatus('Loading public UCReg Registry…');
     try {
-        const response = await fetch(UniverseWorkspace.PUBLIC_REGISTRY_URL, {cache: 'no-store', credentials: 'omit'});
-        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const native = window.CINTERFORGE_DESKTOP_HOST === true;
+        const response = await fetch(native ? '/api/universe/public-registry' : UniverseWorkspace.PUBLIC_REGISTRY_URL,
+            {cache: 'no-store', credentials: native ? 'same-origin' : 'omit'});
+        if (!response.ok) {
+            let detail = '';
+            if (native) { try { detail = (await response.json()).error || ''; } catch (_) {} }
+            throw new Error('HTTP ' + response.status + (detail ? ': ' + detail : ''));
+        }
         const archive = await new JSZip().loadAsync(await response.arrayBuffer());
         if (epoch !== this.publicRegistryEpoch) return false;
         this.publicRegistryArchive = archive;
@@ -574,7 +581,9 @@ UniverseWorkspace.prototype.LoadPublicRegistry = async function () {
         return this.LoadPublisherAndSelectFirst(selected.publisher_code);
     } catch (error) {
         if (epoch === this.publicRegistryEpoch) {
-            this.gCinter.UpdateStatus('Public Registry unavailable: ' + error.message);
+            this.publicRegistryError = 'Public Registry unavailable: ' + error.message;
+            this.gCinter.UpdateStatus(this.publicRegistryError);
+            this.FillUCIPanel();
             console.error('[Universe] public Registry unavailable', error);
         }
         return false;
@@ -609,7 +618,9 @@ UniverseWorkspace.prototype.LoadPublisherAndSelectFirst = async function (publis
         return true;
     } catch (error) {
         if (epoch === this.publicRegistryEpoch) {
-            this.gCinter.UpdateStatus('Public Registry unavailable: ' + error.message);
+            this.publicRegistryError = 'Public Registry unavailable: ' + error.message;
+            this.gCinter.UpdateStatus(this.publicRegistryError);
+            this.FillUCIPanel();
             console.error('[Universe] public publisher unavailable', error);
         }
         return false;
@@ -866,9 +877,9 @@ UniverseWorkspace.prototype.FillUCIPanel = function () {
 	if (this.FillOptGroup('Types', 'TypeNames', typeArray, 'publisher:' + currentPublisher, publisherValueArray) === false) return;
 
 	if (!index.length) {
-		this.FillOptGroup('Years', 'YearNames', ['Loading…'], '', ['']);
-		this.FillOptGroup('Sets', 'SetNames', ['Loading…'], '', ['']);
-		this.FillOptGroup('Cards', 'CardNames', ['Loading…'], '', ['']);
+		this.FillOptGroup('Years', 'YearNames', [this.publicRegistryError || 'Loading…'], '', ['']);
+		this.FillOptGroup('Sets', 'SetNames', [this.publicRegistryError ? 'Unavailable' : 'Loading…'], '', ['']);
+		this.FillOptGroup('Cards', 'CardNames', [this.publicRegistryError ? 'Unavailable' : 'Loading…'], '', ['']);
 		return;
 	}
 	if (!currentViewerUCI || !cardsObj[currentViewerUCI.getCardUCIString()]) {

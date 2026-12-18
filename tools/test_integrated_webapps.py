@@ -107,6 +107,58 @@ class WebAppReleaseContract(unittest.TestCase):
         with patch.object(creative_tools.subprocess, 'run', side_effect=self.terrain_hugo):
             return build_components(self.repo, self.builds, hugo='/fixture/hugo')
 
+    def test_collection_catalog_stages_current_bytes_without_touching_source(self):
+        from build_integrated_webapps import stage_collection_catalog
+        paths = ('Code/Workspaces/Collection/cinterforge_packs.json', 'data/cinterforge_packs.json')
+        snapshots = [self.repo / 'static' / paths[0], self.repo / paths[1]]
+        for path in snapshots:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('{"packs": []}')
+        source = self.builds / 'Intermediates/Packs/manifest.json'
+        source.parent.mkdir(parents=True)
+        source.write_text(json.dumps({'count': 1, 'packs': [{'content_id': 'PACK-Test', 'size_bytes': 123}]}))
+        result = self.build_components()
+        self.assertEqual(result['collection_catalog']['sha256'], hashlib.sha256(source.read_bytes()).hexdigest())
+        targets = [self.site / rel for rel in paths]
+        self.assertTrue(all(p.read_bytes() == source.read_bytes() for p in targets))
+        times = [p.stat().st_mtime_ns for p in targets]
+        stage_collection_catalog(self.builds, self.site, required=True)
+        self.assertEqual(times, [p.stat().st_mtime_ns for p in targets])
+        source.write_text(json.dumps({'count': 1, 'packs': [{'content_id': 'PACK-Test', 'size_bytes': 124}]}))
+        stage_collection_catalog(self.builds, self.site, required=True)
+        self.assertTrue(all(p.read_bytes() == source.read_bytes() for p in targets))
+        self.assertTrue(all(p.read_text() == '{"packs": []}' for p in snapshots))
+        source.unlink()
+        with self.assertRaisesRegex(RuntimeError, 'Canonical Pack catalog missing'):
+            stage_collection_catalog(self.builds, self.site, required=True)
+
+    def test_local_catalog_contract_preserves_previous_site_on_mismatch(self):
+        from build_integrated_webapps import build_local, stage_collection_catalog
+        source = self.builds / 'Intermediates/Packs/manifest.json'
+        source.parent.mkdir(parents=True)
+        source.write_text(json.dumps({'count': 1, 'packs': [{'content_id': 'PACK-Test'}]}))
+        expected = hashlib.sha256(source.read_bytes()).hexdigest()
+        destination = self.builds / 'Intermediates/CinterForgeTerminal/Dev/WebApp'
+        destination.mkdir(parents=True)
+        marker = destination / 'previous.txt'
+        marker.write_text('previous')
+        def assemble(repo, builds, site, **kwargs):
+            receipt = stage_collection_catalog(builds, site, required=True)
+            return {'collection_catalog': receipt}
+        with patch('build_integrated_webapps.build', side_effect=assemble), patch('subprocess.run') as hugo:
+            with self.assertRaisesRegex(RuntimeError, 'Canonical Pack catalog changed'):
+                build_local(self.repo, self.builds, destination, hugo='/fixture/hugo', collection_catalog_sha256='0'*64)
+            hugo.assert_not_called()
+            self.assertTrue(marker.is_file())
+            with patch('build_integrated_webapps.build', return_value={'collection_catalog': {'sha256': expected}}):
+                with self.assertRaisesRegex(RuntimeError, 'candidate catalog mismatch'):
+                    build_local(self.repo, self.builds, destination, hugo='/fixture/hugo', collection_catalog_sha256=expected)
+            self.assertTrue(marker.is_file())
+            build_local(self.repo, self.builds, destination, hugo='/fixture/hugo', collection_catalog_sha256=expected)
+        self.assertFalse(marker.exists())
+        for relative in ('Code/Workspaces/Collection/cinterforge_packs.json', 'data/cinterforge_packs.json'):
+            self.assertEqual((destination / 'websites/dev' / relative).read_bytes(), source.read_bytes())
+
     def test_plugins_stage_missing_fails_closed(self):
         (self.builds / 'Intermediates/Plugins/FAQ/Approved/catalog.json').unlink()
         with self.assertRaisesRegex(RuntimeError, 'Plugins browser staging missing'):

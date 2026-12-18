@@ -184,6 +184,33 @@ def remove_missing_legacy_vendor_maps(site: Path) -> int:
     return changed
 
 
+
+def stage_collection_catalog(builds: Path, site: Path, *, required: bool) -> dict | None:
+    """Embed canonical Pack metadata in generated output only, never the checkout."""
+    source = builds / 'Intermediates/Packs/manifest.json'
+    if not source.is_file():
+        if required:
+            raise RuntimeError(f'Canonical Pack catalog missing: {source}; build Plugins first')
+        # A browser-only WebApp build has no native Pack producer. Its authored
+        # public snapshot remains available; a local developer build must not use it.
+        return None
+    if source.is_symlink():
+        raise RuntimeError(f'Invalid canonical Pack catalog symlink: {source}')
+    raw = source.read_bytes()
+    value = json.loads(raw)
+    if (not isinstance(value, dict) or not isinstance(value.get('packs'), list)
+            or value.get('count') != len(value['packs'])):
+        raise RuntimeError(f'Invalid canonical Pack catalog: {source}')
+    for relative in ('Code/Workspaces/Collection/cinterforge_packs.json',
+                     'data/cinterforge_packs.json'):
+        target = site / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not target.is_file() or target.read_bytes() != raw:
+            target.write_bytes(raw)
+    print(f'[WebApp] Staged Collection catalog: {value["count"]} Packs', flush=True)
+    return {'count': value['count'], 'sha256': hashlib.sha256(raw).hexdigest()}
+
+
 def build(repo: Path, builds: Path, site_output: Path | None = None, *, hugo: str = "", archive_components: bool = True) -> dict:
     site = site_output if site_output is not None else builds / 'websites/dev'
     if not (site / 'index.html').is_file():
@@ -212,23 +239,43 @@ def build(repo: Path, builds: Path, site_output: Path | None = None, *, hugo: st
     old_vendor = site / 'Code/Libs/CinterForgeVendor'
     if old_vendor.exists():
         shutil.rmtree(old_vendor)
+    collection_catalog = stage_collection_catalog(builds, site, required=not archive_components)
     removed_maps = remove_missing_legacy_vendor_maps(site)
     if removed_maps:
         print(f'[WebApp] Removed {removed_maps} unavailable legacy vendor source-map references', flush=True)
     manifest = {'schema': 'cinterforge.webapp.embedded.v1', 'version': VERSION,
                 'launchable': 'CinterForgeWebApp', 'components': products,
                 'if_demo_games': len(if_games['games']), 'faq': faq,
-                'plugin_packs': plugin_packs}
+                'plugin_packs': plugin_packs, 'collection_catalog': collection_catalog}
     (site / 'cinterforge-web-components.json').write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + '\n', encoding='utf-8')
     print(f'[WebApp] Integrated Code, Voxel, Converter and Terrain Atelier inside one Hugo site: {site}', flush=True)
     return manifest
 
 
-def build_local(repo: Path, builds: Path, destination: Path, *, hugo: str) -> None:
+def verify_collection_catalog(builds: Path, expected: str | None, site: Path | None = None) -> str:
+    """Bind the local stage to canonical bytes, including before atomic promotion."""
+    source = builds / 'Intermediates/Packs/manifest.json'
+    if not source.is_file() or source.is_symlink():
+        raise RuntimeError(f'Canonical Pack catalog missing or invalid: {source}')
+    actual = digest(source)
+    if expected is not None and actual != expected:
+        raise RuntimeError(f'Canonical Pack catalog changed: expected {expected}, got {actual}')
+    if site is not None:
+        for relative in ('Code/Workspaces/Collection/cinterforge_packs.json',
+                         'data/cinterforge_packs.json'):
+            target = site / relative
+            if not target.is_file() or target.is_symlink() or digest(target) != actual:
+                raise RuntimeError(f'Integrated WebApp candidate catalog mismatch: {target}')
+    return actual
+
+
+def build_local(repo: Path, builds: Path, destination: Path, *, hugo: str,
+                collection_catalog_sha256: str | None = None) -> None:
     """Build the same integrated site without the corporate site or a release ZIP."""
     import tempfile
     import subprocess
+    expected = verify_collection_catalog(builds, collection_catalog_sha256)
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='webapp-', dir=destination.parent) as temporary:
         candidate = Path(temporary) / 'WebApp'
@@ -239,7 +286,10 @@ def build_local(repo: Path, builds: Path, destination: Path, *, hugo: str) -> No
                         '--noBuildLock', '--baseURL', 'http://127.0.0.1:20300/'],
                        cwd=repo, check=True, env=dict(os.environ,
                            HUGO_RESOURCEDIR=str(builds / 'Intermediates/WebApps/HugoResources')))
-        build(repo, builds, site, hugo=hugo, archive_components=False)
+        manifest = build(repo, builds, site, hugo=hugo, archive_components=False)
+        verify_collection_catalog(builds, expected, site)
+        if (manifest.get('collection_catalog') or {}).get('sha256') != expected:
+            raise RuntimeError('Integrated WebApp candidate catalog receipt mismatch')
         # A local candidate is usable only after every component has completed.
         previous = Path(temporary) / 'previous'
         if destination.exists():
@@ -259,6 +309,7 @@ def main() -> int:
     parser.add_argument('--builds', type=Path)
     parser.add_argument('--site-output', type=Path, help='Fresh Hugo candidate output directory')
     parser.add_argument('--local-dev', type=Path, help='Local integrated output, no corporate site or release archive')
+    parser.add_argument('--collection-catalog-sha256', help='Expected canonical Pack catalog SHA-256 for local integration')
     parser.add_argument('--hugo', required=True, help='Website-owned pinned Hugo executable')
     args = parser.parse_args()
     repo = args.repo_root.resolve()
@@ -267,7 +318,8 @@ def main() -> int:
         destination = args.local_dev.resolve()
         if destination != builds / 'Intermediates/CinterForgeTerminal/Dev/WebApp':
             parser.error('Local WebApp output must be the Terminal development intermediate')
-        build_local(repo, builds, destination, hugo=args.hugo)
+        build_local(repo, builds, destination, hugo=args.hugo,
+                    collection_catalog_sha256=args.collection_catalog_sha256)
         return 0
     build(repo, builds,
           args.site_output.resolve() if args.site_output else None, hugo=args.hugo)

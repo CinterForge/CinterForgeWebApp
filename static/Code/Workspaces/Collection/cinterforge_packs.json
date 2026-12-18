@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T22:11:07",
+  "generated_at": "2026-12-17T22:32:36",
   "count": 23,
   "cards_folder": "Builds/Intermediates/Packs/PackMasters",
   "intermediates_folder": "Builds/Intermediates/Packs",
@@ -448,8 +448,8 @@
       "download_size_text": "6.3 MB",
       "download_size_display": "6.3 MB",
       "size": "6.3 MB",
-      "size_bytes": 6644579,
-      "download_size_bytes": 6644579,
+      "size_bytes": 6644582,
+      "download_size_bytes": 6644582,
       "payload_cards": [
         "Builds/Packs/Built/PACK-CINTER-Agatha-Assistant/Cards/PACK-CINTER-Agatha-Assistant.jpg"
       ],
@@ -2196,8 +2196,8 @@
       "download_size_text": "41 MB",
       "download_size_display": "41 MB",
       "size": "41 MB",
-      "size_bytes": 43242772,
-      "download_size_bytes": 43242772,
+      "size_bytes": 43242775,
+      "download_size_bytes": 43242775,
       "payload_cards": [
         "Builds/Packs/Built/PACK-FORGE-Creative-Suite/Cards/PACK-FORGE-Creative-Suite.jpg"
       ],
@@ -2762,8 +2762,8 @@
       "download_size_text": "3.3 MB",
       "download_size_display": "3.3 MB",
       "size": "3.3 MB",
-      "size_bytes": 3442994,
-      "download_size_bytes": 3442994,
+      "size_bytes": 3442998,
+      "download_size_bytes": 3442998,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-All-Things-Devours/Cards/PACK-STORY-All-Things-Devours.jpg"
       ],
@@ -2846,8 +2846,8 @@
       "download_size_text": "3.5 MB",
       "download_size_display": "3.5 MB",
       "size": "3.5 MB",
-      "size_bytes": 3672505,
-      "download_size_bytes": 3672505,
+      "size_bytes": 3672514,
+      "download_size_bytes": 3672514,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-Colossal-Cave-Adventure/Cards/PACK-STORY-Colossal-Cave-Adventure.jpg"
       ],
@@ -3182,8 +3182,8 @@
       "download_size_text": "3.1 MB",
       "download_size_display": "3.1 MB",
       "size": "3.1 MB",
-      "size_bytes": 3286678,
-      "download_size_bytes": 3286678,
+      "size_bytes": 3286681,
+      "download_size_bytes": 3286681,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-The-Library-of-Horror/Cards/PACK-STORY-The-Library-of-Horror.jpg"
       ],
@@ -3350,8 +3350,8 @@
       "download_size_text": "3.4 MB",
       "download_size_display": "3.4 MB",
       "size": "3.4 MB",
-      "size_bytes": 3564103,
-      "download_size_bytes": 3564103,
+      "size_bytes": 3564108,
+      "download_size_bytes": 3564108,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-Zork-I-The-Great-Underground-Empire/Cards/PACK-STORY-Zork-I-The-Great-Underground-Empire.jpg"
       ],
@@ -3434,8 +3434,8 @@
       "download_size_text": "3.4 MB",
       "download_size_display": "3.4 MB",
       "size": "3.4 MB",
-      "size_bytes": 3568280,
-      "download_size_bytes": 3568280,
+      "size_bytes": 3568289,
+      "download_size_bytes": 3568289,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-Zork-II-The-Wizard-of-Frobozz/Cards/PACK-STORY-Zork-II-The-Wizard-of-Frobozz.jpg"
       ],
@@ -3518,8 +3518,8 @@
       "download_size_text": "3.4 MB",
       "download_size_display": "3.4 MB",
       "size": "3.4 MB",
-      "size_bytes": 3547273,
-      "download_size_bytes": 3547273,
+      "size_bytes": 3547279,
+      "download_size_bytes": 3547279,
       "payload_cards": [
         "Builds/Packs/Built/PACK-STORY-Zork-III-The-Dungeon-Master/Cards/PACK-STORY-Zork-III-The-Dungeon-Master.jpg"
       ],

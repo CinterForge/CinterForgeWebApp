@@ -20,7 +20,7 @@ UniverseWorkspace.prototype = {
 				// Refresh the menus/viewer when Cinter's registry loader finishes instead
 				// of leaving Universe on the initial empty placeholder state.
 				try {
-					if (this.gCinter && String(this.gCinter.gCurrentWorkspaceName || '').toLowerCase() === 'universe') this.FillOptions();
+					if (this.gCinter && String(this.gCinter.gCurrentWorkspaceName || '').toLowerCase() === 'universe' && document.getElementById('workspace')?.getAttribute('data-src')) this.FillOptions();
 				} catch (e) {
 					console.warn('[Universe] registry refresh after load failed', e);
 				}

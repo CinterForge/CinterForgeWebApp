@@ -95,6 +95,7 @@
     },
     {
       "name": "Universe",
+      "sharedWorkspace": true,
       "json": "../../../Workspaces/Universe/Universe.json",
       "html": "Universe.html",
       "png": "../../../Assets/Images/Universe.png",
@@ -197,13 +198,15 @@
       "png": "../../../Assets/Images/CraftMaster.png",
       "tools": [
         {
-          "label": "Live Candlewood world",
-          "url": "https://candlewood.ucreg.io/atlas"
+          "label": "Local CraftMaster Admin",
+          "route": "/craftmaster-admin/",
+          "localOnly": true,
+          "nativeOnly": true
         },
         {
-          "label": "Local CraftMaster Admin",
-          "url": "http://127.0.0.1:20330/admin/",
-          "localOnly": true
+          "label": "Live Candlewood world",
+          "url": "https://candlewood.ucreg.io/atlas",
+          "hostedOnly": true
         }
       ]
     },

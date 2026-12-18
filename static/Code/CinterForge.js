@@ -2392,7 +2392,7 @@ Cinter.IsWorkspaceAvailable = function (entry) {
     const desktop = window.CINTERFORGE_DESKTOP_HOST === true;
     const flags = entry.featureFlag || [];
     const full = desktop && this.gDesktopFullAccess &&
-        ["Terminal", "Collection", "Cinter", "Forge", "Code", "Publish", "Convert", "Voxel"].includes(entry.name);
+        ["Terminal", "Collection", "Cinter", "Forge", "Universe", "Code", "Publish", "Convert", "Voxel"].includes(entry.name);
     if (desktop && this.gDesktopFullAccess && !full) return false;
     if (!full && !flags.includes(this.app_mode)) return false;
     if (entry.nativeWorkspace && !entry.sharedWorkspace && !desktop) return false;
@@ -2433,11 +2433,16 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
         parent.appendChild(element);
     };
     if (entry.name === "Universe") {
-        // Public Registry discovery does not require any installed Identifire
-        // Pack or a local Registry warehouse. The native Universe viewer is
-        // retained for its installed-data workflow.
-        message("Explore published Cards in the Universal Card Registry.");
-        link(body, "Open Universal Card Registry", "https://ucreg.io/");
+        // Registry search is public and independent of an installed Identifire
+        // Pack. Use the existing UCReg search page, not a local imitation.
+        const registry = "https://ucreg.io/registry/";
+        link(actions, "Open Registry in browser", registry);
+        const frame = document.createElement("iframe");
+        frame.className = "shared-product-workspace__tool";
+        frame.title = "Universal Card Registry";
+        frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox");
+        frame.src = registry;
+        body.appendChild(frame);
         return;
     }
     // The public site has no Converter capability. In the standalone local
@@ -2468,7 +2473,9 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
             const key = tool.route || tool.url;
             // Dev shows the authored local tool surface regardless of commercial
             // ownership. The tool's owner still reports actual service readiness.
-            if (mounted.has(key) || (terminalDebug && tool.capability) || (tool.localOnly && !nativeHost && !localPreview) ||
+            if (mounted.has(key) || (terminalDebug && tool.capability) ||
+                (tool.nativeOnly && !nativeHost) || (tool.hostedOnly && nativeHost) ||
+                (tool.localOnly && !nativeHost && !localPreview) ||
                 (tool.capability && !localPreview && capabilities[tool.capability] !== true)) continue;
             if (tool.localOnly && tool.url) {
                 link(actions, tool.label, tool.url);
@@ -2592,8 +2599,7 @@ Cinter.WorkspaceButtonClicked = function (buttonName) {
 
     const nativeWorkspace = desktop && desktop.isNativeWorkspace(buttonName);
     const entry = (this.gOriginalWorkspacesJSON.workspaces || []).find(item => item.name === buttonName);
-    const sharedWorkspace = !nativeWorkspace && entry &&
-        (entry.sharedWorkspace || (entry.name === "Universe" && this.Web.enabled));
+    const sharedWorkspace = !nativeWorkspace && entry && entry.sharedWorkspace;
     var url = nativeWorkspace || sharedWorkspace ? "" : "./Code/Workspaces/" + buttonName + "/" + buttonName + ".html";
 
     // document.getElementById("workspace").src = url;

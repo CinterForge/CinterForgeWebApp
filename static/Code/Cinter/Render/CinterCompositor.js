@@ -129,17 +129,21 @@ CinterCompositor.prototype = {
         var self = this;
         var pending = this.lastTextOverlayPromise || this._pendingCompositePromise || Promise.resolve(true);
 
-        if (this.svgComposite && mime === "image/svg+xml") {
-            return Promise.resolve(pending).then(() => this.GetSVGComposite());
-        }
         if (this.svgComposite) {
-            // Do not export stale pixels when an SVG frame fails to decode.
-            return Promise.resolve(pending).then(() => new Promise((resolve, reject) => {
-                self.compositingCanvas.toBlob(blob => {
-                    if (blob) resolve(blob);
-                    else reject(new Error("SVG raster export returned no image"));
-                }, mime, quality);
-            }));
+            const frame = this.svgComposite;
+            return Promise.resolve(pending).then(() => {
+                if (self.svgComposite !== frame || !self.svgRasterCanvas) {
+                    throw new Error("SVG Card frame superseded or not rendered");
+                }
+                if (mime === "image/svg+xml") return self.GetSVGComposite();
+                // Export upright SVG pixels, not the vertically flipped GPU canvas.
+                return new Promise((resolve, reject) => {
+                    self.svgRasterCanvas.toBlob(blob => {
+                        if (blob) resolve(blob);
+                        else reject(new Error("SVG raster export returned no image"));
+                    }, mime, quality);
+                });
+            });
         }
 
         return Promise.resolve(pending).catch(function (e) {
@@ -152,7 +156,16 @@ CinterCompositor.prototype = {
                         reject(new Error("GetComposite missing compositing canvas/toBlob"));
                         return;
                     }
-                    self.compositingCanvas.toBlob((blob) => {
+                    // BeginComposite draws legacy layers into texture space
+                    // (Y inverted). The portable Card face is always upright.
+                    // Copy into an export-only canvas; never mutate the live GPU canvas.
+                    const raster = document.createElement("canvas");
+                    raster.width = self.compositingCanvas.width;
+                    raster.height = self.compositingCanvas.height;
+                    const ctx = raster.getContext("2d");
+                    ctx.setTransform(1, 0, 0, -1, 0, raster.height);
+                    ctx.drawImage(self.compositingCanvas, 0, 0);
+                    raster.toBlob((blob) => {
                         if (!blob) return reject(new Error("toBlob returned null"));
                         resolve(blob);
                     }, mime, quality);
@@ -231,6 +244,13 @@ CinterCompositor.prototype = {
         }
         const metadata = values.metadata || {};
         const artwork = values.artwork || {};
+        const primaryArtwork = values.primaryArtwork || "";
+        const lookup = (map, field) => {
+            if (Object.prototype.hasOwnProperty.call(map, field)) return map[field];
+            const normalized = key(String(field || ""));
+            const match = Object.keys(map).find(name => key(name.replace(/\s*\([^)]*\)\s*$/, "")) === normalized);
+            return match === undefined ? undefined : map[match];
+        };
         for (const group of Array.from(root.getElementsByTagNameNS(svgNS, "g"))) {
             const name = label(group);
             const encoded = group.getAttributeNS(cfNS, "binding");
@@ -255,10 +275,10 @@ CinterCompositor.prototype = {
             const field = binding.key;
             if (binding.kind === "artwork" || binding.kind === "image" || binding.kind === "image-button") {
                 const slot = binding.artworkSlot || field;
-                if (!Object.prototype.hasOwnProperty.call(artwork, slot)) continue;
-                const image = Array.from(group.children).find(child => child.localName === "image");
+                const uri = lookup(artwork, slot) ?? (binding.kind === "artwork" || key(String(slot)) === "artwork" ? primaryArtwork : undefined);
+                if (!uri) continue;
+                const image = group.getElementsByTagNameNS(svgNS, "image")[0];
                 if (!image) throw new Error("SVG artwork slot has no image: " + slot);
-                const uri = artwork[slot];
                 if (typeof uri !== "string" || !/^data:image\/(?:png|jpeg|webp|gif);base64,/i.test(uri)) {
                     throw new Error("SVG artwork must be an embedded raster image: " + slot);
                 }
@@ -268,10 +288,11 @@ CinterCompositor.prototype = {
             }
             const metadataKey = typeof binding.bind === "string" && binding.bind.startsWith("meta.")
                 ? binding.bind.slice(5) : field;
-            if (!Object.prototype.hasOwnProperty.call(metadata, metadataKey)) continue;
-            const text = Array.from(group.children).find(child => child.localName === "text");
+            const value = lookup(metadata, metadataKey);
+            if (value === undefined) continue;
+            const text = group.getElementsByTagNameNS(svgNS, "text")[0];
             if (!text) throw new Error("SVG text binding has no text element: " + metadataKey);
-            const lines = String(metadata[metadataKey] ?? "").split(/\r?\n/);
+            const lines = String(value ?? "").split(/\r?\n/);
             const spans = Array.from(text.children).filter(child => child.localName === "tspan");
             if (!spans.length) {
                 if (lines.length !== 1) throw new Error("SVG multiline binding has no line geometry: " + metadataKey);
@@ -351,8 +372,8 @@ CinterCompositor.prototype = {
             return {
                 cacheKey: cacheKey,
                 remoteUrl: remoteUrl,
-                template: bundle.template || null,
                 svgSource: bundle.svgSource || null,
+                template: bundle.template || null,
                 assets: assets,
                 assetEntries: assetEntries,
                 package: bundle.package || null,
@@ -1941,12 +1962,10 @@ CinterCompositor.prototype = {
         */
         cinter.templateCache = cinter.templateCache || {};
 
-        // A decoded SVG Card carries UI metadata separately from the actual
-        // render document. Never normalize that metadata as a legacy layer tree.
         if (templateSource && templateSource.svgSource) {
-            const source = templateSource.svgSource;
-            self.ComposeSVG(source);
-            cinter.templateCache[cacheKey] = { svgSource: source };
+            // The authored SVG is the render definition. Panel JSON is not a layer layout.
+            self.ComposeSVG(templateSource.svgSource);
+            cinter.templateCache[cacheKey] = { svgSource: templateSource.svgSource };
             return self.LoadImageElement(artworkURL, callback);
         }
 
@@ -2261,6 +2280,7 @@ CinterCompositor.prototype = {
         structure is still valid, then proceed directly to finalization.
         */
         if (!isTemplateCardSource && cacheKey && cinter.templateCache[cacheKey]) {
+            if (cinter.templateCache[cacheKey].svgSource) return self.LoadImageElement(artworkURL, callback);
             const cached = normalizeTemplate(cinter.templateCache[cacheKey]) || { layers: [] };
             cinter.templateCache[cacheKey] = cached;
             return finalize(cached, cached.__embeddedAssetMap || {});
@@ -2476,16 +2496,32 @@ CinterCompositor.prototype = {
         var template = this.gCinter.templateCache[this.templateURL];
         if (!template) return;
         if (template.svgSource) {
-            const values = renderBindings || {};
+            const values = Object.assign({}, renderBindings || {});
+            // SVG images decoded in an <img> cannot dereference a separate blob/http
+            // URL from the SVG document. Embed the actual pixels before decoding.
+            if (artwork_image) {
+                const canvas = document.createElement("canvas");
+                canvas.width = artwork_image.naturalWidth || artwork_image.width;
+                canvas.height = artwork_image.naturalHeight || artwork_image.height;
+                if (!canvas.width || !canvas.height) throw new Error("Invalid Card artwork dimensions");
+                canvas.getContext("2d").drawImage(artwork_image, 0, 0);
+                values.primaryArtwork = canvas.toDataURL("image/png");
+            }
             const root = this.ComposeSVG(template.svgSource, values, values.view || "Front");
             this.svgComposite = root;
+            this.svgRasterCanvas = null;
             const url = URL.createObjectURL(this.GetSVGComposite());
             const image = new Image();
             const pending = new Promise((resolve, reject) => {
                 image.onload = () => {
                     try {
                         if (this.svgComposite === root) {
+                            const raster = document.createElement("canvas");
+                            raster.width = image.naturalWidth || image.width;
+                            raster.height = image.naturalHeight || image.height;
+                            raster.getContext("2d").drawImage(image, 0, 0);
                             this.DrawImageToTexture(scene, textureIndex, image, { fit: "stretch" });
+                            this.svgRasterCanvas = raster;
                         }
                         resolve(true);
                     } catch (error) {

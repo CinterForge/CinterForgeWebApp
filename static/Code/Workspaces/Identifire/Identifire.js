@@ -15,6 +15,7 @@ IdentifireWorkspace.prototype = {
 	init: function (cinter, properties, callback) {
 		this.properties = properties
 		this.gCinter = cinter
+		this.gCinter.GetCardIO();
 		this.instacardViewerL = null
 		this.instacardViewerR = null
 		this.templateName = "Place"
@@ -50,7 +51,8 @@ IdentifireWorkspace.prototype = {
 		this.EnsureIdentifireRenderPlugins && this.EnsureIdentifireRenderPlugins();
 		if (!this._boundInstalledPluginsChangedHandler) {
 			this._boundInstalledPluginsChangedHandler = (evt) => {
-				var installed = this.GetCinterSteamInstalledIdentifirePlugins ? this.GetCinterSteamInstalledIdentifirePlugins() : [];
+				if (this.gCinter.gCurrentWorkspace !== 'Identifire') return;
+				var installed = this.GetInstalledIdentifirePlugins ? this.GetInstalledIdentifirePlugins() : [];
 				var current = this.GetCurrentIdentifirePlugin ? this.GetCurrentIdentifirePlugin() : null;
 				var currentId = current && current.plugin_id ? String(current.plugin_id) : '';
 				var stillInstalled = installed.some(function (plugin) { return String((plugin || {}).plugin_id || '') === currentId; });
@@ -68,6 +70,7 @@ IdentifireWorkspace.prototype = {
 		}
 		if (!this._boundRegistryDataLoadedHandler) {
 			this._boundRegistryDataLoadedHandler = (evt) => {
+				if (this.gCinter.gCurrentWorkspace !== 'Identifire') return;
 				var plugin = this.GetCurrentIdentifirePlugin ? this.GetCurrentIdentifirePlugin() : null;
 				var publisher = plugin && plugin.publisher_code ? String(plugin.publisher_code).toUpperCase() : '';
 				if (!publisher) return;
@@ -301,7 +304,7 @@ IdentifireWorkspace.prototype = {
 		var name = this.NormalizeTemplateName(this.registryTemplateName || (this.GetIdentifireTemplateName && this.GetIdentifireTemplateName()) || "");
 		if (name) return name;
 		try {
-			var plugins = this.GetCinterSteamInstalledIdentifirePlugins ? this.GetCinterSteamInstalledIdentifirePlugins() : [];
+			var plugins = this.GetInstalledIdentifirePlugins ? this.GetInstalledIdentifirePlugins() : [];
 			for (var i = 0; i < plugins.length; i++) {
 				name = this.NormalizeTemplateName(plugins[i] && (plugins[i].template_name || plugins[i].registry_template || plugins[i].templateName) || "");
 				if (name) return name;
@@ -348,10 +351,15 @@ IdentifireWorkspace.prototype = {
 			var gltfURL = "./Assets/3D/Card/Card.gltf";
 			var binURL = "./Assets/3D/Card/card.bin";
 			var self = this;
-			this.LoadTemplateCardBundle("SOURCE-Timestamp").then(function () {
+			this.LoadTemplateCardBundle("SOURCE-Timestamp").then(function (bundle) {
+                if (!bundle) throw new Error('Missing SOURCE-Timestamp template bundle');
 				self.ApplyIdentifireViewerTemplateAspect && self.ApplyIdentifireViewerTemplateAspect('left', "SOURCE-Timestamp");
 				self.instacardViewerL.initialize(canvasEl, gltfURL, binURL, "SOURCE-Timestamp", callback);
-			});
+			}).catch(function (error) {
+                self.instacardViewerL = null;
+                console.error('[Identifire] Scan viewer initialization failed', error);
+                self.gCinter.UpdateStatusBar('Identifire initialization failed: ' + error.message, {state: 'error'});
+            });
 			return this.instacardViewerL;
 		}
 		return undefined;
@@ -763,7 +771,7 @@ IdentifireWorkspace.prototype = {
 		} catch (e) {
 			console.warn('[Identifire] failed to set mode', requestedMode, e);
 		}
-		this.currentIdentifirePlugin = this.SanitizeIdentifireRegistryPlugin ? this.SanitizeIdentifireRegistryPlugin(plugin || previousPlugin || this.currentIdentifirePlugin) : (plugin || previousPlugin || this.currentIdentifirePlugin);
+		this.currentIdentifirePlugin = this.SanitizeIdentifireRegistryPlugin ? this.SanitizeIdentifireRegistryPlugin(plugin) : plugin;
 		if (this.currentIdentifirePlugin) {
 			var nextPluginId = String(this.currentIdentifirePlugin.plugin_id || requestedMode || '').trim();
 			var nextPublisher = this.currentIdentifirePlugin.publisher_code ? String(this.currentIdentifirePlugin.publisher_code).toUpperCase() : '';
@@ -848,7 +856,7 @@ IdentifireWorkspace.prototype = {
 	},
 
 	GetCurrentIdentifirePlugin: function () {
-		if (!this.currentIdentifirePlugin && this.gCinter && typeof this.gCinter.GetCurrentIdentifirePlugin === "function") {
+		if (this.gCinter && typeof this.gCinter.GetCurrentIdentifirePlugin === "function") {
 			this.currentIdentifirePlugin = this.gCinter.GetCurrentIdentifirePlugin();
 		}
 		if (this.currentIdentifirePlugin && this.SanitizeIdentifireRegistryPlugin) {
@@ -995,7 +1003,7 @@ IdentifireWorkspace.prototype = {
 		if (!loader) return Promise.resolve({ ok: false, error: 'registry loader unavailable' });
 		this._identifireRegistryReadyPublisher = publisherCode;
 		var promise;
-		var registryOptions = { retry: true, force: options.force === true, load_recognition: true, unload_others: true, reason: options.reason || 'Identifire waiting for registry' };
+		var registryOptions = { retry: false, force: options.force === true, load_recognition: true, unload_others: true, reason: options.reason || 'Identifire waiting for registry' };
 		var plugin = (this.GetPluginForPublisher && this.GetPluginForPublisher(publisherCode)) || (this.GetCurrentIdentifirePlugin && this.GetCurrentIdentifirePlugin()) || null;
 		plugin = this.SanitizeIdentifireRegistryPlugin ? this.SanitizeIdentifireRegistryPlugin(plugin) : plugin;
 
@@ -1027,13 +1035,28 @@ IdentifireWorkspace.prototype = {
 		return this._identifireRegistryReadyPromise;
 	},
 
-	GetCinterSteamInstalledIdentifirePlugins: function () {
-		var service = window.CinterForgeSteam && window.CinterForgeSteam.installedContent;
-		var ids = (service && typeof service.getIdentifirePluginIds === 'function') ? service.getIdentifirePluginIds() : [];
-		var all = this.gCinter && typeof this.gCinter.GetIdentifirePlugins === 'function' ? this.gCinter.GetIdentifirePlugins() : [];
-		var allowed = Object.create(null);
-		ids.forEach(function (id) { allowed[String(id || '')] = true; });
-		return all.filter(function (plugin) { return allowed[String((plugin || {}).plugin_id || '')] === true; });
+	GetInstalledIdentifirePlugins: function () {
+		return this.gCinter && typeof this.gCinter.GetInstalledIdentifirePlugins === 'function'
+			? this.gCinter.GetInstalledIdentifirePlugins() : [];
+	},
+
+	// Terminal's authenticated HTTP runtime replaces the retired native Steam
+	// message host. Keep the existing Steam adapter for optional Steam builds.
+	RequestNativeIdentifire: function (operation, payload) {
+		if (window.CINTERFORGE_HOST_MODE === 'Terminal') {
+			return fetch('/card-service/identifire/native-operation', {
+				method: 'POST', cache: 'no-store', headers: {'Content-Type': 'application/json'},
+				body: JSON.stringify(Object.assign({}, payload, {operation: operation}))
+			}).then(async function (response) {
+				var result = await response.json();
+				if (!response.ok || !result || result.ok !== true) throw new Error((result && result.error) || ('Identifire HTTP ' + response.status));
+				return result;
+			});
+		}
+		if (!(window.CinterBridge && CinterBridge.enabled && typeof CinterBridge.request === 'function')) {
+			return Promise.reject(new Error('Native C++ Identifire bridge is unavailable'));
+		}
+		return CinterBridge.request('craftmaster.card.' + operation, payload, {timeoutMs: 30000, acceptedTimeoutMs: 30000});
 	},
 
 	FillOptions: function () {
@@ -1044,20 +1067,27 @@ IdentifireWorkspace.prototype = {
 		var installedService = window.CinterForgeSteam && window.CinterForgeSteam.installedContent;
 		var manifestReady = (installedService && typeof installedService.loadManifest === 'function')
 			? installedService.loadManifest(false)
-			: Promise.reject(new Error('CinterSteam installed-content service is unavailable'));
-		Promise.resolve(manifestReady).catch(function (e) {
-			console.warn('[Identifire] installed Pack manifest load failed', e);
-			return null;
-		}).then(function () {
+			: Promise.reject(new Error('Installed-content service is unavailable'));
+		var enterToken = this._workspaceEnterToken;
+		return Promise.resolve(manifestReady).then(function (inventory) {
+			if (enterToken !== self._workspaceEnterToken) return false;
+			if (!inventory || inventory.ok === false) throw new Error((inventory && inventory.error) || 'Installed Pack inventory unavailable');
 			self.PopulateIdentifirePluginPicker();
-			var installed = self.GetCinterSteamInstalledIdentifirePlugins ? self.GetCinterSteamInstalledIdentifirePlugins() : [];
+			var installed = self.GetInstalledIdentifirePlugins ? self.GetInstalledIdentifirePlugins() : [];
 			var current = self.GetCurrentIdentifirePlugin ? self.GetCurrentIdentifirePlugin() : null;
 			var currentId = current && current.plugin_id ? String(current.plugin_id) : '';
 			var selected = installed.find(function (candidate) { return String((candidate || {}).plugin_id || '') === currentId; }) || installed[0] || null;
-			var plugin = selected ? self.SetIdentifireMode(selected.plugin_id, { loadRegistry: true, selectDefault: true }) : null;
+			var plugin = selected ? self.SetIdentifireMode(selected.plugin_id, { loadRegistry: false, selectDefault: true }) : null;
+			if (!plugin) self.currentIdentifirePlugin = null;
 			self.UpdateIdentifireModeUI();
 			if (plugin) return self.SelectAndLoadDefaultIdentifireCard(plugin, { reason: 'Identifire entered', forceRegistry: false });
-			self.SetTemplatePropertiesEmpty && self.SetTemplatePropertiesEmpty('No Identifire recognizer is installed.');
+			self.SetTemplatePropertiesEmpty && self.SetTemplatePropertiesEmpty('No Identifire recognizer is installed. Install an Identifire Pack in Collection.');
+			return false;
+		}).catch(function (error) {
+			if (enterToken !== self._workspaceEnterToken) return false;
+			console.error('[Identifire] workspace initialization failed', error);
+			self.SetTemplatePropertiesEmpty && self.SetTemplatePropertiesEmpty(String(error.message || error));
+			self.gCinter.UpdateStatusBar && self.gCinter.UpdateStatusBar(String(error.message || error), {origin: 'Identifire', state: 'error'});
 			return false;
 		});
 	},
@@ -1068,7 +1098,9 @@ IdentifireWorkspace.prototype = {
 		plugin = plugin || this.GetCurrentIdentifirePlugin() || {};
 		var publisher = String(plugin.publisher_code || '').toUpperCase();
 		if (!publisher) return Promise.resolve(false);
-		return this.WaitForIdentifireRegistryReady(publisher, { reason: options.reason || 'Identifire default load', force: options.forceRegistry === true }).then(function () {
+		var enterToken = this._workspaceEnterToken;
+		return this.WaitForIdentifireRegistryReady(publisher, { reason: options.reason || 'Identifire default load', force: options.forceRegistry === true }).then(function (result) {
+			if (enterToken !== self._workspaceEnterToken || !result || !result.ok || (self.GetCurrentIdentifirePlugin() || {}).publisher_code !== publisher) return false;
 			var currentPub = '';
 			try { currentPub = self.currentRecognitionResult && self.currentRecognitionResult.uci ? String(new UCI(self.currentRecognitionResult.uci).publisher).toUpperCase() : ''; } catch (_) { currentPub = ''; }
 			var selected = (currentPub === publisher && self.currentRecognitionResult && self.currentRecognitionResult.uci) ? self.currentRecognitionResult.uci : (self.FirstRegistryUCIForPublisher ? self.FirstRegistryUCIForPublisher(publisher) : '');
@@ -1131,7 +1163,7 @@ IdentifireWorkspace.prototype = {
 
 	GetPluginForPublisher: function (publisherCode) {
 		var publisher = String(publisherCode || '').trim().toUpperCase();
-		var plugins = this.GetCinterSteamInstalledIdentifirePlugins ? this.GetCinterSteamInstalledIdentifirePlugins() : [];
+		var plugins = this.GetInstalledIdentifirePlugins ? this.GetInstalledIdentifirePlugins() : [];
 		for (var i = 0; i < plugins.length; i++) {
 			var plugin = plugins[i] || {};
 			if (String(plugin.publisher_code || '').trim().toUpperCase() === publisher) return this.SanitizeIdentifireRegistryPlugin ? this.SanitizeIdentifireRegistryPlugin(plugin) : plugin;
@@ -2533,7 +2565,7 @@ IdentifireWorkspace.prototype = {
 		var picker = document.querySelector('[data-identifire-plugin-picker]');
 		if (!picker) return;
 		var self = this;
-		var plugins = this.GetCinterSteamInstalledIdentifirePlugins ? this.GetCinterSteamInstalledIdentifirePlugins() : [];
+		var plugins = this.GetInstalledIdentifirePlugins ? this.GetInstalledIdentifirePlugins() : [];
 		if (!Array.isArray(plugins) || !plugins.length) plugins = [];
 		var selected = (this.GetCurrentIdentifirePlugin() || {}).plugin_id || '';
 		if (selected && this.gCinter && typeof this.gCinter.IsIdentifirePluginInstalled === 'function' && !this.gCinter.IsIdentifirePluginInstalled(selected)) selected = '';
@@ -2542,6 +2574,12 @@ IdentifireWorkspace.prototype = {
 			selected = (this.currentIdentifirePlugin || {}).plugin_id || '';
 		}
 		picker.innerHTML = '';
+		picker.disabled = !plugins.length;
+		if (!plugins.length) {
+			var empty = document.createElement('option');
+			empty.textContent = 'No installed recognizers';
+			picker.appendChild(empty);
+		}
 		for (var i = 0; i < plugins.length; i++) {
 			var plugin = plugins[i] || {};
 			var opt = document.createElement('option');
@@ -2563,17 +2601,20 @@ IdentifireWorkspace.prototype = {
 		if (e == null)
 			return;
 		if (e.type == "enter") {
-			this.SetIdentifireMode(null, { loadRegistry: true });
+			var enterToken = this._workspaceEnterToken = (this._workspaceEnterToken || 0) + 1;
 			this.bindCanvasHandlers();
 			this.gCinter.gUCIMode = "view"
 			this.instacardViewerL = null
 			this.instacardViewerR = null
 			var self = this
 			this.InitializeViewers(() => {
+				if (self._workspaceEnterToken !== enterToken) return;
 				self.FillOptions();
 				self.UpdateViewers(null, '', self.currentRecognitionResult || null)
 			});
 		} else if (e.type == "exit") {
+			this._workspaceEnterToken = (this._workspaceEnterToken || 0) + 1;
+			this._identifireModeSwitchToken = (this._identifireModeSwitchToken || 0) + 1;
 			this.unbindCanvasHandlers();
 			if (this.instacardViewerL && typeof this.instacardViewerL.destroy === "function") this.instacardViewerL.destroy();
 			else if (this.instacardViewerL && typeof this.instacardViewerL.UnloadScene === "function") this.instacardViewerL.UnloadScene();
@@ -2588,7 +2629,7 @@ IdentifireWorkspace.prototype = {
 	GetIdentifirePluginForAction: function (action) {
 		action = String(action || '').trim();
 		if (!action) return null;
-		var plugins = this.GetCinterSteamInstalledIdentifirePlugins ? this.GetCinterSteamInstalledIdentifirePlugins() : [];
+		var plugins = this.GetInstalledIdentifirePlugins ? this.GetInstalledIdentifirePlugins() : [];
 		for (var i = 0; i < plugins.length; i++) {
 			var plugin = plugins[i] || {};
 			var actions = [];
@@ -3703,8 +3744,8 @@ IdentifireWorkspace.prototype = {
 	RunSharedNativeCardNormalizer: function (blob, ocr, options) {
 		options = options || {};
 		if (!(blob instanceof Blob) || !blob.size) return Promise.resolve(null);
-		if (!(window.CinterBridge && CinterBridge.enabled && typeof CinterBridge.request === 'function')) {
-			return Promise.resolve(null);
+		if (window.CINTERFORGE_HOST_MODE !== 'Terminal' && !(window.CinterBridge && CinterBridge.enabled && typeof CinterBridge.request === 'function')) {
+			return Promise.reject(new Error('Native C++ normalizer is unavailable'));
 		}
 		var self = this;
 		var maxSide = Math.max(720, Math.min(1280, Number(options.maxSide || 1024) || 1024));
@@ -3727,7 +3768,7 @@ IdentifireWorkspace.prototype = {
 		}
 
 		function cacheRGBAForNative(image) {
-			var url = '/identifire/native-cache?width=' + encodeURIComponent(image.width) + '&height=' + encodeURIComponent(image.height);
+			var url = (window.CINTERFORGE_HOST_MODE === 'Terminal' ? '/card-service' : '') + '/identifire/native-cache?width=' + encodeURIComponent(image.width) + '&height=' + encodeURIComponent(image.height);
 			return fetch(url, {
 				method: 'POST',
 				body: new Blob([image.rgba], { type: 'application/octet-stream' }),
@@ -3812,12 +3853,12 @@ IdentifireWorkspace.prototype = {
 			if (text.length < 2) throw new Error('Shared C++ normalizer requires at least two OCR geometry observations');
 			return cacheRGBAForNative(image).then(function (inputRef) {
 				image.rgba = null;
-				return CinterBridge.request('craftmaster.card.normalize', {
+				return self.RequestNativeIdentifire('normalize', {
 					width: image.width,
 					height: image.height,
 					input_ref: inputRef,
 					text: text
-				}, { timeoutMs: 30000, acceptedTimeoutMs: 30000 });
+				});
 			});
 		}).then(function (response) {
 			return nativeResponseToBlob(response).then(function (out) {
@@ -5827,9 +5868,6 @@ IdentifireWorkspace.prototype = {
 	RunSharedNativeCardRecognition: function (imageData, plugin, options) {
 		options = options || {};
 		plugin = plugin || this.GetCurrentIdentifirePlugin() || {};
-		if (!(window.CinterBridge && CinterBridge.enabled && typeof CinterBridge.request === 'function')) {
-			return Promise.reject(new Error('Native C++ card recognition bridge is unavailable'));
-		}
 		var publisher = String(plugin.publisher_code || '').toUpperCase();
 		if (!publisher) return Promise.reject(new Error('Native C++ card recognition requires publisher_code'));
 		var self = this;
@@ -5837,7 +5875,7 @@ IdentifireWorkspace.prototype = {
 			var rawText = self.BuildRecognitionSearchText ? self.BuildRecognitionSearchText(imageData || {}) : String(imageData && imageData.text || '');
 			var sig = imageData && imageData.image_signature ? imageData.image_signature : null;
 			if (!String(rawText || '').trim() && !(sig && (sig.ahash || sig.dhash))) return [];
-			return CinterBridge.request('craftmaster.card.recognize', {
+			return self.RequestNativeIdentifire('recognize', {
 				publisher: publisher,
 				ocr_text: String(rawText || ''),
 				image_signature: sig ? {
@@ -5846,7 +5884,7 @@ IdentifireWorkspace.prototype = {
 					avg_rgb: Array.isArray(sig.avg_rgb) ? sig.avg_rgb.slice(0, 3) : []
 				} : null,
 				limit: Math.max(1, Math.min(50, Number(options.limit || 20) || 20))
-			}, { timeoutMs: 30000, acceptedTimeoutMs: 30000 });
+			});
 		}).then(function (response) {
 			if (!response || response.ok === false) throw new Error(response && response.error ? response.error : 'Native C++ recognition failed');
 			var rows = Array.isArray(response.candidates) ? response.candidates : [];
@@ -5950,7 +5988,8 @@ IdentifireWorkspace.prototype = {
 			? this.gCinter.LoadIdentifirePluginRegistry(plugin, null, { load_recognition: false, unload_others: true, retry: true, reason: 'Identifire native recognition UI data' })
 			: Promise.resolve(true);
 
-		return Promise.resolve(ready).then(function () {
+		return Promise.resolve(ready).then(function (result) {
+			if (!result || result.ok === false) throw new Error((result && result.error) || 'Identifire registry unavailable');
 			return self.RunSharedNativeCardRecognition(imageData, plugin, { limit: 20 });
 		}).then(function (candidates) {
 			self.currentRecognitionCandidates = Array.isArray(candidates) ? candidates : [];
@@ -5987,7 +6026,7 @@ IdentifireWorkspace.prototype = {
 		fd.append('uci', key);
 		fd.append('publisher', String(recognition.publisher || (recognition.plugin && recognition.plugin.publisher_code) || ''));
 		fd.append('image', blob, key.replace(/[\\/:*?"<>|]+/g, '_') + '.jpg');
-		var promise = fetch('/registryCache', { method: 'POST', body: fd, cache: 'no-store' }).then(function (response) {
+		var promise = fetch(window.CINTERFORGE_HOST_MODE === 'Terminal' ? '/card-service/registryCache' : '/registryCache', { method: 'POST', body: fd, cache: 'no-store' }).then(function (response) {
 			if (!response.ok) throw new Error('registry cache ' + response.status);
 			return response.json();
 		}).then(function (result) {
@@ -6010,7 +6049,7 @@ IdentifireWorkspace.prototype = {
 		fd.append('uci', String(recognition.uci));
 		fd.append('publisher', String(recognition.publisher || (recognition.plugin && recognition.plugin.publisher_code) || ''));
 		fd.append('image_url', String(url));
-		var promise = fetch('/registryCache', { method: 'POST', body: fd, cache: 'no-store' }).then(function (response) {
+		var promise = fetch(window.CINTERFORGE_HOST_MODE === 'Terminal' ? '/card-service/registryCache' : '/registryCache', { method: 'POST', body: fd, cache: 'no-store' }).then(function (response) {
 			if (!response.ok) throw new Error('registry cache ' + response.status);
 			return response.json();
 		}).then(function (result) {

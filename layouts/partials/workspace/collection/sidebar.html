@@ -18,6 +18,7 @@
 		data-anim-delay="500" data-sidebar-presentation="{{ $presentation }}">
 			<header class="sidebar__header">
 				<h1 class="app-title"></h1><h2 data-context-label></h2>
+					{{ if not $page.Params.vaultonly }}
 					<div class="collection-sidebar__new-actions">
 						<button 
 							type="button" 
@@ -190,6 +191,7 @@
 							)
 						) }}
 				</div>
+				{{ end }}
 			</header>
 				{{ partial "workspace/collection/sidebar/collection_panel_list.html" (dict
 					"collection" $collection

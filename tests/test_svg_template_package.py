@@ -36,6 +36,12 @@ def test_forge_svg_template_package():
                 const jsonAsset = asset(name + '.json', 'application/json', '{"layers":[]}');
                 const bundle = io.GetSVGTemplateBundle(card([svgAsset, jsonAsset]), name);
                 check(bundle.svgSource === svg, 'embedded SVG is authoritative');
+                const savedAsset = asset('template/' + name + '.svg', 'image/svg+xml', svg);
+                check(io.GetSVGTemplateBundle(card([savedAsset]), name).svgSource === svg, 'saved portable Card SVG resolves');
+                let duplicateRejected = false;
+                try { io.GetSVGTemplateBundle(card([svgAsset, savedAsset]), name); }
+                catch (error) { duplicateRejected = true; }
+                check(duplicateRejected, 'ambiguous installed and portable SVG rejected');
                 check(forge.getTemplateDefinitionFromBundle(name, bundle).cinterui.panel.sections[0].title === 'Identity', 'panel from SVG');
                 const compositor = new CinterCompositor({});
                 check(compositor.ResolveTemplateSource(bundle).svgSource === svg, 'bundle accepted directly by compositor');
@@ -56,7 +62,7 @@ def test_forge_svg_template_package():
                 const canvas = document.createElement('canvas');
                 canvas.width = canvas.height = 16;
                 const jpeg = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg'));
-                forge.gCinter = {controlCardIO: io, DownloadItem: (a,b,c,cb) => cb(jpeg)};
+                forge.gCinter = {controlCardIO: io, GetCardIO: () => io, DownloadItem: (a,b,c,cb) => cb(jpeg)};
                 forge.buildTemplateCardUrl = () => '/test.jpg';
                 io.LoadCinterCardFromMemory = (img, blob, cb) => cb(card([svgAsset]));
                 const loaded = await forge.loadTemplateCardBundle(name);

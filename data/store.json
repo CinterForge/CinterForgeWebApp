@@ -1,0 +1,164 @@
+{
+  "currency": "USD",
+  "order": [
+    "terminal",
+    "studio",
+    "developer",
+    "designer",
+    "collectors",
+    "code",
+    "publisher",
+    "voxel",
+    "media",
+    "identifire",
+    "vault",
+    "companion"
+  ],
+  "families": [
+    "developer",
+    "designer",
+    "collectors"
+  ],
+  "products": {
+    "terminal": {
+      "name": "CinterForge Terminal",
+      "price": 0,
+      "desc": "The free foundation for creating, viewing, and working with Cards.",
+      "features": [
+        "Terminal, Collection, Cinter, Forge and Universe",
+        "Local runtime, Cards and Pack management",
+        "macOS, Windows and Linux"
+      ],
+      "image": "Assets/Images/Store/terminal.png"
+    },
+    "studio": {
+      "name": "Studio Collection",
+      "price": 60,
+      "desc": "The complete CinterForge experience — all six capabilities and all three persona Packs.",
+      "includes": [
+        "developer",
+        "designer",
+        "collectors",
+        "code",
+        "publisher",
+        "voxel",
+        "media",
+        "identifire",
+        "vault"
+      ],
+      "features": [
+        "Developer Pack",
+        "Designer Pack",
+        "Collectors Pack"
+      ],
+      "image": "Assets/Images/Store/studio.png"
+    },
+    "developer": {
+      "name": "Developer Pack",
+      "price": 35,
+      "desc": "Build, extend, and publish Card experiences.",
+      "includes": [
+        "code",
+        "publisher"
+      ],
+      "image": "Assets/Images/Store/developer.png"
+    },
+    "designer": {
+      "name": "Designer Pack",
+      "price": 35,
+      "desc": "Create beautiful Card assets and media.",
+      "includes": [
+        "voxel",
+        "media"
+      ],
+      "image": "Assets/Images/Store/designer.png"
+    },
+    "collectors": {
+      "name": "Collectors Pack",
+      "price": 35,
+      "desc": "Discover, verify, and manage your collection.",
+      "includes": [
+        "identifire",
+        "vault"
+      ],
+      "image": "Assets/Images/Store/collectors.png"
+    },
+    "code": {
+      "name": "Code",
+      "price": 20,
+      "desc": "Create and customize Card logic.",
+      "features": [
+        "IDE, Story and game development",
+        "Inform and Minecraft development",
+        "Build and test projects"
+      ],
+      "image": "Assets/Images/Store/code.png"
+    },
+    "publisher": {
+      "name": "Publisher",
+      "price": 20,
+      "desc": "Package and share your Cards.",
+      "features": [
+        "Build, pack, map and convert",
+        "World and server management",
+        "Publish Cards, Stories and Worlds"
+      ],
+      "image": "Assets/Images/Store/publisher.png"
+    },
+    "voxel": {
+      "name": "Voxel",
+      "price": 20,
+      "desc": "Build 3D and voxel Card assets.",
+      "features": [
+        "Blockify and Minecraft asset reports",
+        "Schematics and Blockbench",
+        "Terrain editing"
+      ],
+      "image": "Assets/Images/Store/voxel.png"
+    },
+    "media": {
+      "name": "Media",
+      "price": 20,
+      "desc": "Create imagery, animation, and effects.",
+      "features": [
+        "Asset search and previews",
+        "Image, audio, video and 3D conversion",
+        "Media editing (planned)"
+      ],
+      "image": "Assets/Images/Store/media.png"
+    },
+    "identifire": {
+      "name": "Identifire",
+      "price": 20,
+      "desc": "Identify and manage physical Cards.",
+      "features": [
+        "Card identification and scanning",
+        "Physical inventory management",
+        "Valuation and fulfillment (planned)"
+      ],
+      "image": "Assets/Images/Store/identifire.png"
+    },
+    "vault": {
+      "name": "Vault",
+      "price": 20,
+      "desc": "Research, trade, and monetize Cards.",
+      "features": [
+        "Browse and manage Vault Cards",
+        "Card research and valuation (planned)",
+        "Marketplace and monetization (planned)"
+      ],
+      "image": "Assets/Images/Store/vault.png"
+    },
+    "companion": {
+      "name": "Companion",
+      "price": 10,
+      "desc": "Your Cards, everywhere.",
+      "features": [
+        "Mobile Card browsing",
+        "Collect and manage Cards on the go"
+      ],
+      "note": "$10 is the mockup price, not a confirmed offer.",
+      "image": "Assets/Images/Store/companion.png"
+    }
+  }
+}

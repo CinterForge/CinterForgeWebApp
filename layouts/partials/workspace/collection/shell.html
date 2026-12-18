@@ -1,0 +1,328 @@
+<div id="WorkspaceUI">
+  <div id="collection-workspace" class="app-shell app-shell-compact" data-ui="mac"
+    data-collection-debug-label="{{ hugo.Data.components.collection_debug_menu.debug_label }}"
+    data-collection-debug-ifplayer-all-label="{{ hugo.Data.components.collection_debug_menu.ifplayer_all_label }}"
+    data-collection-debug-ifplayer-all-info="{{ hugo.Data.components.collection_debug_menu.ifplayer_all_info }}">
+    {{/* ---------- DATA (safe fallbacks) ---------- */}}
+    {{/* Sidebar sections reflect the app’s core: Vault (physical storage), Collections, Sets, Decks */}}
+    {{/* Sidebar data model for Collection workspace */}}
+    {{- $craftMasterNodes := slice -}}
+    {{- with hugo.Data.cards.craftmaster.worlds }}{{ $craftMasterNodes = $craftMasterNodes | append . }}{{ end -}}
+    {{- with hugo.Data.cards.craftmaster.maps }}{{ $craftMasterNodes = $craftMasterNodes | append (merge . (dict
+    "children" (slice))) }}{{ end -}}
+    {{- with hugo.Data.cards.craftmaster.characters }}{{ $craftMasterNodes = $craftMasterNodes | append (merge . (dict
+    "children" (slice))) }}{{ end -}}
+    {{- with hugo.Data.cards.craftmaster.places }}{{ $craftMasterNodes = $craftMasterNodes | append (merge . (dict
+    "children" (slice))) }}{{ end -}}
+
+    {{- $tcgNodes := slice -}}
+    {{- with hugo.Data.cards.tcg.floor }}{{ $tcgNodes = $tcgNodes | append (merge . (dict "children" (slice))) }}{{ end
+    -}}
+    {{- with hugo.Data.cards.tcg.creature }}{{ $tcgNodes = $tcgNodes | append (merge . (dict "children" (slice))) }}{{
+    end -}}
+    {{- with hugo.Data.cards.tcg.spell }}{{ $tcgNodes = $tcgNodes | append (merge . (dict "children" (slice))) }}{{ end
+    -}}
+    {{- with hugo.Data.cards.tcg.items }}{{ $tcgNodes = $tcgNodes | append . }}{{ end -}}
+
+    {{- $collectionsOrder := slice -}}
+    {{- $collectionsMap := dict -}}
+    {{- with hugo.Data.cards.sections.collections.nodes -}}
+        {{- range . -}}
+            {{- $key := lower .name -}}
+            {{- if not (isset $collectionsMap $key) -}}
+                {{- $collectionsOrder = append $key $collectionsOrder -}}
+                {{- $collectionsMap = merge (dict $key .) $collectionsMap -}}
+            {{- end -}}
+        {{- end -}}
+    {{- end -}}
+    {{- with hugo.Data.cards.sections.collections_focus.nodes -}}
+        {{- range . -}}
+            {{- $key := lower .name -}}
+            {{- if isset $collectionsMap $key -}}
+                {{- $existing := index $collectionsMap $key -}}
+                {{- $childrenOrder := slice -}}
+                {{- $childrenMap := dict -}}
+                {{- with $existing.children -}}
+                    {{- range . -}}
+                        {{- $childKey := lower .name -}}
+                        {{- if not (isset $childrenMap $childKey) -}}
+                            {{- $childrenOrder = append $childKey $childrenOrder -}}
+                            {{- $childrenMap = merge (dict $childKey .) $childrenMap -}}
+                        {{- end -}}
+                    {{- end -}}
+                {{- end -}}
+                {{- with .children -}}
+                    {{- range . -}}
+                        {{- $childKey := lower .name -}}
+                        {{- if not (isset $childrenMap $childKey) -}}
+                            {{- $childrenOrder = append $childKey $childrenOrder -}}
+                            {{- $childrenMap = merge (dict $childKey .) $childrenMap -}}
+                        {{- end -}}
+                    {{- end -}}
+                {{- end -}}
+                {{- $children := slice -}}
+                {{- range $childrenOrder -}}
+                    {{- $children = append (index $childrenMap .) $children -}}
+                {{- end -}}
+                {{- $mergedNode := merge (dict "children" $children) $existing . -}}
+                {{- $collectionsMap = merge (dict $key $mergedNode) $collectionsMap -}}
+            {{- else -}}
+                {{- $collectionsOrder = append $key $collectionsOrder -}}
+                {{- $collectionsMap = merge (dict $key .) $collectionsMap -}}
+            {{- end -}}
+        {{- end -}}
+    {{- end -}}
+
+    {{- $collectionsResult := slice -}}
+    {{- range $collectionsOrder -}}
+        {{- $collectionsResult = append (index $collectionsMap .) $collectionsResult -}}
+    {{- end -}}
+
+    {{- $projectNodes := slice -}}
+
+    {{ $Collection := or .Params.Collection (slice
+    (hugo.Data.cards.sections.vault)
+    (dict "group" "Collections" "nodes" $collectionsResult)
+    (hugo.Data.cards.sections.steam_stuff)
+    (hugo.Data.cards.sections.stories)
+    (dict "group" "Projects" "nodes" $projectNodes)
+    (dict "group" "Control Cards" "nodes" (slice))
+    (hugo.Data.cards.sections.conversations)
+    (hugo.Data.cards.sections.market)
+    (dict "group" "CraftMaster" "nodes" (slice))
+    (dict "group" "Experience Cards" "nodes" $tcgNodes)
+    ) }}
+
+
+    {{ if .Params.vaultonly }}
+      {{ $Collection = slice (dict "group" "Vault" "nodes" hugo.Data.cards.sections.vault.nodes) }}
+    {{ end }}
+
+    <div class="split">
+      <!-- ---------------- -->
+      <!-- Sidebar          -->
+      <!-- ---------------- -->
+      {{- $finderCardfileID := "collection-cardfile" -}}
+
+      {{ partial "workspace/collection/sidebar.html" (dict
+      "Page" .
+      "Collection" $Collection
+      "FinderCardfileID" $finderCardfileID
+      ) }}
+
+      <!-- ---------------- -->
+      <!-- Main Wrapper     -->
+      <!-- ---------------- -->
+      <section class="main-wrapper" aria-label="Name of Selection">
+        <!-- -------------------------------- -->
+        <!-- Workspace Toolbar                -->
+        <!-- -------------------------------- -->
+        <header class="toolbar" data-animation="slideInDown" data-anim-delay="250">
+          {{/* <h2 class="toolbar__title">Collection</h2> */}}
+          <div class="toolbar__actions">
+            {{/* <button class="btn btn--ghost">Filter</button> */}}
+            {{/* <div role="group" aria-label="View" data-segmented>
+              <button data-segment aria-pressed="true">Grid</button>
+              <button data-segment aria-pressed="false">List</button>
+            </div> */}}
+            {{/* <button class="btn btn--ghost">•••</button> */}}
+          </div>
+        </header>
+
+        <!-- ---------------- -->
+        <!-- Main Content     -->
+        <!-- ---------------- -->
+        <main class="main-content">
+
+          <!-- ---------------- -->
+          <!-- Gallery Wrapper  -->
+          <!-- ---------------- -->
+          <div class="main-gallery" data-animation="zoomIn" data-anim-delay="250">
+
+            <!-- ---------------- -->
+            <!-- Gallery Toolbar  -->
+            <!-- ---------------- -->
+            <div class="gallery-toolbar">
+              <div class="gallery-toolbar__title" title="Card File: browse, search and manage saved AI Control Cards">
+                Card File
+              </div>
+              <div class="gallery-toolbar__actions">
+
+                <!-- Search and Filter -->
+                {{ partial "components/collection_search_filter.html" . }}
+
+                <!-- Label Filter Bar -->
+                <div class="label-filter-bar" data-label-filter-bar data-expanded="false" data-active="false" hidden>
+                  <button
+                    type="button"
+                    class="label-filter-toggle"
+                    data-label-filter-toggle
+                    aria-label="Filter by labels"
+                    aria-expanded="false"
+                    aria-pressed="false"
+                    title="Filter by labels">
+                    <span data-label-filter-icon="tag">{{ partial "sprite.html" (dict "name" "tag" "title" "Filter by labels") }}</span>
+                    <span data-label-filter-icon="clear">{{ partial "sprite.html" (dict "name" "xmark" "title" "Clear label filter") }}</span>
+                  </button>
+                  <div class="label-filter-chips" data-label-filter-chips></div>
+                </div>
+
+                <!-- Select and Share/Delete/Move -->
+                <div class="gallery-toolbar__select-group" data-cardfile-select-group>
+                  <button
+                    type="button"
+                    class="gallery-toolbar__select"
+                    data-cardfile-select-trigger
+                    aria-label="Select cards"
+                    title="Select cards">
+                    Select
+                  </button>
+                  <span class="gallery-toolbar__select-count" data-cardfile-select-count aria-live="polite" hidden></span>
+                  <div class="gallery-toolbar__select-actions" data-cardfile-select-actions hidden>
+                    <button
+                      type="button"
+                      class="gallery-toolbar__select-action gallery-toolbar__select-action--delete"
+                      data-cardfile-select-delete
+                      aria-label="Delete selected cards"
+                      title="Delete selected cards"
+                      disabled>
+                      {{ partial "sprite.html" (dict "name" "xmarkCircleFill" "title" "Delete selected cards") }}
+                    </button>
+                    <button
+                      type="button"
+                      class="gallery-toolbar__select-action gallery-toolbar__select-action--share"
+                      data-cardfile-select-share
+                      aria-label="Share selected cards"
+                      title="Share selected cards"
+                      disabled>
+                      {{ partial "sprite.html" (dict "name" "upload" "title" "Share selected cards") }}
+                    </button>
+                    <button
+                      type="button"
+                      class="gallery-toolbar__select-action gallery-toolbar__select-action--collect-folder"
+                      data-cardfile-select-collect-folder
+                      aria-label="Add selected cards to..."
+                      title="Add selected cards to..."
+                      disabled>
+                      {{ partial "sprite.html" (dict "name" "plus" "title" "Add selected cards to...") }}
+                    </button>
+                    <button
+                      type="button"
+                      class="gallery-toolbar__select-action gallery-toolbar__select-action--brewery"
+                      data-cardfile-select-brewery
+                      aria-label="Send selected cards to Brewery"
+                      title="Send selected cards to Brewery"
+                      disabled>
+                      {{ partial "sprite.html" (dict "name" "plus" "title" "Send selected cards to Brewery") }}
+                    </button>
+                    <button
+                      type="button"
+                      class="gallery-toolbar__select-action gallery-toolbar__select-action--steam-workshop"
+                      data-cardfile-select-steam-workshop
+                      aria-label="Create new Steam Workshop from selected cards"
+                      title="Create new Steam Workshop from selected cards"
+                      disabled>
+                      {{ partial "sprite.html" (dict "name" "steam" "title" "Create new Steam Workshop") }}
+                    </button>
+                    <button
+                      type="button"
+                      class="gallery-toolbar__select-action gallery-toolbar__select-action--select-all"
+                      data-cardfile-select-all
+                      aria-label="Select all visible cards"
+                      title="Select all visible cards">
+                      {{ partial "sprite.html" (dict "name" "checkmarkCircleFill" "title" "Select all visible cards") }}
+                    </button>
+                    <button
+                      type="button"
+                      class="gallery-toolbar__select-action gallery-toolbar__select-action--cancel"
+                      data-cardfile-select-cancel
+                      aria-label="Cancel select mode"
+                      title="Cancel select mode">
+                      {{ partial "sprite.html" (dict "name" "xmark" "title" "Cancel select mode") }}
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Gallery Layout -->
+                <div role="radiogroup" aria-label="Card thumbnail density" data-cardfile-grid-toggle-group>
+                  <button type="button" role="radio" aria-checked="true" aria-label="Small thumbnails"
+                    title="Small thumbnails" data-cardfile-grid-option data-cardfile-grid-mode="small">
+                    {{ partial "sprite.html" (dict "name" "square5x5Framed" "width" "18" "height" "18") }}
+                  </button>
+                  <button type="button" role="radio" aria-checked="false" aria-label="Medium thumbnails"
+                    title="Medium thumbnails" data-cardfile-grid-option data-cardfile-grid-mode="medium">
+                    {{ partial "sprite.html" (dict "name" "square3x3Framed" "width" "18" "height" "18") }}
+                  </button>
+                  <button type="button" role="radio" aria-checked="false" aria-label="Actual size thumbnails"
+                    title="Actual size thumbnails" data-cardfile-grid-option data-cardfile-grid-mode="actual">
+                    {{ partial "sprite.html" (dict "name" "square2x2Framed" "width" "18" "height" "18") }}
+                  </button>
+                </div>
+
+                <!-- Gallery Layout -->
+                <div class="role" aria-label="Toggle Card Details panel visibility" data-cardfile-toggle-details>
+                  <button data-toolbar-button class="sprite-button" data-toggle="right" aria-controls="right-drawer" data-controls-drawer="right-drawer"
+                    aria-expanded="true" onclick="">
+                    {{ partial "sprite.html" (dict "name" "sidebarSquaresRight" "title" "Show/Hide right panel") }}
+                  </button>
+                </div>
+
+              </div>
+            </div>
+
+            <!-- Optional object-level header, between the toolbar and gallery wall. -->
+            <section class="gallery-header" data-gallery-header hidden aria-live="polite"></section>
+
+            <!-- ---------------- -->
+            <!-- Gallery View     -->
+            <!-- ---------------- -->
+            <div class="gallery-wall" name="cardfile">
+              {{ partial "components/cardfilefinder.html" (dict "id" $finderCardfileID "scope" "cards") }}
+            </div>
+
+          </div>
+
+          <!-- ---------------- -->
+          <!-- Detail Panel     -->
+          <!-- ---------------- -->
+          <aside id="right-drawer" class="panel-details right-drawer" data-drawer="right" data-drawer-id="right-drawer" data-animation="slideInRight" data-anim-delay="500" aria-hidden="false">
+            <header class="panel-details__header">
+              <h1 class="panel-details__title">Details Panel</h1>
+            </header>
+
+            <div class="panel-details__body">
+              <details id="collection-panel-card-view" class="panel-details__section" data-component="panel"
+                data-workspace="collection" data-panel name="collection-panel-card-view" open>
+                <summary data-panel-summary>Card View</summary>
+                <div class="panel-details__viewer" data-panel-content data-panel-module>
+                  {{ partial "elements/CollectionCardViewer.html" . }}
+                </div>
+              </details>
+              <div id="collection-under-viewer"></div>
+            </div>
+
+          </aside>
+
+        </main>
+
+      </section>
+
+    </div>
+
+  </div>
+</div>
+
+<dialog id="collection-delete-confirm-dialog" class="collection-delete-confirm-dialog" aria-labelledby="collection-delete-confirm-title" aria-describedby="collection-delete-confirm-description">
+  <form method="dialog" class="collection-delete-confirm-dialog__form">
+    <header class="collection-delete-confirm-dialog__header">
+      <h3 id="collection-delete-confirm-title">Delete Cards</h3>
+      <p id="collection-delete-confirm-description">Are you sure you want to delete <strong data-cardfile-delete-count>0 cards</strong>?</p>
+    </header>
+    <footer class="collection-delete-confirm-dialog__actions">
+      <button type="button" class="collection-delete-confirm-dialog__button collection-delete-confirm-dialog__button--cancel" data-cardfile-delete-cancel>Cancel</button>
+      <button type="button" class="collection-delete-confirm-dialog__button collection-delete-confirm-dialog__button--confirm" data-cardfile-delete-confirm>Delete</button>
+    </footer>
+  </form>
+</dialog>
+
+{{ partial "components/cardpopover.html" (dict "templateId" "collection-cardpopover-template") }}

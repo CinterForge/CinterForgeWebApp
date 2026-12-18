@@ -1376,7 +1376,10 @@ CinterCardIO.prototype = {
         const cardPackage = this.GetCardPackage(cardData);
         if (!cardPackage) throw new Error("Missing Card package: " + name);
         const expectedPath = name + ".svg";
-        const matches = cardPackage.assets.filter(asset => asset.path === expectedPath);
+        // Installed template Cards use the root filename; saved portable Cards
+        // embed the very same asset beneath template/. Reject ambiguous pairs.
+        const matches = cardPackage.assets.filter(asset =>
+            asset.path === expectedPath || asset.path === "template/" + expectedPath);
         if (matches.length !== 1 || matches[0].mime !== "image/svg+xml") {
             throw new Error("Expected exactly one SVG template asset: " + expectedPath);
         }

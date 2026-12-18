@@ -261,7 +261,7 @@ CollectionSidebarController.prototype = {
 
   loadFirstVirtualCardIfNeeded: function (items, context) {
     var cinter = this.gCinter || window.Cinter;
-    var workspace = cinter && cinter.gWorkspaces ? cinter.gWorkspaces.Collection : null;
+    var workspace = this.workspaceOwner || (cinter && cinter.gWorkspaces ? cinter.gWorkspaces.Collection : null);
     if (!workspace || workspace.currentCard || !Array.isArray(items) || !items.length) return;
 
     // A virtual deck is allowed to provide a fallback card only when there is
@@ -2290,9 +2290,9 @@ CollectionSidebarController.prototype = {
             ? parentPanel.parentElement.closest("details[data-section-key]")
             : null;
         }
-        var collectionWorkspace = controllerThis.gCinter && controllerThis.gCinter.gWorkspaces
+        var collectionWorkspace = controllerThis.workspaceOwner || (controllerThis.gCinter && controllerThis.gCinter.gWorkspaces
           ? controllerThis.gCinter.gWorkspaces.Collection
-          : null;
+          : null);
         if (collectionWorkspace && typeof collectionWorkspace.invalidateCollectionRestore === "function") {
           collectionWorkspace.invalidateCollectionRestore();
         }

@@ -526,6 +526,13 @@ CinterSteam.prototype.installedContent = function () {
     var self = this;
     return {
         loadManifest: function (force) { return self.loadNativeFeatureInventory(force); },
+        refreshAfterNativeModelInstall: function () {
+            self._nativeFeatureInventoryInvalidated = true;
+            return self.loadNativeFeatureInventory(true).then(function (inventory) {
+                if (!inventory || inventory.ok === false) throw new Error(inventory && inventory.error || 'Native model inventory refresh failed');
+                return inventory;
+            });
+        },
         getManifest: function () { return self.gNativeFeatureInventory || {}; },
         getEntries: function () { return []; },
         templateInstalled: function (templateName) { return self.templateCardLooksInstalled(templateName); },

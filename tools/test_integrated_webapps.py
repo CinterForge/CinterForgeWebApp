@@ -480,5 +480,68 @@ class LegacyVendorSourceMapContract(unittest.TestCase):
             assert remove_missing_legacy_vendor_maps(site) == 0
 
 
+class StoreOverlayContract(unittest.TestCase):
+    def test_catalog_and_shell_integration(self):
+        repo = Path(__file__).resolve().parents[1]
+        catalog = json.loads((repo / 'data/store.json').read_text())
+        products = catalog['products']
+        self.assertEqual(len(products), 12)
+        self.assertEqual(set(catalog['order']), set(products))
+        self.assertEqual(set(catalog['families']), {'developer', 'designer', 'collectors'})
+        self.assertEqual(products['terminal']['price'], 0)
+        self.assertEqual(products['studio']['price'], 60)
+        self.assertIn('illustrative', (repo / 'layouts/partials/overlays/store_panel.html').read_text())
+        for sku, product in products.items():
+            self.assertTrue((repo / 'static' / product['image']).is_file(), sku)
+            self.assertTrue(set(product.get('includes', [])) <= set(products), sku)
+        shell = (repo / 'layouts/_default/index.html').read_text()
+        self.assertEqual(shell.count('overlays/store_panel.html'), 1)
+        self.assertIn('action: open-store-panel', (repo / 'data/components/dropdowns/profile_menu.yaml').read_text())
+        self.assertIn('Components/StorePanel.js', (repo / 'layouts/partials/loaders/jsCodeFiles.html').read_text())
+        self.assertIn("@forward './store_panel'", (repo / 'Assets/SASS/overlays/_index.sass').read_text())
+        registry = json.loads((repo / 'static/Code/Workspaces/Workspaces.json').read_text())
+        self.assertNotIn('Store', registry)
+        self.assertFalse((repo / 'static/Code/Workspaces/Store').exists())
+
+    def test_cart_bundle_deduplication_and_global_command(self):
+        import subprocess
+        repo = Path(__file__).resolve().parents[1]
+        # Execute the real Store cart and the existing global application router.
+        # Node is a WebApp development dependency.
+        subprocess.run(['node', '-e', r"""
+            const assert = require('node:assert/strict');
+            const fs = require('node:fs');
+            const vm = require('node:vm');
+            const catalog = require('./data/store.json');
+            const {createCart} = require('./static/Code/Components/StorePanel.js');
+            const cart = createCart(catalog);
+            cart.add('code'); cart.add('publisher');
+            assert.equal(cart.total(),40);
+            cart.add('developer');
+            assert.deepEqual(cart.items(),['developer']);
+            assert.equal(cart.total(),35);
+            assert.equal(cart.add('code').containing,'developer');
+            cart.add('companion'); cart.add('vault'); cart.add('studio');
+            assert.deepEqual(cart.items(),['companion','studio']);
+            assert.equal(cart.total(),70);
+            assert.equal(cart.add('designer').containing,'studio');
+            assert.throws(()=>cart.add('terminal'),/Not a purchasable/);
+            assert.throws(()=>cart.add('__proto__'),/Not a purchasable/);
+            cart.remove('studio'); assert.equal(cart.total(),10);
+            cart.clear(); assert.equal(cart.total(),0);
+            const source = fs.readFileSync('./static/Code/CinterForge.js','utf8');
+            const start = source.indexOf('Cinter.HandleCommand = function');
+            const end = source.indexOf('Cinter.UpdateCurrentWorkspace = function',start);
+            assert(start >= 0 && end > start);
+            let opened = 0;
+            const c = {Cinter:{gCurrentWorkspace:'Forge',gWorkspaces:{}},
+                window:{CinterStorePanel:{open(trigger){opened++;assert.equal(trigger.dataset.action,'open-store-panel');return true;}}},console};
+            vm.runInNewContext(source.slice(start,end),c);
+            assert.equal(c.Cinter.HandleCommand({dataset:{action:'open-store-panel'}}),true);
+            assert.equal(c.Cinter.gCurrentWorkspace,'Forge');
+            assert.equal(opened,1);
+        """], cwd=repo, check=True)
+
+
 if __name__ == '__main__':
     unittest.main()

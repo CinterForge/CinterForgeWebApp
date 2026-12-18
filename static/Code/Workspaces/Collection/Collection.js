@@ -74,6 +74,7 @@ CollectionWorkspace.prototype = {
     // Phase 4: Initialize sidebar controller (delegates sidebar operations)
     this._sidebarController = new CollectionSidebarController();
     this._sidebarController.init(this.gCinter);
+    this._sidebarController.workspaceOwner = this;
     this.initSectionActionRegistry();
 
     this.panelRenderer = new PanelRenderer({
@@ -108,6 +109,8 @@ CollectionWorkspace.prototype = {
 
   teardown: function () {
     try { console.log("[Collection] teardown() starting"); } catch (_) { }
+    this.invalidateCollectionRestore();
+    this._collectionMountGeneration = (this._collectionMountGeneration || 0) + 1;
 
     // Preserve the sidebar's navigation position before workspace teardown
     // removes the current Collection DOM.  Card/gallery identity is restored
@@ -258,6 +261,7 @@ CollectionWorkspace.prototype = {
   HandleEvent: function (cinter, e) {
     if (!e) return false;
     if (e.type === "enter") {
+      this.configureCollectionView(e.workspaceName === "Vault");
       this.InitializeWorkspace();
       this.bindDetailPanelToggle();
       this.syncDetailPanelAria();
@@ -270,6 +274,20 @@ CollectionWorkspace.prototype = {
       return true;
     }
     return false;
+  },
+
+  // Each workspace has its own authored page and independent controller.
+  configureCollectionView: function (vaultOnly) {
+    this._vaultOnly = vaultOnly;
+    if (!vaultOnly) return;
+    var root = this.getCollectionWorkspaceRoot();
+    var panels = root && root.querySelector(".collection-sidebar-panels");
+    if (!panels || panels.children.length !== 1 ||
+        panels.children[0].getAttribute("data-section-key") !== "vault") {
+      throw new Error("Vault requires its dedicated Vault-only workspace page");
+    }
+    panels.children[0].open = true;
+    root.classList.remove("ws--no-right");
   },
 
   getCollectionWorkspaceRoot: function () {
@@ -552,10 +570,12 @@ CollectionWorkspace.prototype = {
     // fresh Collection launch back into the legacy Control Cards gallery.  Only
     // restore Collection's remembered physical route after Collection has already
     // been entered during this application run.
-    this._restoreRememberedCollectionRoute = !!this._hasEnteredCollectionWorkspace;
+    this._restoreRememberedCollectionRoute = !this._vaultOnly && !!this._hasEnteredCollectionWorkspace;
     this._hasEnteredCollectionWorkspace = true;
 
+    var mountGeneration = this._collectionMountGeneration = (this._collectionMountGeneration || 0) + 1;
     this.InitializeViewer(() => {
+      if (this._collectionMountGeneration !== mountGeneration) return;
       this.mountControlsArea();
       this.bindCardfileGridToggle();
       this.ensureCardFileBrowser();
@@ -567,13 +587,14 @@ CollectionWorkspace.prototype = {
       this.hookCarouselEventsOnce();
       this.ensureInitialSelection();
       this.ensureCollectionActionMenus();
-      this.refreshRuntimeSidebarCardSections();
+      if (!this._vaultOnly) this.refreshRuntimeSidebarCardSections();
       // Runtime sidebar rows (including virtual decks) may be projected after
       // the initial Collection markup.  Restore after that projection so a
       // remembered row has a DOM target when the state is applied.
       var self = this;
       setTimeout(function () {
         try {
+          if (self._collectionMountGeneration !== mountGeneration) return;
           if (self._sidebarController && typeof self._sidebarController.restoreSidebarState === "function") {
             self._sidebarController.restoreSidebarState();
           }
@@ -787,6 +808,8 @@ CollectionWorkspace.prototype = {
     var joined = [rawParent, rawScope, rawSection, rawFolder].join("/").toLowerCase();
     var leaf = rawFolder.split("/").filter(Boolean).pop() || rawFolder;
 
+    // An explicit Pack gallery scope wins over product names such as CraftMaster.
+    if (rawScope.toLowerCase() === "steam-packs") return "steam-packs";
     if (joined.indexOf("craftmaster") >= 0 || joined.indexOf("craft master") >= 0 || /^craftmaster$/i.test(rawScope)) return "craftmaster";
     if (joined.indexOf("tcg") >= 0 || /^tcg$/i.test(rawScope)) return "tcg";
 
@@ -1093,7 +1116,9 @@ CollectionWorkspace.prototype = {
     // Collection opens on Experience Cards.  This is the neutral creation
     // surface for CinterForge now; Control Cards remain available explicitly
     // from their sidebar section, but must not be the implicit Collection route.
-    const browser = new CollectionCardFileBrowser(this.gCinter, root, this.getCardFileBrowserOptionsForSection("tcg"));
+    // Vault/Cards is the existing Collection route for all locally owned Cards.
+    const options = this._vaultOnly ? { scope: "cards", parent: "", vaultOnly: true } : this.getCardFileBrowserOptionsForSection("tcg");
+    const browser = new CollectionCardFileBrowser(this.gCinter, root, options);
     root.__cardFileBrowser = browser;
     this.cardFileBrowser = browser;
     this._controlCardfileTreeList = browser.getTreeList() || this._controlCardfileTreeList || null;
@@ -3898,7 +3923,7 @@ CollectionWorkspace.prototype = {
     this._cardfileItemsHooked = true;
 
     // We listen for CardFileBrowser's "cardfile:items" event
-    document.addEventListener("cardfile:items", (e) => {
+    this._cardfileItemsHandlerBound = (e) => {
       const items = e && e.detail && Array.isArray(e.detail.items) ? e.detail.items : [];
       this._lastCardfileItems = items;
 
@@ -3975,12 +4000,13 @@ CollectionWorkspace.prototype = {
 
       // If nothing is selected yet, pick first available.
       // IMPORTANT: do NOT override an already-selected card in the same folder.
-      const cc = this.currentCard || (this.gCinter && this.gCinter.gCurrentControlCard);
+      const cc = this.currentCard || (!this._vaultOnly && this.gCinter && this.gCinter.gCurrentControlCard);
       if (!cc) {
         var firstList = validItems.length ? validItems : items;
         scheduleFolderSelectionLoad(firstList && firstList.length ? firstList[0] : null, "initial");
       }
-    });
+    };
+    document.addEventListener("cardfile:items", this._cardfileItemsHandlerBound);
   },
 
   // ---- Controls mounting (under viewer) ----
@@ -4190,7 +4216,7 @@ CollectionWorkspace.prototype = {
     var state = this.GetApplicationState();
     if (!state) return "";
     kind = state.NormalizeCardType ? state.NormalizeCardType(kind) : String(kind || "").trim().toLowerCase();
-    if (!kind) return "";
+    if (!kind || kind === "pack") return "";
     if (cinter && typeof cinter.SetCurrentApplicationCardType === "function") {
       return cinter.SetCurrentApplicationCardType(kind, { templateName: templateName || "", source: "collection" });
     }
@@ -4309,10 +4335,15 @@ CollectionWorkspace.prototype = {
     if (!context.galleryKey) {
       context.galleryKey = this.BuildCollectionGalleryKey(context.scope || "", context.parent || "", context.folder || "");
     }
+    if (this._vaultOnly) {
+      this._vaultRememberedSelection = context;
+      return context;
+    }
     return state.RememberCollectionSelection(context);
   },
 
   GetRememberedCollectionCardIdentity: function () {
+    if (this._vaultOnly) return this._vaultRememberedSelection || null;
     var state = this.GetApplicationState();
     if (!state) return null;
     if (typeof state.GetCollectionSelection === "function") return state.GetCollectionSelection();
@@ -4327,6 +4358,7 @@ CollectionWorkspace.prototype = {
 
     var contextKind = this._selectedCardFileContext && this._selectedCardFileContext.kind ? String(this._selectedCardFileContext.kind).trim().toLowerCase() : "";
     var kind = explicitKind || contextKind || (state.GetCardTypeForCard ? state.GetCardTypeForCard(card) : "aictrl-full") || "aictrl-full";
+    if (kind === "pack" || card.__lightweightPackSelection) return "";
     var templateName = state.ResolveTemplateForCard ? state.ResolveTemplateForCard(card, kind) : "";
     var uci = String(explicitUci || this.getAuthoritativeCardUCI(card) || this._selectedCardUciHint || "").trim();
 
@@ -4976,7 +5008,7 @@ CollectionWorkspace.prototype = {
     return false;
   },
   renderEmptyPanel: function () {
-    const cc = this.currentCard || (this.gCinter && this.gCinter.gCurrentControlCard);
+    const cc = this.currentCard || (!this._vaultOnly && this.gCinter && this.gCinter.gCurrentControlCard);
     if (cc && cc.metadata) {
       // If a card exists, render its panel instead of nuking UI
       this.selectCard(cc);
@@ -5135,7 +5167,9 @@ CollectionWorkspace.prototype = {
     var rawScope = String(scopeName || item.scope || (this.cardFileBrowser && this.cardFileBrowser.options ? this.cardFileBrowser.options.scope : "") || "");
     var contextScope = this.inferCollectionScopeFromFolderContext(folder, parent, rawScope, "");
     var uci = String(uciString || item.uci || item.card_uci || file || "").replace(/\.(jpg|jpeg)$/i, "");
-    var contextKind = String(item.kind || "") || this.GetForgeTemplateKindForGalleryContext(folder, file, parent, contextScope);
+    var isPackCard = contextScope === "steam-packs" && (item.role === "pack_card" || String(item.kind || "").toLowerCase() === "pack");
+    var contextKind = isPackCard ? "pack" :
+      (String(item.kind || "") || this.GetForgeTemplateKindForGalleryContext(folder, file, parent, contextScope));
     return {
       folder: folder,
       file: file,
@@ -5144,7 +5178,7 @@ CollectionWorkspace.prototype = {
       scope: contextScope,
       galleryKey: this.BuildCollectionGalleryKey(contextScope, parent, folder),
       kind: contextKind,
-      role: item.role || "",
+      role: isPackCard ? "pack_card" : (item.role || ""),
       pack: item.pack || null,
       item: item || null
     };
@@ -5217,15 +5251,12 @@ CollectionWorkspace.prototype = {
           (galleryEntry && galleryEntry.pack) || {},
           (galleryItem && galleryItem.pack) || {},
           item.pack || {},
-          // Some catalog builders flatten the manifest fields onto the item.
-          // Merge those fields last without replacing an existing nested row.
-          {
-            contents: (item.pack && item.pack.contents) || item.contents || (galleryItem && galleryItem.contents) || ((galleryEntry && galleryEntry.pack) ? galleryEntry.pack.contents : undefined),
-            included_cards: (item.pack && item.pack.included_cards) || item.included_cards || (galleryItem && galleryItem.included_cards) || ((galleryEntry && galleryEntry.pack) ? galleryEntry.pack.included_cards : undefined),
-            bound_dlcs: (item.pack && item.pack.bound_dlcs) || item.bound_dlcs || (galleryItem && galleryItem.bound_dlcs) || ((galleryEntry && galleryEntry.pack) ? galleryEntry.pack.bound_dlcs : undefined),
-            installer: (item.pack && item.pack.installer) || item.installer || (galleryItem && galleryItem.installer) || ((galleryEntry && galleryEntry.pack) ? galleryEntry.pack.installer : undefined)
-          }
+          // Flattened fields only override when actually supplied.
+          Object.fromEntries(["contents", "included_cards", "bound_dlcs", "installer"]
+            .filter(function (key) { return item[key] != null && (!item.pack || item.pack[key] == null); })
+            .map(function (key) { return [key, item[key]]; }))
         );
+        packMeta.payload_installed = payloadInstalled;
         var displayTitle = String(item.displayName || item.title || packMeta.pack_title || packMeta.title || context.file || "Pack");
         var catalogCard = {
           metadata: Object.assign({}, packMeta, {
@@ -5247,7 +5278,6 @@ CollectionWorkspace.prototype = {
 
         if (this.currentCard && this.currentCard !== catalogCard) this.releaseCardObjectUrls(this.currentCard);
         this.currentCard = catalogCard;
-        this.gCinter.gCurrentControlCard = catalogCard;
         this.RememberSelectedCollectionCardIdentity(context, catalogCard);
         this.RememberSelectedCollectionCardForForge(catalogCard);
 
@@ -5263,7 +5293,7 @@ CollectionWorkspace.prototype = {
                   { id: "title", label: "Name", type: "display", readOnly: true },
                   { id: "install_status", label: "Status", type: "display", readOnly: true },
                   { id: "content_id", label: "Content ID", type: "display", readOnly: true },
-                  { id: "models_folder_name", label: "Models Folder", type: "display", readOnly: true }
+                  ...(window.CINTERFORGE_DESKTOP_HOST === true ? [] : [{ id: "models_folder_name", label: "Models Folder", type: "display", readOnly: true }])
                 ]
               }]
             }, sources: {}
@@ -5892,6 +5922,8 @@ CollectionWorkspace.prototype = {
     ));
     if ((Array.isArray(contents) && contents.length) || (Array.isArray(boundDlcs) && boundDlcs.length) || hasPackIdentity) return {
       content_id: meta.content_id || "",
+      payload_installed: meta.payload_installed === true,
+      availability: meta.availability || "",
       pack_title: meta.pack_title || meta.Title || meta.title || "Pack",
       pack_name: meta.pack_name || meta.name || meta.pack_title || meta.Title || meta.title || "Pack",
       pack_section: meta.pack_section || meta.Type || "Pack",
@@ -6345,6 +6377,10 @@ CollectionWorkspace.prototype = {
 
   getCachedPackContentStatus: function (content) {
     content = content || {};
+    if (window.CINTERFORGE_DESKTOP_HOST === true) {
+      const installed = content.installed === true || content.is_installed === true;
+      return {state: installed ? "installed" : "included", label: installed ? "Installed" : "Included in Pack", action: "none"};
+    }
     if (content.status_follows_base && content.parent_base_app_id) {
       var parentKey = String(content.parent_base_app_id) + "|";
       if (this._packDlcStatusCache && this._packDlcStatusCache[parentKey]) return this._packDlcStatusCache[parentKey];
@@ -6503,7 +6539,12 @@ CollectionWorkspace.prototype = {
     });
   },
 
-  getPackAggregateStatus: function (contents) {
+  getPackAggregateStatus: function (contents, pack) {
+    if (window.CINTERFORGE_DESKTOP_HOST === true) {
+      const installed = pack && pack.payload_installed === true;
+      const label = installed ? "Installed" : (pack && /coming.?soon/i.test(String(pack.availability || "")) ? "Coming Soon" : "Installer unavailable");
+      return {state: installed ? "installed" : "unavailable", label, action: "none", button: label};
+    }
     contents = Array.isArray(contents) ? contents : [];
     var installRows = this.getPackInstallRows(contents);
     if (!installRows.length) {
@@ -6770,6 +6811,7 @@ CollectionWorkspace.prototype = {
 
     var cardContents = Array.isArray(pack && (pack.contents || pack.included_cards || pack.pack_contents)) ? (pack.contents || pack.included_cards || pack.pack_contents) : [];
     for (var i = 0; i < cardContents.length; i++) pushRow(cardContents[i], "card");
+    if (window.CINTERFORGE_DESKTOP_HOST === true) return rows;
 
     // Every Pack with its own Steam/App payload identity gets exactly one
     // installable row, even when its embedded contents contain no bound DLC
@@ -6903,7 +6945,7 @@ CollectionWorkspace.prototype = {
     (document.head || document.documentElement || document.body).appendChild(style);
   },
 
-  buildPackContentsHeader: function (contents, rerender) {
+  buildPackContentsHeader: function (contents, rerender, pack) {
     this.ensurePackContentsSummaryStyle();
     var summary = document.createElement("summary");
     summary.setAttribute("data-panel-summary", "");
@@ -6913,7 +6955,7 @@ CollectionWorkspace.prototype = {
     summary.style.gap = "8px";
     summary.style.cursor = "pointer";
 
-    var status = this.getPackAggregateStatus(contents);
+    var status = this.getPackAggregateStatus(contents, pack);
     var actionButton = document.createElement("button");
     actionButton.type = "button";
     actionButton.className = "collection-pack-install-button";
@@ -6923,7 +6965,7 @@ CollectionWorkspace.prototype = {
     actionButton.title = status.label || "Checking DLC";
     actionButton.disabled = status.state === "pending" || status.state === "checking" || status.state === "installing" || status.state === "uninstalling" || status.state === "opening_store" || !(status.action === "install" || status.action === "uninstall" || status.action === "buy");
     var paintActionButton = (finalPaint) => {
-      var current = this.getPackAggregateStatus(contents);
+      var current = this.getPackAggregateStatus(contents, pack);
       actionButton.setAttribute("data-pack-install-action", current.action || "none");
       actionButton.setAttribute("data-state", current.state || "checking");
       actionButton.textContent = current.button || "Checking...";
@@ -6965,9 +7007,9 @@ CollectionWorkspace.prototype = {
     return summary;
   },
 
-  updatePackContentsHeaderState: function (wrapper, contents) {
+  updatePackContentsHeaderState: function (wrapper, contents, pack) {
     if (!wrapper) return;
-    var status = this.getPackAggregateStatus(contents);
+    var status = this.getPackAggregateStatus(contents, pack);
     var button = wrapper.querySelector ? wrapper.querySelector("[data-pack-install-action]") : null;
     if (button) {
       button.setAttribute("data-pack-install-action", status.action || "none");
@@ -6978,7 +7020,7 @@ CollectionWorkspace.prototype = {
     }
   },
 
-  insertPackContentsInspector: function (host, panel, contents, rerender) {
+  insertPackContentsInspector: function (host, panel, contents, rerender, pack) {
     if (!host || !panel) return;
     contents = Array.isArray(contents) ? contents : [];
 
@@ -6986,9 +7028,9 @@ CollectionWorkspace.prototype = {
     if (packSection) {
       var existingSummary = packSection.querySelector ? packSection.querySelector("summary[data-panel-summary], summary") : null;
       if (existingSummary && !existingSummary.getAttribute("data-pack-contents-summary")) {
-        existingSummary.parentNode.replaceChild(this.buildPackContentsHeader(contents, rerender), existingSummary);
+        existingSummary.parentNode.replaceChild(this.buildPackContentsHeader(contents, rerender, pack), existingSummary);
       }
-      this.updatePackContentsHeaderState(packSection, contents);
+      this.updatePackContentsHeaderState(packSection, contents, pack);
       var content = packSection.querySelector ? packSection.querySelector("[data-panel-content]") : null;
       if (content) {
         content.appendChild(panel);
@@ -7003,7 +7045,7 @@ CollectionWorkspace.prototype = {
     wrapper.setAttribute("data-pack-contents-inspector-wrapper", "");
     wrapper.open = true;
 
-    var summary = this.buildPackContentsHeader(contents, rerender);
+    var summary = this.buildPackContentsHeader(contents, rerender, pack);
     wrapper.appendChild(summary);
 
     var contentBody = document.createElement("div");
@@ -7512,9 +7554,9 @@ CollectionWorkspace.prototype = {
       var platform = content.platform || content.support;
       if (platform) details.push(platform);
       var appId = content.steam_app_id || content.app_id || content.appid || content.parent_base_app_id;
-      if (appId) details.push("Steam AppID " + appId);
+      if (appId && window.CINTERFORGE_DESKTOP_HOST !== true) details.push("Steam AppID " + appId);
       var folder = content.models_folder_name || content.expected_install_path || content.models_folder;
-      if (folder) details.push(folder);
+      if (folder && window.CINTERFORGE_DESKTOP_HOST !== true) details.push(folder);
       var rowSize = self.formatPackContentSize(self.getPackContentSizeBytes(content));
       if (rowSize) details.push(rowSize);
       meta.textContent = details.join(" - ");
@@ -7528,8 +7570,9 @@ CollectionWorkspace.prototype = {
     var rerender = () => {
       if (card === this.currentCard) this.renderPackContentsInspector(card);
     };
-    this.insertPackContentsInspector(host, panel, contents, rerender);
+    this.insertPackContentsInspector(host, panel, contents, rerender, pack);
     this.schedulePackDownloadSizeIdentityUpdate(host, contents);
+    if (window.CINTERFORGE_DESKTOP_HOST === true) return;
     this.refreshPackDlcStatuses(contents, () => {
       this.updatePackContentsHeaderState(host.querySelector ? host.querySelector("[data-pack-contents-inspector-wrapper]") : null, contents);
       this.schedulePackDownloadSizeIdentityUpdate(host, contents);

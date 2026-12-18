@@ -1108,9 +1108,6 @@ Cinter.RefreshInteractiveFictionInventory = function () {
         }
         self.gInteractiveFiction = self.gInteractiveFiction || {};
         self.gInteractiveFiction.stories = Array.isArray(result.stories) ? result.stories : [];
-        if (!self.gInteractiveFiction.stories.length) {
-            throw new Error("Interactive Fiction preflight returned no packaged stories");
-        }
         self.gInteractiveFiction.initialized = true;
         self.gInteractiveFiction.error = "";
         console.log("[Cinter.IF] inventory refreshed", { stories: self.gInteractiveFiction.stories.length });
@@ -1147,7 +1144,7 @@ Cinter.IdleAppInitialization = function () {
             self.IdleAppInitialization()
         } else {
             const entry = this.gWorkspaces.workspaces[this.numWorkspacesLoaded];
-            if (entry.nativeWorkspace || entry.sharedWorkspace) {
+            if (entry.nativeWorkspace || entry.sharedWorkspace || entry.viewOf) {
                 self.numWorkspacesLoaded++;
                 self.IdleAppInitialization();
                 return;
@@ -1349,11 +1346,13 @@ Cinter.InitializedCinterServer = function (callback) {
                         self.gOriginalWorkspacesJSON.current = self.gCurrentWorkspaceName;
                         self.gSteamUser = "";
                         self.gCollectionOwnerFolder = String(app_mode["collection_owner_folder"] || "");
+                        self.gCinterForgeID = String(app_mode["cinterforge_id"] || "");
+                        self.gPublisherCode = String(app_mode["active_publisher_code"] || "");
 
                         if ("machine_name" in app_mode) {
                             self.gHostName = app_mode["machine_name"];
                             self.gMachineName = app_mode["machine_name"].replace(".local", "");
-                            self.gMachineNameHashed = app_mode["steam_id_hashed"];
+                            self.gMachineNameHashed = self.gPublisherCode || app_mode["steam_id_hashed"];
                             self.gSteamIdHashed = app_mode["steam_id_hashed"];
                             self.gSteamDisplayName = app_mode["steam_display_name"] || app_mode["steam_name"] || app_mode["steam_user"] || "";
                             self.gSteamName = self.gSteamDisplayName;
@@ -1452,12 +1451,14 @@ Cinter.InitializedCinterServer = function (callback) {
 };
 
 
+Cinter.GetCardIO = function () {
+    if (!this.controlCardIO) this.controlCardIO = new CinterCardIO(this);
+    return this.controlCardIO;
+};
+
 Cinter.LoadCinterCardFromMemory = function (img, file, callback) {
-    if (!this.controlCardIO) {
-        this.controlCardIO = new CinterCardIO(this)
-    }
-    this.controlCardIO.LoadCinterCardFromMemory(img, file, callback)
-}
+    return this.GetCardIO().LoadCinterCardFromMemory(img, file, callback);
+};
 
 Cinter._readCardDataAttr = function (cardElement, keySuffix) {
     if (!cardElement || !keySuffix) {
@@ -2233,6 +2234,8 @@ Cinter.InitializeWorkspaces = function (callback) {
     console.log('[CinterForgeRuntime] workspace initialization begin');
     this.gWorkspaces = new Object()
     this.gWorkspaces["Collection"] = new CollectionWorkspace()
+    // Vault has its own workspace lifecycle, backed by shared Collection components.
+    this.gWorkspaces["Vault"] = new VaultWorkspace()
     this.gWorkspaces["Identifire"] = new IdentifireWorkspace()
     this.gWorkspaces["Help"] = new CinterHelp()
     this.gWorkspaces["Mosaic"] = new MosaicWorkspace()
@@ -2249,6 +2252,7 @@ Cinter.InitializeWorkspaces = function (callback) {
 
     var self = this
     this.gWorkspaces["Collection"].init(this, this.gWorkspaceSettings["Collection"]["workspaces"], () => { })
+    this.gWorkspaces["Vault"].init(this, this.gWorkspaceSettings["Vault"]["workspaces"], () => { })
     this.gWorkspaces["Help"].init(this, this.gWorkspaceSettings["Help"]["workspaces"], () => { })
     this.gWorkspaces["Mosaic"].init(this, this.gWorkspaceSettings["Mosaic"]["workspaces"], () => { })
     this.gWorkspaces["Forge"].init(this, this.gWorkspaceSettings["Forge"]["workspaces"], () => { })
@@ -2275,42 +2279,55 @@ Cinter.InitializeWorkspaces = function (callback) {
 Loads Workspace.json to get a list of all Workspaces and their properties
 */
 Cinter.LoadMasterWorkspaceJSON = function (callback) {
-    var self = this
-    this.DownloadItem("./Code/Workspaces/Workspaces.json", "./Code/Workspaces/Workspaces.json", 'json', (response, path_written, url_retrieved) => {
-        // Handles the response when the request is complete
-
-        try {
-            // Loads the master workspace file and seeds application workspace metadata
-            self.gWorkspaces = response;
-            var workspaceCount = self.gWorkspaces.workspaces.length;
-            var i;
-            var indexAlertString = workspaceCount + " CB Workspaces By Index: ";
-
-            if (self.gOriginalWorkspacesJSON == undefined) {
-                self.gOriginalWorkspacesJSON = response;
-            }
-            for (i = 0; i < workspaceCount; i++) {
-                var workspaceEntry = self.gWorkspaces.workspaces[i];
-                if (workspaceEntry == undefined)
-                    continue;
-                self.gWorkspaceSettings[workspaceEntry.name] = new Object();
-                self.gWorkspaceSettings[workspaceEntry.name] = workspaceEntry;
-                indexAlertString += self.gWorkspaceSettings[workspaceEntry.name]["name"] + ",";
-                if (self.gWorkspaceSettings[workspaceEntry.name].featureFlag == "0") {
-                    var buttonIDString = "workspaceBtn" + i;
-                    var workspaceName = workspaceEntry.name;
-                    var iconPath = "./Code/Workspaces/" + workspaceName + "/" + workspaceEntry.png;
-                    self.EnsureWorkspaceControl(workspaceName, buttonIDString, iconPath);
-                }
-            }
-            callback()
-        } catch (x) {
-            // alert("JSON Workspace Error: " + x);
-            callback()
+    const self = this;
+    const url = "./Code/Workspaces/Workspaces.json";
+    const desktop = window.CINTERFORGE_DESKTOP_HOST === true;
+    const accept = function (response) {
+        if (!response || !Array.isArray(response.workspaces)) throw new Error("Invalid workspace registry");
+        if (desktop) {
+            const names = response.workspaces.map(entry => entry && entry.name);
+            const required = ["Terminal", "Collection", "Cinter", "Forge", "Identifire", "Vault", "Universe", "Code", "Publish", "Convert", "Voxel"];
+            const missing = required.filter(name => !names.includes(name));
+            if (missing.length || new Set(names).size !== names.length)
+                throw new Error("Invalid staged Desktop workspace registry: " + (missing.length ? "missing " + missing.join(", ") : "duplicate names"));
+            console.info("[Cinter.Desktop] staged workspace registry", names.join(", "));
         }
+        // Loads the master workspace file and seeds application workspace metadata
+        self.gWorkspaces = response;
+        var workspaceCount = self.gWorkspaces.workspaces.length;
+        var i;
+        var indexAlertString = workspaceCount + " CB Workspaces By Index: ";
 
-    })
-}
+        if (self.gOriginalWorkspacesJSON == undefined) {
+            self.gOriginalWorkspacesJSON = response;
+        }
+        for (i = 0; i < workspaceCount; i++) {
+            var workspaceEntry = self.gWorkspaces.workspaces[i];
+            if (workspaceEntry == undefined)
+                continue;
+            self.gWorkspaceSettings[workspaceEntry.name] = new Object();
+            self.gWorkspaceSettings[workspaceEntry.name] = workspaceEntry;
+            indexAlertString += self.gWorkspaceSettings[workspaceEntry.name]["name"] + ",";
+            if (self.gWorkspaceSettings[workspaceEntry.name].featureFlag == "0") {
+                var buttonIDString = "workspaceBtn" + i;
+                var workspaceName = workspaceEntry.name;
+                var iconPath = "./Code/Workspaces/" + workspaceName + "/" + workspaceEntry.png;
+                self.EnsureWorkspaceControl(workspaceName, buttonIDString, iconPath);
+            }
+        }
+        callback();
+    };
+    if (desktop) {
+        return fetch(url, {cache: "no-store"}).then(async response => {
+            if (!response.ok) throw new Error("Workspace registry HTTP " + response.status);
+            accept(JSON.parse(await response.text()));
+        }).catch(error => { self.ReportDesktopStartupError(error); });
+    }
+    this.DownloadItem(url, url, "json", response => {
+        try { accept(response); }
+        catch (error) { console.error("[Cinter] workspace registry failed", error); }
+    });
+};
 
 /*
     Loads workspace metadata JSON and hand to workspace
@@ -2387,7 +2404,7 @@ Cinter.IsWorkspaceAvailable = function (entry) {
     const desktop = window.CINTERFORGE_DESKTOP_HOST === true;
     const flags = entry.featureFlag || [];
     const full = desktop && this.gDesktopFullAccess &&
-        ["Terminal", "Collection", "Cinter", "Forge", "Universe", "Code", "Publish", "Convert", "Voxel"].includes(entry.name);
+        ["Terminal", "Collection", "Cinter", "Forge", "Identifire", "Vault", "Universe", "Code", "Publish", "Convert", "Voxel"].includes(entry.name);
     if (desktop && this.gDesktopFullAccess && !full) return false;
     if (!full && !flags.includes(this.app_mode)) return false;
     if (entry.nativeWorkspace && !entry.sharedWorkspace && !desktop) return false;
@@ -2646,7 +2663,8 @@ Cinter.WorkspaceButtonClicked = function (buttonName) {
     const nativeWorkspace = desktop && desktop.isNativeWorkspace(buttonName);
     const entry = (this.gOriginalWorkspacesJSON.workspaces || []).find(item => item.name === buttonName);
     const sharedWorkspace = !nativeWorkspace && entry && entry.sharedWorkspace;
-    var url = nativeWorkspace || sharedWorkspace ? "" : "./Code/Workspaces/" + buttonName + "/" + buttonName + ".html";
+    const contentWorkspace = entry && entry.viewOf || buttonName;
+    var url = nativeWorkspace || sharedWorkspace ? "" : "./Code/Workspaces/" + contentWorkspace + "/" + contentWorkspace + ".html";
 
     // document.getElementById("workspace").src = url;
     document.getElementById("workspace").setAttribute("data-src", url);
@@ -2835,6 +2853,14 @@ Cinter.HandleCommand = function (commandDict) {
             this.WorkspaceButtonClicked(targetWorkspace);
             return true;
         }
+        return false;
+    }
+
+    if (commandName === "open-store-panel") {
+        if (window.CinterStorePanel && typeof window.CinterStorePanel.open === "function") {
+            return window.CinterStorePanel.open(commandDict);
+        }
+        console.error("[Store] Global Store overlay is unavailable");
         return false;
     }
 
@@ -3134,8 +3160,9 @@ Cinter.SourceRegistryPublisherForGeneratedUCI = function (metadata) {
 };
 
 Cinter.GenerateUCILocally = function (category, metadata) {
-    if (!this.gMachineNameHashed) throw new Error("[CinterForgeUCI][FATAL] Cannot generate UCI: missing hashed publisher id");
-    var publisher = this.EnsureSixCharacters(this.gMachineNameHashed);
+    var activePublisher = this.gPublisherCode || this.gMachineNameHashed;
+    if (!activePublisher) throw new Error("[CinterForgeUCI][FATAL] Cannot generate UCI: missing publisher id");
+    var publisher = this.EnsureSixCharacters(activePublisher);
     var typeCode = this.TypeCodeForCategory(category || "Control");
     /*
     Identifire saves local reconstructed registry cards as Vault Items (VLTI).
@@ -3172,7 +3199,7 @@ Cinter.GenerateDeckUCILocally = function (game, deckType, existingDecks, languag
     var publisherByGame = { magic: "WIZCST", pokemon: "POKEMN", "yu-gi-oh!": "KONAMI", "yu-gi-oh": "KONAMI", yugioh: "KONAMI" };
     var normalizedGame = String(game || "magic").toLowerCase();
     var publisher = publisherByGame[normalizedGame] || "WIZCST";
-    var userHash = String(this.gSteamIdHashed || this.gMachineNameHashed || "").trim();
+    var userHash = String(this.gPublisherCode || this.gSteamIdHashed || this.gMachineNameHashed || "").trim();
     if (!userHash) throw new Error("[CinterForgeUCI][FATAL] Cannot generate deck UCI: missing hashed user id");
     userHash = userHash.slice(0, 6);
     var date = new Date();
@@ -3726,6 +3753,16 @@ Cinter.RenderCardWithTemplateAsync = async function (options) {
     var artworkUrl = "";
     var viewer = null;
     try {
+        // Use the canonical SVG package reader before creating the offscreen
+        // viewer. The legacy Cinter3D JSON package lookup cannot load SVG-only
+        // CONV Cards and must not execute script bytes from a portable Card.
+        var templateURL = options.templateSource || options.templateBundle || options.templateURL || ("template-card://" + templateName);
+        if (typeof templateURL === "string" && templateURL.indexOf("template-card://") === 0) {
+            templateURL = await this.LoadTemplateCardBundle(templateURL.substring("template-card://".length));
+        }
+        if (templateURL && typeof templateURL === "object" && templateURL.svgSource) {
+            await this.EnsureTemplateHostPluginLoaded(templateName);
+        }
         canvas = this.CreateHiddenRenderCanvas({ width: options.width || 1024, height: options.height || 1463 });
         artworkUrl = URL.createObjectURL(artworkBlob);
         viewer = new Cinter3D(this);
@@ -3734,8 +3771,6 @@ Cinter.RenderCardWithTemplateAsync = async function (options) {
         // Automation may already have decoded the template-card payload from the
         // source card.  Pass that bundle straight to Cinter3D so rendering uses the
         // embedded template JSON/assets instead of resolving loose layer files.
-        var templateURL = options.templateSource || options.templateBundle || options.templateURL || ("template-card://" + templateName);
-
         await new Promise(function (resolve, reject) {
             var done = false;
             var timer = setTimeout(function () {
@@ -4201,9 +4236,9 @@ Cinter.NormalizeGeneratedCardCategoryForSave = function (category, saveData) {
     }
 
     function registryCategoryFromTemplate() {
-        if (templateUpper.indexOf("UCREG-SCRY") === 0 || templateUpper.indexOf("SCRY-") === 0 || templateUpper.indexOf("SCRY_") === 0) return "vault-item";
-        if (templateUpper.indexOf("UCREG-PTCG") === 0 || templateUpper.indexOf("PTCG-") === 0 || templateUpper.indexOf("PTCG_") === 0) return "vault-item";
-        if (templateUpper.indexOf("UCREG-YGDB") === 0 || templateUpper.indexOf("YGDB-") === 0 || templateUpper.indexOf("YGDB_") === 0) return "vault-item";
+        if (templateUpper.indexOf("UCREG-MAGIC") === 0 || templateUpper.indexOf("UCREG-SCRY") === 0 || templateUpper.indexOf("SCRY-") === 0 || templateUpper.indexOf("SCRY_") === 0) return "vault-item";
+        if (templateUpper.indexOf("UCREG-POKEMON") === 0 || templateUpper.indexOf("UCREG-PTCG") === 0 || templateUpper.indexOf("PTCG-") === 0 || templateUpper.indexOf("PTCG_") === 0) return "vault-item";
+        if (templateUpper.indexOf("UCREG-YUGIOH") === 0 || templateUpper.indexOf("UCREG-YGDB") === 0 || templateUpper.indexOf("YGDB-") === 0 || templateUpper.indexOf("YGDB_") === 0) return "vault-item";
         return "";
     }
 
@@ -4678,7 +4713,7 @@ Cinter.GetIdentifireBuiltInPluginSpecs = function () {
             publisher_code: "WIZCST",
             uci_type_code: "SCRY",
             api_docs_url: "https://scryfall.com/docs/api",
-            template_name: "UCREG-SCRY",
+            template_name: "UCREG-MAGIC",
             source_template_name: "SOURCE-Timestamp",
             collection_scope: "identifire-scry",
             registry_archive: "WIZCST.zip",
@@ -4695,7 +4730,7 @@ Cinter.GetIdentifireBuiltInPluginSpecs = function () {
             publisher_code: "POKEMN",
             uci_type_code: "PTCG",
             api_docs_url: "https://docs.pokemontcg.io/",
-            template_name: "UCREG-PTCG",
+            template_name: "UCREG-POKEMON",
             source_template_name: "SOURCE-Timestamp",
             collection_scope: "identifire-ptcg",
             registry_archive: "POKEMN.zip",
@@ -4712,7 +4747,7 @@ Cinter.GetIdentifireBuiltInPluginSpecs = function () {
             publisher_code: "KONAMI",
             uci_type_code: "YGDB",
             api_docs_url: "https://ygoprodeck.com/api-guide/",
-            template_name: "UCREG-YGDB",
+            template_name: "UCREG-YUGIOH",
             source_template_name: "SOURCE-Timestamp",
             collection_scope: "identifire-ygdb",
             registry_archive: "KONAMI.zip",
@@ -4965,7 +5000,7 @@ Cinter.GetIdentifirePlugin = function (pluginOrMode) {
     var ids = Object.keys(map);
     for (var i = 0; i < ids.length; i++) {
         var p = map[ids[i]] || {};
-        if (String(p.mode || "").toLowerCase() === lower || String(p.uci_type_code || "").toLowerCase() === lower || String(p.publisher_code || "").toLowerCase() === lower || String(p.collection_scope || "").toLowerCase() === lower) return p;
+        if (String(p.template_name || "").toLowerCase() === lower || String(p.mode || "").toLowerCase() === lower || String(p.uci_type_code || "").toLowerCase() === lower || String(p.publisher_code || "").toLowerCase() === lower || String(p.collection_scope || "").toLowerCase() === lower) return p;
     }
     return null;
 };
@@ -5850,6 +5885,19 @@ Cinter.LoadIdentifirePluginRegistry = function (pluginOrMode, callback, options)
         var missing = { ok: false, error: "missing Identifire plugin: " + String(pluginOrMode && (pluginOrMode.plugin_id || pluginOrMode.id) || pluginOrMode || "") };
         if (callback) callback(missing);
         return Promise.resolve(missing);
+    }
+    if (window.CINTERFORGE_DESKTOP_HOST === true && this.gDesktopDevelopmentAccess === true) {
+        var url = '/card-service/identifire/registry?publisher=' + encodeURIComponent(plugin.publisher_code);
+        return fetch(url, {cache: 'no-store', credentials: 'same-origin'}).then(async function (response) {
+            if (!response.ok) throw new Error('UCReg ' + response.status + ': ' + await response.text());
+            var bytes = new Uint8Array(await response.arrayBuffer());
+            return self.LoadRegistryZipBytesForPublisher(plugin.publisher_code, bytes, url, callback, options);
+        }, function (error) { throw error; }).catch(function (error) {
+            var failed = {ok: false, plugin_id: plugin.plugin_id, publisher_code: plugin.publisher_code, error: String(error.message || error)};
+            console.error('[Identifire] prepared registry load failed', failed);
+            if (callback) callback(failed);
+            return failed;
+        });
     }
     return this.EnsureIdentifirePluginBundleLoaded(plugin, null, options).then(function (result) {
         if (!result || result.ok === false || !result.registryAsset) {
@@ -8053,7 +8101,7 @@ Cinter.LoadTemplateCardBundle = function (templateName, forceReload) {
             const img = new Image();
             img.onload = () => {
                 try {
-                    const cardIO = this.controlCardIO;
+                    const cardIO = this.GetCardIO();
                     if (!cardIO || typeof cardIO.LoadCinterCardFromMemory !== "function") {
                         throw new Error("Card reader unavailable: " + name);
                     }
@@ -8174,8 +8222,7 @@ Cinter.GetTemplateJsonForCard = function (card, templateName, options) {
     // artwork or hide a malformed embedded SVG behind the installed template.
     return Promise.resolve().then(() => {
         if (card) {
-            const io = this.controlCardIO;
-            if (!io) throw new Error("Card reader unavailable: " + name);
+            const io = this.GetCardIO();
             const pkg = io.GetCardPackage(card);
             const svgPath = name + ".svg";
             if (pkg && pkg.assets.some(asset =>

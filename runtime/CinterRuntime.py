@@ -4103,8 +4103,8 @@ def cinterforgeProgressImagesPath():
     return path
 
 def cinterforgeProgressPath():
-    path = os.path.join(cinterforgeDocumentsPath(),"Progress")
-    return path
+    from cf.io.CinterIO import native_progress_root
+    return str(native_progress_root(create=True))
 
 def cinterforgeApplicationRootPath():
     explicit = _cinterforge_env_path("CINTERFORGE_ROOT", "CINTERFORGE_DESKTOP_USER_DATA_ROOT")

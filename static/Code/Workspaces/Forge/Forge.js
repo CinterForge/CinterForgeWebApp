@@ -1573,6 +1573,7 @@ ForgeWorkspace.prototype = {
 			// the live model inventory on entry instead of trusting a prior session's
 			// cached manifest or an embedded template source.
 			this.mountControlsArea();
+			this.bindNativeModelManager();
 			this.bindCollectionBrowserDialog();
 			this.bindSourceCardPicker();
 			if (this.initializedPromptText == false && document.getElementById('imported-control_card') != undefined) {
@@ -4590,6 +4591,54 @@ ForgeWorkspace.prototype = {
 		return false;
 	},
 
+	bindNativeModelManager: function () {
+        const panel = document.getElementById("forge-native-model-manager");
+        if (!panel || window.CINTERFORGE_HOST_MODE !== "Terminal") return;
+        panel.hidden = false;
+        const list = panel.querySelector("#forge-native-model-list");
+        const status = panel.querySelector("#forge-native-model-status");
+        const url = "/card-service/native/forge-models";
+        const completed = this._completedNativeModelJobs || (this._completedNativeModelJobs = new Set());
+        const token = this._forgeEnterToken;
+        const current = () => panel.isConnected && token === this._forgeEnterToken;
+        const report = error => { if (current()) status.textContent = String(error && error.message || error); console.error("[Forge.ModelAcquisition]", error); };
+        const load = async (modelId) => {
+            const response = await fetch(url, modelId ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({model_id: modelId})} : {cache: "no-store"});
+            const data = await response.json();
+            if (!response.ok || !data.ok) throw new Error(data.error || "Model acquisition HTTP " + response.status);
+            if (!current()) return;
+            list.replaceChildren();
+            let running = false;
+            for (const model of data.models) {
+                const row = document.createElement("div");
+                row.setAttribute("role", "listitem");
+                const label = document.createElement("p");
+                label.textContent = model.name;
+                const button = document.createElement("button");
+                button.type = "button";
+                const job = model.job || {};
+                running = running || job.state === "running";
+                button.disabled = model.installed || job.state === "running";
+                button.textContent = model.installed ? "Installed" : job.state === "running" ? "Installing…" : "Install";
+                button.addEventListener("click", () => { button.disabled = true; load(model.id).catch(report); });
+                row.append(label, button);
+                if (job.message) {
+                    const message = document.createElement("p");
+                    message.textContent = job.message;
+                    row.appendChild(message);
+                }
+                list.appendChild(row);
+                if (job.state === "complete" && !completed.has(model.id)) {
+                    completed.add(model.id);
+                    await this.getForgeInstalledContentService().refreshAfterNativeModelInstall();
+                    if (current()) status.textContent = "Model available in the generation menu; inference not yet verified.";
+                }
+            }
+            if (running && current()) setTimeout(() => { if (current()) load().catch(report); }, 1500);
+        };
+        load().catch(report);
+    },
+
 	getForgeInstalledContentService: function () {
 		var service = window.CinterForgeSteam && window.CinterForgeSteam.installedContent;
 		if (!service || typeof service.getMenu !== "function") {
@@ -5619,7 +5668,7 @@ ForgeWorkspace.prototype = {
 				kind: "image",
 				type: "depth_uint16_png",
 				role: "depth-map",
-				url: base + "/aistep?current_image_depth_uint16.png",
+				url: base + (window.CINTERFORGE_DESKTOP_HOST === true ? "/native/forge-image?" : "/aistep?") + "current_image_depth_uint16.png",
 				optional: true,
 				metadata: { source: "Depth Anything V2", near_is_high: true }
 			},
@@ -5631,7 +5680,7 @@ ForgeWorkspace.prototype = {
 				kind: "image",
 				type: "depth_preview_jpg",
 				role: "depth-preview",
-				url: base + "/aistep?current_image_depth_preview.jpg",
+				url: base + (window.CINTERFORGE_DESKTOP_HOST === true ? "/native/forge-image?" : "/aistep?") + "current_image_depth_preview.jpg",
 				optional: true,
 				metadata: { source: "Depth Anything V2", near_is_high: true }
 			}
@@ -6431,21 +6480,8 @@ ForgeWorkspace.prototype = {
 
 				img.onload = () => {
 					try {
-						var cardIO = this.gCinter.controlCardIO || null;
-						var loadFromMemory = cardIO && typeof cardIO.LoadCinterCardFromMemory === "function"
-							? cardIO.LoadCinterCardFromMemory.bind(cardIO)
-							: (this.gCinter && typeof this.gCinter.LoadCinterCardFromMemory === "function"
-								? this.gCinter.LoadCinterCardFromMemory.bind(this.gCinter)
-								: null);
-
-						if (!loadFromMemory) {
-							console.warn("[Forge] no card loader can extract template card", runtimeTemplateName);
-							URL.revokeObjectURL(objectUrl);
-							reject(new Error("Cannot load SVG template Card: " + runtimeTemplateName));
-							return;
-						}
-
-						loadFromMemory(img, blob, (cardData) => {
+						const cardIO = this.gCinter.GetCardIO();
+						cardIO.LoadCinterCardFromMemory(img, blob, (cardData) => {
 							try { URL.revokeObjectURL(objectUrl); } catch (_) { }
 
 							if (!cardData) {
@@ -7525,6 +7561,10 @@ ForgeWorkspace.prototype = {
 
 	//Public
 	CancelGeneration: function () {
+        if (window.CINTERFORGE_DESKTOP_HOST === true) {
+            if (this._nativeForgeJobID) this.NativeForgeGenerationRequest({action: "cancel", job_id: this._nativeForgeJobID}).catch(error => this.gCinter.UpdateStatusBar(String(error), {state: "error"}));
+            return false;
+        }
 		try { if (this.__cancelProgressPolling) this.__cancelProgressPolling(); } catch (_) { }
 
 		var xhr = new XMLHttpRequest();
@@ -7746,6 +7786,61 @@ ForgeWorkspace.prototype = {
 		return false;
 	},
 
+	NativeForgeGenerationRequest: async function (body) {
+        const response = await fetch(this.viewerServiceBase + "/native/forge-generation", body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {cache: "no-store"});
+        const data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.error || "Native Forge HTTP " + response.status);
+        return data.job;
+    },
+
+    StartNativeForgeGeneration: async function (form) {
+        let job = await this.NativeForgeGenerationRequest(form);
+        this._nativeForgeJobID = job.id;
+        let previewIndex = -1;
+        try {
+            while (job.state === "running") {
+                this.gCinter.UpdateStatusBar("Mitsua: " + (job.step || 0) + "/" + job.steps + " · " + job.message, {mode: "task", token: "forge.generate.image", state: "loading"});
+                const index = Math.floor(((job.step || 0) - 1) / 2);
+                if (index >= 0 && index !== previewIndex) {
+                    const response = await fetch(this.viewerServiceBase + '/native/forge-image?preview&job_id=' + encodeURIComponent(job.id), {cache: 'no-store'});
+                    if (response.ok) {
+                        const blob = await response.blob();
+                        const dataUrl = await new Promise((resolve, reject) => {
+                            const reader = new FileReader();
+                            reader.onload = () => resolve(reader.result);
+                            reader.onerror = reject;
+                            reader.readAsDataURL(blob);
+                        });
+                        this.setProgressPreviewDataUrl(dataUrl, {source: 'native-generation'});
+                        this.waitingForProgress = true;
+                        this.UpdateGenViewers();
+                        previewIndex = index;
+                    } else if (response.status !== 404) {
+                        throw new Error('Native generation preview HTTP ' + response.status);
+                    }
+                }
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                job = await this.NativeForgeGenerationRequest();
+                if (job.id !== this._nativeForgeJobID) throw new Error("Generation job changed unexpectedly");
+            }
+            if (job.state === "cancelled") {
+                this.emitGenerateState('cancelled');
+                this.setSubmitState('idle');
+                this.gCinter.UpdateStatusBar("Generation cancelled", {token: "forge.generate.image", state: "warning"});
+                return;
+            }
+            if (job.state !== "complete") throw new Error(job.message || "Native generation failed");
+            const response = await fetch(this.viewerServiceBase + "/native/forge-image?current_image", {cache: "no-store"});
+            if (!response.ok) throw new Error("Native generated image HTTP " + response.status);
+            this._finalImageBlob = await response.blob();
+            await this.CompleteImage();
+        } finally {
+            this._nativeForgeJobID = null;
+            this.waitingForProgress = false;
+            window.__imageLaunchInFlight = false;
+        }
+    },
+
 	GenerateImage: async function (oFormElement, isContinue) {
 
 		if (document.getElementById('seed-randomize-hidden').value == "1") {
@@ -7907,6 +8002,10 @@ ForgeWorkspace.prototype = {
 			this.waitingForProgress = true
 			this.showGeneratingPlaceholder()
 
+            if (window.CINTERFORGE_DESKTOP_HOST === true) {
+                await this.StartNativeForgeGeneration(formJSON);
+                return false;
+            }
 			self.RunCinterCommand(
 				cmd,
 				{ timeoutMs: 15000, acceptedTimeoutMs: 120000, resolveOnAccepted: true }

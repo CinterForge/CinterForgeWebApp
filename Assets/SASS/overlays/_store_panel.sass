@@ -1,0 +1,226 @@
+@use 'sass:map'
+@use '../core/mixins'
+@use '../core/variables' as vars
+
+// Store is a global top-layer dialog, not a workspace or separate site.
+[data-store-panel]
+  @include mixins.glass('dark-overlay')
+  box-sizing: border-box
+  width: max-content
+  max-width: none
+  max-height: none
+  padding: 0
+  margin: auto
+  color: map.get(vars.$colors, 'text')
+  border: 1px solid hsla(0, 0%, 100%, .15)
+  border-radius: map.get(vars.$radius, 'xl')
+  background-color: map.get(vars.$colors, 'bg')
+  overflow: hidden
+  &:not([open])
+    display: none
+  &[open]
+    display: block
+  [data-store-surface]
+    width: 1440px
+    zoom: var(--store-scale, 1)
+    display: flow-root
+  &::backdrop
+    background: rgba(2, 6, 16, .72)
+    backdrop-filter: blur(4px)
+  [hidden]
+    display: none !important
+  *
+    box-sizing: border-box
+  h1, h2, h3, p
+    margin: 0
+  h1
+    font-size: clamp(1.7rem, 3.4vw, 3rem)
+    line-height: 1.15
+  h2
+    font-size: 1.15rem
+    line-height: 1.3
+  p, small
+    line-height: 1.45
+  small
+    display: block
+    color: map.get(vars.$colors, 'muted')
+  button
+    @include mixins.control-reset
+    padding: .5rem .75rem
+    border: 1px solid hsla(0, 0%, 100%, .16)
+    border-radius: map.get(vars.$radius, 'md')
+    background: hsla(0, 0%, 100%, .08)
+    &:hover:not(:disabled)
+      background: hsla(0, 0%, 100%, .15)
+    &:focus-visible
+      outline: 2px solid var(--ui-accent, #{map.get(vars.$colors, 'accent')})
+      outline-offset: 2px
+    &:disabled
+      opacity: .5
+      cursor: not-allowed
+  [data-store-header], [data-store-footer]
+    display: flex
+    align-items: center
+    justify-content: space-between
+    flex-wrap: wrap
+    gap: .75rem
+    padding: .8rem 1.1rem
+    background: hsla(0, 0%, 100%, .035)
+  [data-store-header]
+    border-bottom: 1px solid hsla(0, 0%, 100%, .12)
+  [data-store-mode], [data-store-footer]
+    font-size: .82rem
+    color: map.get(vars.$colors, 'muted')
+  [data-store-actions]
+    display: flex
+    align-items: center
+    gap: .5rem
+    .icon
+      width: 1rem
+      height: 1rem
+  [data-store-scroll]
+    min-height: 0
+    overflow: visible
+    padding: 1.5rem
+    container-type: inline-size
+  [data-store-hero]
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: 1rem
+    padding: 0 .5rem 1.2rem
+    img
+      width: min(38%, 420px)
+      max-height: 155px
+      object-fit: contain
+    p
+      margin-top: .5rem
+      color: map.get(vars.$colors, 'muted')
+  [data-store-featured], [data-store-families]
+    display: grid
+    gap: 1rem
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+  [data-store-families]
+    grid-template-columns: repeat(3, minmax(0, 1fr))
+    margin: 1rem 0
+  [data-store-card], [data-store-family-card], [data-store-summary]
+    min-width: 0
+    padding: 1rem
+    background: map.get(vars.$colors, 'panel')
+    border: 1px solid hsla(0, 0%, 100%, .13)
+    border-radius: map.get(vars.$radius, 'lg')
+  [data-store-card]
+    display: grid
+    grid-template-columns: minmax(48px, 84px) minmax(0, 1fr) auto
+    gap: .85rem
+    align-items: center
+    p
+      margin-top: .4rem
+      font-size: .9rem
+  img
+    display: block
+    max-width: 100%
+    object-fit: contain
+  [data-store-price-action]
+    display: grid
+    gap: .4rem
+    text-align: right
+    justify-items: end
+    strong
+      font-size: 1.2rem
+  [data-store-family-card]
+    border-top: 2px solid var(--store-family-accent)
+    padding: .75rem
+  [data-store-family='developer']
+    --store-family-accent: #59c9ff
+  [data-store-family='designer'], [data-store-family='studio']
+    --store-family-accent: #d291ff
+  [data-store-family='collectors']
+    --store-family-accent: #ffc45c
+  [data-store-family='studio']
+    border-color: var(--store-family-accent)
+  [data-store-family-heading], [data-store-product-row]
+    width: 100%
+    display: grid
+    grid-template-columns: 48px minmax(0, 1fr) auto
+    text-align: left
+    align-items: center
+    gap: .65rem
+    padding: .6rem .25rem
+    background: transparent
+    border: 0
+    border-radius: .4rem
+    strong
+      font-size: .96rem
+    small
+      margin-top: .2rem
+      font-size: .78rem
+  [data-store-product-row]
+    border-top: 1px solid hsla(0, 0%, 100%, .09)
+  [data-store-includes]
+    margin: .6rem .25rem .3rem
+    color: map.get(vars.$colors, 'muted')
+    font-size: .75rem
+  [data-store-summary]
+    ul
+      padding-left: 1.1rem
+      margin: .7rem 0
+      font-size: .9rem
+      columns: 2
+  [data-store-view]
+    max-width: 920px
+    margin: auto
+    min-height: 280px
+    h2
+      margin-bottom: 1rem
+  [data-store-detail]
+    display: grid
+    grid-template-columns: 96px minmax(0, 1fr)
+    gap: 1rem
+  [data-store-view-actions]
+    display: flex
+    justify-content: flex-end
+    flex-wrap: wrap
+    gap: .6rem
+    margin-top: 1.2rem
+  [data-store-cart-line]
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: 1rem
+    padding: .8rem 0
+    border-bottom: 1px solid hsla(0, 0%, 100%, .1)
+  [data-store-table]
+    width: 100%
+    border-collapse: collapse
+    text-align: left
+    th, td
+      padding: .6rem .4rem
+      border-bottom: 1px solid hsla(0, 0%, 100%, .1)
+  [data-store-footer]
+    border-top: 1px solid hsla(0, 0%, 100%, .12)
+    p
+      flex: 1
+    span
+      white-space: nowrap
+  @container (max-width: 980px)
+    [data-store-families]
+      grid-template-columns: 1fr
+    [data-store-card]
+      grid-template-columns: 64px 1fr
+    [data-store-price-action]
+      grid-column: auto
+    [data-store-card] > [data-store-price-action]
+      grid-column: 1 / -1
+      display: flex
+      align-items: center
+      justify-content: space-between
+  @container (max-width: 600px)
+    [data-store-featured]
+      grid-template-columns: 1fr
+    [data-store-hero] img
+      display: none
+    [data-store-summary] ul
+      columns: 1
+    [data-store-table]
+      font-size: .8rem

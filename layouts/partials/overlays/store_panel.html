@@ -1,0 +1,75 @@
+{{- $catalog := site.Data.store -}}
+{{- $copy := site.GetPage "/store" -}}
+{{- if not $copy -}}{{ errorf "Store content page missing" }}{{- end -}}
+<dialog id="StorePanel" data-store-panel aria-labelledby="store-panel-title" data-store-catalog="{{ $catalog | jsonify }}">
+  <div data-store-surface>
+  <header data-store-header>
+    <div>
+      <h2 id="store-panel-title">{{ $copy.Title }}</h2>
+      <p data-store-mode>Store preview · no payment or entitlement changes</p>
+    </div>
+    <div data-store-actions>
+      <button type="button" data-store-action="home" hidden>Back to Store</button>
+      <button type="button" data-store-action="cart">Cart <span data-store-count>(0)</span></button>
+      <button type="button" data-store-action="close" aria-label="Close Store">{{ partial "sprite.html" (dict "name" "xmark" "title" "Close Store") }}</button>
+    </div>
+  </header>
+  <div data-store-scroll>
+    <section data-store-home>
+      <div data-store-hero>
+        <div><h1>{{ $copy.Params.subtitle }}</h1>{{ $copy.Content }}</div>
+        <img src="./Assets/Images/Store/hero.png" alt="">
+      </div>
+      <div data-store-featured>
+        {{ range slice "terminal" "studio" }}
+          {{ $id := . }}{{ $p := index $catalog.products $id }}
+          <article data-store-card data-store-family="{{ $id }}">
+            <img src="./{{ $p.image }}" alt="">
+            <div><h2>{{ $p.name }}</h2><p>{{ $p.desc }}</p></div>
+            <div data-store-price-action><strong>{{ if eq (int $p.price) 0 }}Free{{ else }}${{ $p.price }}{{ end }}</strong><button type="button" data-store-product="{{ $id }}">{{ if eq $id "terminal" }}Get Terminal{{ else }}Get the Collection{{ end }}</button></div>
+          </article>
+        {{ end }}
+      </div>
+      <div data-store-families>
+        {{ range $catalog.families }}
+          {{ $id := . }}{{ $p := index $catalog.products $id }}
+          <article data-store-family-card data-store-family="{{ $id }}">
+            <button type="button" data-store-product="{{ $id }}" data-store-family-heading>
+              <img src="./{{ $p.image }}" alt="">
+              <span><strong>{{ $p.name }}</strong><small>{{ $p.desc }}</small></span>
+              <span data-store-price-action><strong>${{ $p.price }}</strong><small>Save 13%</small></span>
+            </button>
+            <p data-store-includes>Includes {{ len $p.includes }} products</p>
+            {{ range $p.includes }}
+              {{ $child := index $catalog.products . }}
+              <button type="button" data-store-product="{{ . }}" data-store-product-row>
+                <img src="./{{ $child.image }}" alt=""><span><strong>{{ $child.name }}</strong><small>{{ $child.desc }}</small></span><strong>${{ $child.price }}</strong>
+              </button>
+            {{ end }}
+          </article>
+        {{ end }}
+      </div>
+      <div data-store-featured>
+        {{ $p := $catalog.products.companion }}
+        <article data-store-card data-store-family="companion">
+          <img src="./{{ $p.image }}" alt=""><div><h2>{{ $p.name }}</h2><p>{{ $p.desc }} A mobile companion for browsing, collecting and managing Cards on the go.</p><small>Illustrative price</small></div>
+          <div data-store-price-action><strong>${{ $p.price }}</strong><button type="button" data-store-product="companion">Get Companion</button></div>
+        </article>
+        <article data-store-summary>
+          <h2>All {{ len $catalog.order }} SKUs at a glance</h2>
+          <ul><li>Terminal (Free)</li><li>Studio Collection ($60)</li><li>6 individual tools ($20 each)</li><li>3 persona Packs ($35 each)</li><li>Companion ($10, illustrative)</li></ul>
+          <button type="button" data-store-action="compare">Compare All Products</button>
+        </article>
+      </div>
+    </section>
+    <section data-store-view hidden aria-labelledby="store-view-title">
+      <h2 id="store-view-title" tabindex="-1"></h2>
+      <div data-store-view-content></div>
+    </section>
+  </div>
+  <footer data-store-footer>
+    <p data-store-status role="status" aria-live="polite"></p>
+    <span data-store-total>Cart is empty</span>
+  </footer>
+  </div>
+</dialog>

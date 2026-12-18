@@ -26,6 +26,9 @@ groups:
   - label: Workspace
     name: workspace
     items:
+      - title: Store
+        layout: menu
+        action: open-store-panel
       - title: Settings
         layout: menu
         action: open-settings

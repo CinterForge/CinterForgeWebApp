@@ -51,18 +51,6 @@
       "canvasType": ""
     },
     {
-      "name": "Identifire",
-      "json": "../../../Workspaces/Identifire/Identifire.json",
-      "html": "Identifire.html",
-      "png": "../../../Assets/Images/Identifire.png",
-      "featureFlag": [
-        "Demo",
-        "Internal",
-        "DemoB"
-      ],
-      "canvasType": "WebView"
-    },
-    {
       "name": "Brewery",
       "json": "../../../Code/Workspaces/Brewery/Brewery.json",
       "html": "Brewery.html",
@@ -272,6 +260,30 @@
           "localOnly": true
         }
       ]
+    },
+    {
+      "name": "Identifire",
+      "json": "../../../Code/Workspaces/Identifire/Identifire.json",
+      "html": "Identifire.html",
+      "png": "../../../Assets/Images/Identifire.png",
+      "featureFlag": [
+        "Demo",
+        "Internal",
+        "DemoB",
+        "Desktop"
+      ],
+      "canvasType": "WebView"
+    },
+    {
+      "name": "Vault",
+      "png": "../../../Assets/Images/Vault.png",
+      "featureFlag": [
+        "Desktop",
+        "Internal"
+      ],
+      "canvasType": "Image",
+      "json": "../../../Code/Workspaces/Vault/Vault.json",
+      "html": "Vault.html"
     }
   ],
   "current": "Collection"

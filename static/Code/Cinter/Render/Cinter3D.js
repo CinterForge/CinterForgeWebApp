@@ -393,7 +393,20 @@ Cinter3D.prototype = {
 
 	BuildTemplateCardUrl: function (templateNameOrSource) { var name = String(templateNameOrSource || "").trim(); if (name.indexOf("template-card://") === 0) name = name.substring("template-card://".length); return name ? (this.viewerServiceBase + "/user?/Templates/" + encodeURIComponent(name) + ".jpg") : ""; },
 	RegisterTemplateSourceBundle: function (templateName, bundle) { if (!bundle) return bundle; var name = String(templateName || bundle.templateName || "").trim(); if (name.indexOf("template-card://") === 0) name = name.substring("template-card://".length); var key = "template-card://" + name; bundle.cacheKey = key; bundle.templateName = name; bundle.remoteUrl = null; this.gCinter.templateSourceBundles = this.gCinter.templateSourceBundles || {}; this.gCinter.templateSourceBundles[key] = bundle; this.gCinter.templateSourceBundles[name] = bundle; if (typeof this.gCinter.RegisterTemplateSourceBundle === "function") { this.gCinter.RegisterTemplateSourceBundle(key, bundle); this.gCinter.RegisterTemplateSourceBundle(name, bundle); } return bundle; },
-	LoadTemplateCardBundle: function (templateName, callback) { var name = String(templateName || "").trim(); if (name.indexOf("template-card://") === 0) name = name.substring("template-card://".length); if (!name) { if (callback) callback(null); return; } var existing = this.GetTemplateSourceBundle(name); if (existing) { if (callback) callback(existing); return; } var url = this.BuildTemplateCardUrl(name); if (!this.gCinter || typeof this.gCinter.DownloadCard !== "function") { if (callback) callback(null); return; } this.gCinter.DownloadCard(url, null, (cbData, dataURL, img, file) => { var loadFromMemory = this.gCinter.LoadCinterCardFromMemory || (this.gCinter.controlCardIO && this.gCinter.controlCardIO.LoadCinterCardFromMemory); if (typeof loadFromMemory !== "function") { if (callback) callback(null); return; } loadFromMemory.call(this.gCinter, img, file, (cardData) => { var io = this.gCinter.controlCardIO || this.gCinter; var bundle = null; if (io && typeof io.GetCardPackageBundle === "function") bundle = io.GetCardPackageBundle(cardData); if (!bundle && io && typeof io.GetEmbeddedTemplateBundle === "function") bundle = io.GetEmbeddedTemplateBundle(cardData); if (bundle) this.RegisterTemplateSourceBundle(name, bundle); if (callback) callback(bundle || null); }); }); },
+	LoadTemplateCardBundle: function (templateName, callback) {
+		var name = String(templateName || "").replace(/^template-card:\/\//, "").trim();
+		if (!name || !this.gCinter || typeof this.gCinter.LoadTemplateCardBundle !== "function") {
+			console.error("Cinter3D canonical template reader unavailable", name);
+			if (callback) callback(null);
+			return;
+		}
+		this.gCinter.LoadTemplateCardBundle(name).then(function (bundle) {
+			if (callback) callback(bundle);
+		}, function (error) {
+			console.error("Cinter3D canonical template load failed", name, error);
+			if (callback) callback(null);
+		});
+	},
 
 
 	DecodeDataUrlText: function (dataUrl) {
@@ -684,47 +697,16 @@ Cinter3D.prototype = {
 			return;
 		}
 
-		function installPluginScriptFromBundle(bundle) {
-			if (!bundle) {
-				console.warn("Cinter3D template plugin bundle is not registered", pluginName);
-				finishWithRegisteredPlugin();
-				return;
-			}
-
-			var scriptText = self.GetTemplatePluginScriptText(pluginName, bundle);
-			if (!scriptText) {
-				console.warn("Cinter3D template plugin JS missing from bundle", pluginName);
-				finishWithRegisteredPlugin();
-				return;
-			}
-
-			try {
-				var script = document.createElement("script");
-				script.type = "text/javascript";
-				script.setAttribute("data-template-plugin", pluginName);
-				script.setAttribute("data-template-plugin-source", "template-card");
-				script.text = scriptText + "\n//# sourceURL=template-card://" + encodeURIComponent(pluginName) + "/" + encodeURIComponent(pluginName) + ".js";
-				document.head.appendChild(script);
-			} catch (err) {
-				console.error("Cinter3D failed to eval embedded plugin:", pluginName, err);
-			}
-
-			finishWithRegisteredPlugin();
-		}
-
-		var bundle = this.GetTemplateSourceBundle(pluginName);
-		if (bundle) {
-			installPluginScriptFromBundle(bundle);
+		// Executable plugin code is owned by the installed runtime, not by Card data.
+		if (!this.gCinter || typeof this.gCinter.EnsureTemplateHostPluginLoaded !== "function") {
+			console.error("Cinter3D installed plugin loader unavailable", pluginName);
+			if (callback) callback(null);
 			return;
 		}
-
-		if (typeof this.LoadTemplateCardBundle !== "function") {
-			finishWithRegisteredPlugin();
-			return;
-		}
-
-		this.LoadTemplateCardBundle(pluginName, function (loadedBundle) {
-			installPluginScriptFromBundle(loadedBundle);
+		this.gCinter.EnsureTemplateHostPluginLoaded(pluginName).then(finishWithRegisteredPlugin, function (error) {
+			console.error("Cinter3D staged plugin load failed", pluginName, error);
+			self.pluginInitState[pluginName] = "failed";
+			if (callback) callback(null);
 		});
 	},
 
@@ -1252,7 +1234,7 @@ Cinter3D.prototype = {
 		var result = [];
 		var stored = Array.isArray(this._baseCardPreviewMeshes) ? this._baseCardPreviewMeshes : [];
 		for (var i = 0; i < stored.length; i++) {
-			if (this.IsPreviewCandidateMesh(stored[i])) result.push(stored[i]);
+			if (stored[i].getScene() === this.scene && this.IsPreviewCandidateMesh(stored[i])) result.push(stored[i]);
 		}
 		if (result.length) return result;
 
@@ -1283,7 +1265,7 @@ Cinter3D.prototype = {
 	},
 
 	ApplyPrimaryCardTextureToMesh: function (mesh, tex) {
-		if (!mesh || !tex || !this.scene) return false;
+		if (!mesh || !tex || !this.scene || mesh.getScene() !== this.scene || tex.getScene() !== this.scene) return false;
 
 		try {
 			if (mesh.setEnabled) mesh.setEnabled(true);
@@ -1291,7 +1273,7 @@ Cinter3D.prototype = {
 		} catch (_) { }
 
 		var material = mesh.material || null;
-		if (!material) {
+		if (!material || material.getScene() !== this.scene) {
 			material = new BABYLON.StandardMaterial("primaryCardPreviewMaterial", this.scene);
 			mesh.material = material;
 		}
@@ -1346,7 +1328,7 @@ Cinter3D.prototype = {
 			try { tex.vOffset = shouldFlipV ? 1 : 0; } catch (_) { }
 		}
 
-		if (this._primaryCardPreviewUrl === url && this._primaryCardPreviewTexture) {
+		if (this._primaryCardPreviewScene === this.scene && this._primaryCardPreviewUrl === url && this._primaryCardPreviewTexture) {
 			applyPrimaryCardTextureOrientation(this._primaryCardPreviewTexture);
 			for (var cachedIndex = 0; cachedIndex < meshes.length; cachedIndex++) {
 				this.ApplyPrimaryCardTextureToMesh(meshes[cachedIndex], this._primaryCardPreviewTexture);
@@ -1360,7 +1342,7 @@ Cinter3D.prototype = {
 		important: parallel completions otherwise revoke each other's blob URLs
 		while Babylon is still decoding them.
 		*/
-		if (this._primaryCardPreviewUrl === url && this._primaryCardPreviewPending === true) {
+		if (this._primaryCardPreviewScene === this.scene && this._primaryCardPreviewUrl === url && this._primaryCardPreviewPending === true) {
 			this._primaryCardPreviewPendingOrientation = applyPrimaryCardTextureOrientation;
 			return true;
 		}
@@ -1371,8 +1353,11 @@ Cinter3D.prototype = {
 			}
 		} catch (_) { }
 
+		this._primaryCardPreviewTexture = null;
+		this._primaryCardPreviewScene = this.scene;
 		try {
 			var self = this;
+			var requestScene = this.scene;
 			/*
 			The center Card.gltf face uses the opposite upload orientation from the
 			carousel's generated side planes. Keep the side planes on invertY=true
@@ -1398,14 +1383,14 @@ Cinter3D.prototype = {
 			}
 
 			imageRequest.then(function (blob) {
-				if (self._primaryCardPreviewRequestToken !== requestToken || self._primaryCardPreviewUrl !== url) return;
+				if (self.scene !== requestScene || self._primaryCardPreviewRequestToken !== requestToken || self._primaryCardPreviewUrl !== url) return;
 				if (self._primaryCardPreviewObjectUrl) {
 					try { URL.revokeObjectURL(self._primaryCardPreviewObjectUrl); } catch (_) { }
 				}
 				var objectUrl = URL.createObjectURL(blob);
 				self._primaryCardPreviewObjectUrl = objectUrl;
-				var tex = new BABYLON.Texture(objectUrl, self.scene, false, invertY, BABYLON.Texture.TRILINEAR_SAMPLINGMODE, function () {
-					if (typeof opts.onLoad === "function") {
+				var tex = new BABYLON.Texture(objectUrl, requestScene, false, invertY, BABYLON.Texture.TRILINEAR_SAMPLINGMODE, function () {
+					if (self.scene === requestScene && self._primaryCardPreviewRequestToken === requestToken && typeof opts.onLoad === "function") {
 						try { opts.onLoad(tex); } catch (_) { }
 					}
 				}, function (message, exception) {

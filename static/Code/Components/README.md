@@ -18,3 +18,15 @@ fan-offset values.
 Components should call the canonical SoundManager through semantic sound IDs.
 WorkspaceSwitcher uses `workspace-hover-in`, `workspace-hover-out`, and
 `workspace-select`.
+
+
+## Store overlay
+
+The Store is mounted once in `layouts/_default/index.html`, not in the workspace registry. The global Profile menu dispatches `open-store-panel` through `Cinter.HandleCommand`. Any other global control can use that same command or `data-action="open-store-panel"`. The native dialog keeps the current workspace, selection and session intact.
+
+- `content/store/index.md` owns the editorial copy (not a separately rendered page).
+- `data/store.json` owns the preview SKU catalog, prices and bundle relationships.
+- `layouts/partials/overlays/store_panel.html` and `Assets/SASS/overlays/_store_panel.sass` own markup and shared-theme styling.
+- `StorePanel.js` owns product detail, comparisons, non-overlapping cart selection and the checkout handoff.
+
+No commerce service is configured by default. The original mock acquisition and checkout emit `cinterforge:store-action` with `demo: true` and never change entitlements. To enable live actions, the commerce owner must register `CinterStorePanel.setBackend({ checkout, getTerminal })`. Both functions are asynchronous and receive only `{skus: [...]}` or `{sku: "terminal"}`. The adapter owns authenticated requests, authoritative price validation, the payment-provider handoff and entitlement reconciliation; the Store does not create prices, receipts or ownership. An adapter may return `{message: "..."}` for status display. A rejected operation retains the cart and displays the error; no fallback, retry or successful-purchase claim is made. `setBackend(null)` returns to explicit preview mode.

@@ -302,7 +302,7 @@ Character to AIControl.
                 context.cardType || context.kind || this.GetCardTypeForGalleryContext(context) || this.currentCardType || "aictrl-full"
             ) || "aictrl-full";
             var card = context.card || null;
-            var templateName = this.ResolveTemplateForCard(card, kind, context.templateName || context.template || "");
+            var templateName = kind === "pack" ? clean(context.templateName || context.template || (card && card.metadata && card.metadata.template_id)) : this.ResolveTemplateForCard(card, kind, context.templateName || context.template || "");
             var identity = {
                 scope: clean(context.scope),
                 parent: clean(context.parent),
@@ -316,6 +316,8 @@ Character to AIControl.
                 updatedAt: Date.now()
             };
             this.selectedCollectionCardIdentity = identity;
+            // Catalog Packs are Collection selections, not editable Forge sessions.
+            if (kind === "pack") return identity;
             this.currentCardType = kind;
             this.selectedTemplatesByType[kind] = templateName;
             if (identity.uci) this.selectedUCIsByType[kind] = identity.uci;

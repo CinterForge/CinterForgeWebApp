@@ -700,6 +700,7 @@ CinterWorkspace.prototype = {
     if (kind === "verified" || kind === "rag" || kind === "local" || kind === "grounded") return "verified";
     if (kind === "clarification" || kind === "clarify" || kind === "needs_clarification") return "clarification";
     if (kind === "error") return "error";
+    if (kind === "llm") return "llm";
     if (kind === "conversation" || kind === "cinter" || kind === "chat") return "conversation";
     return "";
   },
@@ -729,6 +730,7 @@ CinterWorkspace.prototype = {
     if (kind === "verified") return "Verified";
     if (kind === "clarification") return "Clarify";
     if (kind === "error") return "Error";
+    if (kind === "llm") return "LLM";
     if (kind === "conversation") return "Cinter";
     return "";
   },
@@ -1048,9 +1050,11 @@ CinterWorkspace.prototype = {
       stories: []
     };
     this.interactiveFiction.stories = stories;
-    this.interactiveFiction.active = !!shared.active;
-    this.interactiveFiction.story = String(shared.story || "");
-    this.interactiveFiction.busy = false;
+    if (!this.IsTerminalInteractiveFiction()) {
+      this.interactiveFiction.active = !!shared.active;
+      this.interactiveFiction.story = String(shared.story || "");
+      this.interactiveFiction.busy = false;
+    }
 
     console.log("[CinterIF] loaded Cinter-owned state", {
       initialized: shared.initialized === true,
@@ -1062,10 +1066,15 @@ CinterWorkspace.prototype = {
 
     this.RenderInteractiveFictionStories(stories);
     this.UpdateInteractiveFictionUi();
-    if (this.IsBrowserInteractiveFiction()) {
-      this.RefreshInteractiveFictionStories().catch(error =>
-        console.warn("[CinterIF] Browser story catalog unavailable", error));
+    if ((this.IsTerminalInteractiveFiction() || this.IsBrowserInteractiveFiction()) && !this._ifInventoryRequest) {
+      this._ifInventoryRequest = this.RefreshInteractiveFictionStories().catch(error => {
+        this.interactiveFiction.inventoryError = String(error.message || error);
+        this.RenderInteractiveFictionStories(this.interactiveFiction.stories);
+        this.UpdateInteractiveFictionUi();
+        console.error("[CinterIF] Story catalog unavailable", error);
+      }).finally(() => { this._ifInventoryRequest = null; });
     }
+    return this._ifInventoryRequest;
   },
 
   RenderInteractiveFictionStories: function (stories) {
@@ -1080,7 +1089,7 @@ CinterWorkspace.prototype = {
       const empty = document.createElement("option");
       empty.value = "";
       const shared = (this.gCinter && this.gCinter.gInteractiveFiction) || {};
-      empty.textContent = shared.error ? "Story inventory unavailable" : "No Z-machine stories found";
+      empty.textContent = this.interactiveFiction.inventoryLoading ? "Loading stories…" : (this.interactiveFiction.inventoryError || shared.error ? "Story inventory unavailable" : "No Z-machine stories found");
       empty.disabled = true;
       empty.selected = true;
       select.appendChild(empty);
@@ -1272,7 +1281,71 @@ CinterWorkspace.prototype = {
       output:String(next.player_session && next.player_session.last_response || "")};
   },
 
+  IsTerminalInteractiveFiction: function () {
+    return window.CINTERFORGE_DESKTOP_HOST === true;
+  },
+
+  TerminalIFRequest: async function (path, options = {}) {
+    const headers = Object.assign({}, options.headers || {});
+    const token = document.documentElement.dataset.cphToken;
+    if (token) headers["X-CPH-Token"] = token;
+    const response = await fetch(path, {...options, headers, credentials: "same-origin", cache: "no-store"});
+    if (!response.ok) {
+      const detail = await response.text();
+      throw new Error("Interactive Fiction HTTP " + response.status + ": " + detail);
+    }
+    return response;
+  },
+
+  TerminalIFSave: async function () {
+    const session = this._terminalIFSession;
+    if (!session || session.runtime.ended) return false;
+    const vm_state = await session.runtime.snapshot();
+    await this.TerminalIFRequest("/api/if/save/" + encodeURIComponent(session.story), {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({schema: "cinterforge.conv.if.v1", card_type: "CONV",
+        story: session.story, story_sha256: session.hash, vm_state,
+        uci: this.currentConversationUCI || "", messages: this.messages || [], updated_at: new Date().toISOString()})
+    });
+    return true;
+  },
+
+  TerminalIFCommand: async function (command) {
+    const match = /^\/interactive-fiction\/(start|input|stop)(?:\?(.*))?$/.exec(String(command));
+    if (!match) throw new Error("Unsupported Terminal IF command");
+    const params = new URLSearchParams(match[2] || "");
+    if (match[1] === "start") {
+      const story = String(params.get("story") || "");
+      const encoded = encodeURIComponent(story);
+      const saved = await (await this.TerminalIFRequest("/api/if/save/" + encoded)).json();
+      const binary = await (await this.TerminalIFRequest("/api/if/story/" + encoded)).arrayBuffer();
+      if (typeof window.CinterZMachineRuntime !== "function")
+        await import("/Code/IFPlayer/Runtime/Engine/Session/CinterZMachineRuntime.js");
+      const runtime = new window.CinterZMachineRuntime(binary, {host: {zmachineBaseUrl: "/zmachine/"}});
+      const output = await runtime.start(saved.found ? saved.save.vm_state : null);
+      this._terminalIFSession = {story, hash: saved.story_sha256, runtime};
+      this.currentConversationUCI = saved.found ? String(saved.save.uci || "") : "";
+      this.currentConversationCardUrl = "";
+      this.messages = saved.found && Array.isArray(saved.save.messages) ? saved.save.messages : [];
+      this.values = this.values || {};
+      this.values.conversation_title = this.InteractiveFictionStoryTitle(story);
+      this.values.conversation_summary = "Interactive Fiction — " + this.values.conversation_title;
+      this.RenderMessages();
+      return {ok: true, active: !runtime.ended, story, output, restored: saved.found === true};
+    }
+    const session = this._terminalIFSession;
+    if (!session) throw new Error("No active Terminal story");
+    if (match[1] === "stop") {
+      const autosaved = await this.TerminalIFSave();
+      this._terminalIFSession = null;
+      return {ok: true, active: false, autosaved};
+    }
+    const output = await session.runtime.command(String(params.get("text") || ""));
+    return {ok: true, active: !session.runtime.ended, story: session.story, output};
+  },
+
   NativeInteractiveFictionCommand: async function (command) {
+    if (this.IsTerminalInteractiveFiction()) return this.TerminalIFCommand(command);
     if (this.IsBrowserInteractiveFiction()) return this.BrowserIFCommand(command);
     if (!window.CinterBridge || typeof window.CinterBridge.request !== "function") {
       throw new Error("Native Cinter bridge is not available");
@@ -1354,6 +1427,28 @@ CinterWorkspace.prototype = {
   },
 
   RefreshInteractiveFictionStories: async function () {
+    if (this.IsTerminalInteractiveFiction()) {
+      const state = this.interactiveFiction;
+      state.inventoryLoading = true;
+      state.inventoryError = "";
+      this.RenderInteractiveFictionStories(state.stories);
+      this.UpdateInteractiveFictionUi();
+      try {
+        const data = await (await this.TerminalIFRequest("/api/if/catalog")).json();
+        if (!Array.isArray(data.stories)) throw new Error("Invalid Terminal story catalog");
+        state.stories = data.stories;
+        if (this.gCinter) this.gCinter.gInteractiveFiction = {...this.gCinter.gInteractiveFiction, stories: data.stories, initialized: true, error: ""};
+        return data.stories;
+      } catch (error) {
+        state.inventoryError = String(error.message || error);
+        state.stories = [];
+        throw error;
+      } finally {
+        state.inventoryLoading = false;
+        this.RenderInteractiveFictionStories(state.stories);
+        this.UpdateInteractiveFictionUi();
+      }
+    }
     if (this.IsBrowserInteractiveFiction()) {
       const stories = await this.BrowserIFCatalog();
       this.interactiveFiction.stories = stories.map(story => ({...story,
@@ -1394,12 +1489,12 @@ CinterWorkspace.prototype = {
     }
     if (select) {
       if (state.active && state.story) select.value = String(state.story);
-      select.disabled = !!state.active || !!state.busy;
+      select.disabled = !!state.active || !!state.busy || !!state.inventoryLoading;
     }
     if (toggle) {
       toggle.textContent = state.active ? "Stop Story" : "Start Story";
       toggle.classList.toggle("is-active", !!state.active);
-      toggle.disabled = !!state.busy;
+      toggle.disabled = !!state.busy || !!state.inventoryLoading || (!state.active && !(state.stories || []).length);
       toggle.setAttribute("aria-pressed", state.active ? "true" : "false");
     }
     const input = document.getElementById("cinter-input");
@@ -1538,7 +1633,11 @@ CinterWorkspace.prototype = {
       }
       try {
         if (this.IsBrowserInteractiveFiction()) await this.BrowserIFSave();
-        else await this.SaveCurrentConversationCardWithCompositor({ reason: "interactive-fiction-turn" });
+        else if (this.IsTerminalInteractiveFiction()) {
+          if (state.active) await this.TerminalIFSave();
+          await this.SaveCurrentConversationCardWithCompositor({ reason: "interactive-fiction-turn" });
+
+        } else await this.SaveCurrentConversationCardWithCompositor({ reason: "interactive-fiction-turn" });
       }
       catch (saveError) { console.warn("[Cinter] Interactive Fiction CONV autosave failed", saveError); }
       if (!state.active) {
@@ -1795,11 +1894,14 @@ CinterWorkspace.prototype = {
       });
 
       const msg = self.messages[msgIndex];
-      if (msg) msg.meta = `Done • Thought for ${self.FormatThoughtDuration(thoughtStartedAt, Date.now())}`;
+      if (msg) msg.meta = `${msg.answer_kind === "llm" ? "LLM" : "Done"} • Thought for ${self.FormatThoughtDuration(thoughtStartedAt, Date.now())}`;
       self.RenderMessages();
       self.gCinter.UpdateStatus("Cinter is ready")
       try { await self.SaveCurrentConversationCardWithCompositor({ reason: "assistant-response" }); }
-      catch (saveError) { console.warn("[Cinter] autosave/rendered CONV card failed", saveError); }
+      catch (saveError) {
+        console.error("[Cinter] autosave/rendered CONV card failed", saveError);
+        if (self.gCinter && self.gCinter.UpdateStatus) self.gCinter.UpdateStatus("CONV Card save failed: " + String(saveError.message || saveError));
+      }
     } catch (e) {
       console.error("[Cinter] send failed", e);
       const span = document.getElementById(streamId);
@@ -2775,6 +2877,7 @@ This override keeps the original UI/rendering code and replaces only the old
           },
           {
             type: "section", id: "model", title: "Model", open: true, controls: [
+              { type: "select", id: "response_mode", label: "Response Mode", default: "auto", bind: "input.response_mode", options: [{ value: "auto", label: "Auto (use RAG setting)" }, { value: "llm", label: "LLM (direct)" }] },
               { type: "select", id: "model_preset", label: "Local Model", default: "", bind: "input.model_preset", options: [{ value: "", label: "Loading models..." }] },
               { type: "number", id: "temperature", label: "Temperature", default: 0.7, bind: "input.temperature", range: [0, 2, 0.1] },
               { type: "number", id: "max_tokens", label: "Max Tokens", default: 1024, bind: "input.max_tokens", range: [64, 8192, 64] }
@@ -3128,7 +3231,8 @@ This override keeps the original UI/rendering code and replaces only the old
         function_name: m.function_name || ""
       };
     }, this));
-    fields.rag_enabled = this.GetRagEnabledForCurrentType() ? "1" : "0";
+    fields.response_mode = String(this.values && this.values.response_mode || "auto");
+    fields.rag_enabled = fields.response_mode === "llm" ? "0" : (this.GetRagEnabledForCurrentType() ? "1" : "0");
     fields.rag_pack_ids = String(this.values && this.values.rag_pack_ids || c.pack || "");
     fields.rag_publisher = String(this.values && this.values.rag_publisher || c.rag || "");
     fields.data_code = String(this.values && this.values.data_code || c.data || "");
@@ -3411,6 +3515,16 @@ This override keeps the original UI/rendering code and replaces only the old
       // resets the chat area, so doing it after mapping a saved CONV card would
       // wipe the rehydrated formatting and make old conversations look plain.
       await this.UsePlugin(this.GetConversationType());
+      if (conv.model && ["auto", "llm"].includes(conv.model.response_mode)) {
+        this.values.response_mode = conv.model.response_mode;
+        var modeControl = document.getElementById("response_mode");
+        if (modeControl) modeControl.value = conv.model.response_mode;
+      }
+      if (conv.rag && typeof conv.rag.enabled === "boolean") {
+        this.values.rag_enabled = conv.rag.enabled ? "1" : "0";
+        var ragControl = document.getElementById("rag_enabled");
+        if (ragControl) ragControl.checked = conv.rag.enabled;
+      }
       this.RenderActiveConversationThumbnail();
       var messages = [];
       if (conv.conversation && Array.isArray(conv.conversation.messages)) messages = conv.conversation.messages;
@@ -3467,7 +3581,7 @@ This override keeps the original UI/rendering code and replaces only the old
 
 
   P.GetConversationMessagesForPayload = function () {
-    return (this.messages || []).map(function (m) {
+    return (this.messages || []).map((m) => {
       return {
         role: m && m.role ? String(m.role) : "assistant",
         text: stripHtml((m && (m.stream || m.html)) || ""),
@@ -3533,6 +3647,7 @@ This override keeps the original UI/rendering code and replaces only the old
         output_rules: ""
       },
       model: {
+        response_mode: String(this.values && this.values.response_mode || "auto"),
         runtime: String(this.values && this.values.llm_model_runtime || ""),
         model_id: String(this.values && (this.values.model_preset || this.values.llm_model_id) || ""),
         model_name: modelName,
@@ -3541,7 +3656,7 @@ This override keeps the original UI/rendering code and replaces only the old
         max_tokens: Number(this.values && this.values.max_tokens || 1024)
       },
       rag: {
-        enabled: String(this.values && this.values.rag_enabled || (c.ragEnabled ? "1" : "0")) !== "0",
+        enabled: String(this.values && this.values.response_mode || "auto") !== "llm" && this.GetRagEnabledForCurrentType(),
         publisher: String(this.values && this.values.rag_publisher || c.rag),
         data: String(this.values && this.values.data_code || c.data),
         game: String(this.values && this.values.game || c.game),

@@ -149,3 +149,94 @@ def test_zoomify_navigator_requires_no_canvas_readback():
         check(thumbnail.width === 150 && thumbnail.height === 75, 'navigator dimensions');
         check(thumbnail.src === unconvertedImage.src && unconvertedImage.width === 300, 'original image retained');
     """)
+
+
+def test_registered_svg_artwork_and_metadata_reach_jpeg():
+    source = '''<svg xmlns="http://www.w3.org/2000/svg" xmlns:i="http://www.inkscape.org/namespaces/inkscape" width="40" height="30">
+    <rect width="40" height="30" fill="white"/>
+    <g i:label="Artwork (artwork)"><image x="0" y="0" width="20" height="20"/></g>
+    <g i:label="Card Title (text)"><text x="20" y="28">Old</text></g></svg>'''
+    run_browser(source, """
+        const url = "template-card://AICTRL-Full-Silver";
+        const backend = {GetRegisteredTemplateSourceBundle: () => ({templateName: "AICTRL-Full-Silver", cacheKey: url, svgSource: source, template: {cinterui: {panel: {sections: []}}}})};
+        compositor.gCinter = backend;
+        const art = document.createElement("canvas"); art.width = art.height = 20;
+        const ctx = art.getContext("2d"); ctx.fillStyle = "#00ff00"; ctx.fillRect(0, 0, 20, 20);
+        const image = new Image(); image.src = art.toDataURL(); await image.decode();
+        await new Promise(resolve => compositor.DownloadTemplate(backend, url, null, resolve));
+        compositor.DrawImageToTexture = (scene, index, decoded) => {
+            const canvas = document.createElement("canvas"); canvas.width = 40; canvas.height = 30;
+            canvas.getContext("2d").drawImage(decoded, 0, 0); compositor.compositingCanvas = canvas;
+        };
+        await compositor.DrawCardToTexture({}, 0, url, image, {metadata: {card_title: "Updated"}});
+        const svg = await (await compositor.GetComposite("image/svg+xml")).text();
+        check(svg.includes("Updated") && svg.includes("data:image/png;base64,"), "authored text and image bound");
+        const jpeg = await compositor.GetComposite("image/jpeg", 0.95);
+        const bitmap = await createImageBitmap(jpeg); const output = document.createElement("canvas");
+        output.width = bitmap.width; output.height = bitmap.height;
+        const out = output.getContext("2d"); out.drawImage(bitmap, 0, 0);
+        const px = out.getImageData(8, 8, 1, 1).data;
+        check(px[1] > 220 && px[0] < 35 && px[2] < 35, "actual artwork pixels in saved JPEG");
+    """)
+
+
+def test_conversation_transcript_serialization():
+    browser = shutil.which('chromium') or shutil.which('chromium-browser')
+    if not browser:
+        pytest.skip('Chromium is required')
+    playwright = pytest.importorskip('playwright.sync_api')
+    with playwright.sync_playwright() as runtime:
+        chromium = runtime.chromium.launch(executable_path=browser)
+        try:
+            page = chromium.new_page()
+            page.add_script_tag(path=str(WEBAPP / 'static/Code/Workspaces/Cinter/Cinter.js'))
+            data = page.evaluate("""() => {
+                const c = new CinterWorkspace();
+                c.currentConvType = 'CONV-CINTER';
+                c.messages = [{role:'user', html:'<p>Hello</p>', ts:1000},
+                              {role:'assistant', html:'<p>Hi</p>', ts:2000, answer_kind:'llm'}];
+                return c.GetConversationMessagesForPayload();
+            }""")
+            assert [item['text'] for item in data] == ['Hello', 'Hi']
+            assert all(item['conv_type'] == 'CONV-CINTER' for item in data)
+            assert data[1]['answer_kind'] == 'llm' and data[1]['answer_label'] == 'LLM'
+        finally:
+            chromium.close()
+
+
+def test_upright_export_independent_of_texture_orientation():
+    source = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="60"><rect width="40" height="30" fill="red"/><rect y="30" width="40" height="30" fill="blue"/></svg>'
+    run_browser(source, """
+        window.BABYLON = {
+            DynamicTexture: function(name, canvas) {
+                this.getContext = () => canvas.getContext("2d");
+                this.getSize = () => ({width:canvas.width,height:canvas.height});
+                this.update = () => {};
+            },
+            Texture: {TRILINEAR_SAMPLINGMODE:1, CLAMP_ADDRESSMODE:1}, Engine:{TEXTUREFORMAT_RGBA:1}
+        };
+        const scene = {materials:[{}]};
+        compositor.initialize("orientation");
+        async function verifyExport(label) {
+            const texture = compositor.compositingCanvas.getContext("2d");
+            check(texture.getImageData(10,10,1,1).data[2] === 255, label + " texture top remains blue");
+            const bitmap = await createImageBitmap(await compositor.GetComposite("image/jpeg", 0.95));
+            const face = document.createElement("canvas"); face.width = bitmap.width; face.height = bitmap.height;
+            const pixels = face.getContext("2d"); pixels.drawImage(bitmap, 0, 0);
+            const top = pixels.getImageData(10,10,1,1).data;
+            const bottom = pixels.getImageData(10,50,1,1).data;
+            check(top[0] > 230 && top[2] < 25 && bottom[2] > 230 && bottom[0] < 25, label + " upright JPEG");
+            check(texture.getImageData(10,10,1,1).data[2] === 255, label + " export did not mutate texture");
+        }
+        const ctx = compositor.BeginComposite(scene, 0, 40, 60);
+        ctx.fillStyle = "red"; ctx.fillRect(0,0,40,30);
+        ctx.fillStyle = "blue"; ctx.fillRect(0,30,40,30);
+        compositor.EndComposite(ctx); compositor.UpdateTexture(0);
+        await verifyExport("legacy");
+        const url = "template-card://Orientation";
+        const backend = {GetRegisteredTemplateSourceBundle: () => ({templateName:"Orientation",cacheKey:url,svgSource:source,template:{cinterui:{panel:{sections:[]}}}})};
+        compositor.gCinter = backend;
+        await new Promise(resolve => compositor.DownloadTemplate(backend,url,null,resolve));
+        await compositor.DrawCardToTexture(scene,0,url,null,{});
+        await verifyExport("SVG");
+    """)

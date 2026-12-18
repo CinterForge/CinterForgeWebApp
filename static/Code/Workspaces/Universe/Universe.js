@@ -14,19 +14,8 @@ UniverseWorkspace.prototype = {
 		this.properties = properties
 		console.log("Initialize Mosaic Workspace");
 		this.gCinter = cinter
-		if (!this._boundUniverseRegistryDataLoadedHandler) {
-			this._boundUniverseRegistryDataLoadedHandler = () => {
-				// Registry loading can now happen before or during workspace entry.
-				// Refresh the menus/viewer when Cinter's registry loader finishes instead
-				// of leaving Universe on the initial empty placeholder state.
-				try {
-					if (this.gCinter && String(this.gCinter.gCurrentWorkspaceName || '').toLowerCase() === 'universe' && document.getElementById('workspace')?.getAttribute('data-src')) this.FillOptions();
-				} catch (e) {
-					console.warn('[Universe] registry refresh after load failed', e);
-				}
-			};
-			document.addEventListener('cinter:registry-data-loaded', this._boundUniverseRegistryDataLoadedHandler, false);
-		}
+		this.publicRegistryData = {};
+		this.publicRegistryEpoch = 0;
 		// Enable AM debug safely if requested (pre-init friendly)
 		try {
 			if (window.Cinter && Cinter.Animation && typeof Cinter.Animation.debug === 'function') {
@@ -106,7 +95,7 @@ UniverseWorkspace.prototype = {
 	},
 
 	GetFirstLoadedRegistryUCI: function () {
-		var data = this.gCinter && this.gCinter.gUCRegData ? this.gCinter.gUCRegData : {};
+		var data = this.publicRegistryData || {};
 		var seen = {};
 		var publishers = [];
 
@@ -169,21 +158,8 @@ UniverseWorkspace.prototype = {
 			return;
 		}
 
-		// Universe can be entered while the blocking registry stage is still
-		// inflating/caching publisher data. Keep the menus alive from plugin
-		// descriptors, then ask Cinter's existing publisher loader to finish the
-		// active/default registry instead of declaring the workspace broken.
 		this.FillUCIPanel();
-		var plugin = null;
-		try {
-			plugin = (this.gCinter.GetRegistryPublisherPlugin && this.gCinter.GetRegistryPublisherPlugin(this.gCinter.gActiveRegistryPublisher || this.gCinter.gCurrentIdentifirePluginId || '')) ||
-				(this.gCinter.GetDefaultIdentifirePlugin && this.gCinter.GetDefaultIdentifirePlugin());
-		} catch (_) { plugin = null; }
-		var publisher = plugin ? String(plugin.publisher_code || '').toUpperCase() : '';
-		if (publisher && this.LoadPublisherAndSelectFirst) {
-			try { this.gCinter.UpdateStatus && this.gCinter.UpdateStatus('Loading registry: ' + publisher); } catch (_) { }
-			this.LoadPublisherAndSelectFirst(publisher);
-		}
+
 	},
 	HandleCommand: function (commandDict) {
 		if (commandDict.title == "Play") {
@@ -207,8 +183,13 @@ UniverseWorkspace.prototype = {
 			return;
 		console.log("UniverseWorkspace.js HandleEvent = " + e.type + "," + e.keyCode);
 		if (e.type == "enter") {
-			this.gCinter.gUCIMode = "view"
-			this.FillOptions()
+			this.gCinter.gUCIMode = "view";
+			this.LoadPublicRegistry();
+		} else if (e.type == "exit") {
+			this.publicRegistryEpoch++;
+			this.publicRegistryArchive = null;
+			this.publicRegistryData = {};
+			if (this.playTimer !== undefined) { clearInterval(this.playTimer); this.playTimer = undefined; }
 		}
 		return false;
 	},
@@ -233,7 +214,7 @@ UniverseWorkspace.prototype = {
 
 		var currentViewerUCI = this.EnsureCurrentRegistryUCI();
 		if (!currentViewerUCI) return;
-		let curentCardRegistry = this.gCinter.gUCRegData[currentViewerUCI.publisher]
+		let curentCardRegistry = this.publicRegistryData[currentViewerUCI.publisher]
 		if (curentCardRegistry == undefined || !curentCardRegistry["Cards"] || !Array.isArray(curentCardRegistry["Cards"]["index"])) {
 			console.warn("[Universe] current publisher has no loaded card index", currentViewerUCI.publisher);
 			return
@@ -261,8 +242,8 @@ UniverseWorkspace.prototype = {
 		})
 	},
 	GetRegistryRecordForUCI: function (uci) {
-		if (!uci || !this.gCinter || !this.gCinter.gUCRegData) return null;
-		var pub = this.gCinter.gUCRegData[uci.publisher];
+		if (!uci || !this.gCinter || !this.publicRegistryData) return null;
+		var pub = this.publicRegistryData[uci.publisher];
 		if (!pub || !pub.Cards) return null;
 		return pub.Cards[uci.getCardUCIString()] || null;
 	},
@@ -277,9 +258,12 @@ UniverseWorkspace.prototype = {
 		];
 		for (var i = 0; i < candidates.length; i++) {
 			var url = String(candidates[i] || "").trim();
-			if (/^https?:\/\//i.test(url)) return url;
+			try {
+                const parsed = new URL(url);
+                if (parsed.protocol === 'https:' && ['ucreg.io','cards.scryfall.io','c1.scryfall.com','images.pokemontcg.io','images.ygoprodeck.com'].includes(parsed.hostname)) return parsed.href;
+            } catch (_) { /* Invalid or non-public image URL. */ }
 		}
-		throw new Error("[Universe][FATAL] registry record has no hosted image URL for " + uci.getCardUCIString());
+		return "https://ucreg.io/reg/cards/" + encodeURIComponent(uci.getCardUCIString()) + ".jpg";
 	},
 
 	LoadUCIIntoZoomify: function (uci_string) {
@@ -331,7 +315,7 @@ UniverseWorkspace.prototype = {
 		console.debug && console.debug("FillUCIPanel called");
 		var currentViewerUCI = this.gCinter.GetCurrentUCI();
 		if (!currentViewerUCI) return;
-		var pub = this.gCinter.gUCRegData[currentViewerUCI.publisher];
+		var pub = this.publicRegistryData[currentViewerUCI.publisher];
 		if (!pub || !pub.Cards || !Array.isArray(pub.Cards.index)) return;
 		var currentKey = currentViewerUCI.getCardUCIString();
 		var uci_data = pub.Cards[currentKey];
@@ -343,7 +327,7 @@ UniverseWorkspace.prototype = {
 		for (var i = 0; i < this.properties.types.length; i++) {
 			var code = this.properties.types[i].publisher_code;
 			typeArray.push(this.properties.types[i].name);
-			var reg = this.gCinter.gUCRegData[code];
+			var reg = this.publicRegistryData[code];
 			var first = reg && reg.Cards && reg.Cards.index && reg.Cards.index.length ? reg.Cards.index[0] : "";
 			publisherFirstUCIArray.push(first);
 			if (code === currentViewerUCI.publisher) {
@@ -555,53 +539,81 @@ UniverseWorkspace.prototype.CommitDatalistSelection = function (menuID) {
 	return true;
 };
 
-/*
-Registry lifecycle override.
-Universe must show every registered TCG publisher from plugin descriptors, but
-only keep the selected publisher's Cards.csv resident. Selecting a type lazily
-loads that publisher from its embedded template/plugin card bundle and unloads
-inactive publisher data to avoid duplicate 90MB registry copies.
-*/
+/* Universe owns public navigation data. Identifire's installed recognition
+   registry remains independent; do not mutate or consult its cache. */
+UniverseWorkspace.PUBLIC_REGISTRY_URL = 'https://regzips.ucreg.io/reg/Cards.zip';
+
 UniverseWorkspace.prototype.GetRegistryPlugins = function () {
-	if (this.gCinter && typeof this.gCinter.EnsureIdentifirePluginContractsRegistered === 'function') {
-		try { this.gCinter.EnsureIdentifirePluginContractsRegistered(); } catch (e) { console.warn('[Universe] Identifire plugin contract scan failed', e); }
-	}
-	var plugins = this.gCinter && typeof this.gCinter.GetInstalledIdentifirePlugins === 'function' ? this.gCinter.GetInstalledIdentifirePlugins() : (this.gCinter && typeof this.gCinter.GetIdentifirePlugins === 'function' ? this.gCinter.GetIdentifirePlugins() : []);
-	return (Array.isArray(plugins) ? plugins : []).filter(function (p) { return p && p.publisher_code; });
+    const declared = (this.properties && this.properties.types) || [];
+    const codes = this.publicRegistryArchive ? Object.keys(this.publicRegistryArchive.files)
+        .map(name => /^Cards\/([A-Z0-9]{6})\/Cards\.csv$/.exec(name))
+        .filter(Boolean).map(match => match[1]) : declared.map(item => item.publisher_code);
+    return [...new Set(codes)].map(code => {
+        const item = declared.find(type => type.publisher_code === code);
+        return {publisher_code: code, display_name: item ? item.name : code};
+    });
 };
 
-UniverseWorkspace.prototype.LoadPublisherAndSelectFirst = function (publisherOrPlugin) {
-	var self = this;
-	var plugin = this.gCinter && this.gCinter.GetRegistryPublisherPlugin ? this.gCinter.GetRegistryPublisherPlugin(publisherOrPlugin) : null;
-	var publisher = plugin ? String(plugin.publisher_code || '').toUpperCase() : String(publisherOrPlugin || '').toUpperCase();
-	if (!publisher) return Promise.resolve(false);
-	if (this._universePublisherLoadPromise && this._universePublisherLoading === publisher) return this._universePublisherLoadPromise;
-	this._universePublisherLoading = publisher;
-	var loader = this.gCinter && (this.gCinter.SetActiveRegistryPublisher || this.gCinter.EnsureRegistryReadyForPublisher);
-	if (!loader) return Promise.resolve(false);
-	var promise;
-	if (this.gCinter.SetActiveRegistryPublisher) {
-		promise = this.gCinter.SetActiveRegistryPublisher(publisher, null);
-	} else {
-		promise = this.gCinter.EnsureRegistryReadyForPublisher(publisher, { load_recognition: false, unload_others: true, retry: true, reason: 'Universe publisher selected' });
-	}
-	this._universePublisherLoadPromise = Promise.resolve(promise).then(function () {
-		self._universePublisherLoadPromise = null;
-		var first = self.gCinter && self.gCinter.GetFirstRegistryUCIForPublisher ? self.gCinter.GetFirstRegistryUCIForPublisher(publisher) : '';
-		if (first) {
-			try { self.gCinter.SetUCI(first); } catch (e) { console.warn('[Universe] failed setting first publisher card', publisher, first, e); }
-			self.FillOptions();
-			return true;
-		}
-		console.warn('[Universe] publisher registry did not load a first card', publisher);
-		self.FillUCIPanel();
-		return false;
-	}).catch(function (e) {
-		self._universePublisherLoadPromise = null;
-		console.warn('[Universe] publisher registry load failed', publisher, e);
-		return false;
-	});
-	return this._universePublisherLoadPromise;
+UniverseWorkspace.prototype.LoadPublicRegistry = async function () {
+    const epoch = ++this.publicRegistryEpoch;
+    this.publicRegistryArchive = null;
+    this.publicRegistryData = {};
+    this.gCinter.ShowZoomify();
+    this.FillUCIPanel();
+    this.gCinter.UpdateStatus('Loading public UCReg Registry…');
+    try {
+        const response = await fetch(UniverseWorkspace.PUBLIC_REGISTRY_URL, {cache: 'no-store', credentials: 'omit'});
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const archive = await new JSZip().loadAsync(await response.arrayBuffer());
+        if (epoch !== this.publicRegistryEpoch) return false;
+        this.publicRegistryArchive = archive;
+        const plugins = this.GetRegistryPlugins();
+        if (!plugins.length) throw new Error('Public archive contains no publisher Cards.csv entries');
+        const current = this.gCinter.GetCurrentUCI();
+        const selected = plugins.find(item => current && item.publisher_code === current.publisher) || plugins[0];
+        return this.LoadPublisherAndSelectFirst(selected.publisher_code);
+    } catch (error) {
+        if (epoch === this.publicRegistryEpoch) {
+            this.gCinter.UpdateStatus('Public Registry unavailable: ' + error.message);
+            console.error('[Universe] public Registry unavailable', error);
+        }
+        return false;
+    }
+};
+
+UniverseWorkspace.prototype.LoadPublisherAndSelectFirst = async function (publisher) {
+    publisher = String(publisher || '').toUpperCase();
+    if (!this.publicRegistryArchive || !/^[A-Z0-9]{6}$/.test(publisher)) return false;
+    const epoch = ++this.publicRegistryEpoch;
+    try {
+        const name = 'Cards/' + publisher + '/Cards.csv';
+        const entry = this.publicRegistryArchive.file(name);
+        if (!entry) throw new Error('Missing public publisher ' + publisher);
+        this.gCinter.UpdateStatus('Loading public Registry: ' + publisher);
+        const csv = await entry.async('string');
+        if (epoch !== this.publicRegistryEpoch) return false;
+        // Reuse the original canonical UCI/CSV parser, but with a dedicated data
+        // object so background Identifire loading cannot replace public Cards.
+        const parser = Object.create(this.gCinter);
+        parser.gUCRegData = {};
+        parser._registryLoadLogState = {};
+        parser.AddData(csv, name, UniverseWorkspace.PUBLIC_REGISTRY_URL);
+        const data = parser.gUCRegData[publisher];
+        if (!data || !data.Cards || !data.Cards.index.length) throw new Error('No valid public Cards for ' + publisher);
+        this.publicRegistryData = {[publisher]: data};
+        this.publicRegistryPublisher = publisher;
+        const current = this.gCinter.GetCurrentUCI();
+        const key = current && data.Cards[current.getCardUCIString()] ? current.getCardUCIString() : data.Cards.index[0];
+        this.gCinter.SetUCI(key);
+        this.FillOptions();
+        return true;
+    } catch (error) {
+        if (epoch === this.publicRegistryEpoch) {
+            this.gCinter.UpdateStatus('Public Registry unavailable: ' + error.message);
+            console.error('[Universe] public publisher unavailable', error);
+        }
+        return false;
+    }
 };
 
 UniverseWorkspace.prototype.GetCardGamesCollectionTargetForPublisher = function (publisherCode) {
@@ -628,7 +640,7 @@ UniverseWorkspace.prototype.BuildRegistryCollectionCardRef = function (uciString
 	try { uci = new UCI(uciString); } catch (_) { return null; }
 	var publisher = String(uci.publisher || "").toUpperCase();
 	var record = this.GetRegistryRecordForUCI ? (this.GetRegistryRecordForUCI(uci) || {}) : {};
-	var compact = this.gCinter && this.gCinter.GetRegistryCompactMetadataForUCI ? this.gCinter.GetRegistryCompactMetadataForUCI(uci) : null;
+	var compact = null;
 	if (compact) record = Object.assign({}, record, compact);
 	var imageUrl = "";
 	try { imageUrl = this.GetHostedImageURLForRegistryUCI(uci); } catch (_) { imageUrl = String(record.image_url || record.card_uri || record.imageUrl || record.image_uri || ""); }
@@ -673,7 +685,7 @@ UniverseWorkspace.prototype.AddCurrentRegistryCardToCollection = function () {
 		console.warn("[Universe] Missing Card Games collection mapping", publisher, uciString);
 		return Promise.resolve(false);
 	}
-	var ensureMetadata = this.gCinter && this.gCinter.EnsureRegistryVirtualMetadataForPublisher ? this.gCinter.EnsureRegistryVirtualMetadataForPublisher(publisher) : Promise.resolve({ ok: true });
+	var ensureMetadata = Promise.resolve({ ok: true });
 	return Promise.resolve(ensureMetadata).then(function () {
 		var cardRef = this.BuildRegistryCollectionCardRef(uciString, target, {
 			duplicate_policy: "preserve"
@@ -712,7 +724,7 @@ UniverseWorkspace.prototype.GetCurrentRegistrySetCards = function () {
 	var current = this.EnsureCurrentRegistryUCI ? this.EnsureCurrentRegistryUCI() : (this.gCinter && this.gCinter.GetCurrentUCI ? this.gCinter.GetCurrentUCI() : null);
 	if (!current || !current.publisher || !current.set_code) return null;
 	var publisher = String(current.publisher || "").toUpperCase();
-	var pub = this.gCinter && this.gCinter.gUCRegData ? this.gCinter.gUCRegData[publisher] : null;
+	var pub = this.gCinter && this.publicRegistryData ? this.publicRegistryData[publisher] : null;
 	var cardsObj = pub && pub.Cards ? pub.Cards : null;
 	var index = cardsObj && Array.isArray(cardsObj.index) ? cardsObj.index : [];
 	var cards = [];
@@ -757,7 +769,7 @@ UniverseWorkspace.prototype.AddCurrentRegistrySetToCollection = function () {
 	var batchLabel = setInfo.set_name ? (setInfo.set_name + " (" + setInfo.set_code + ")") : setInfo.set_code;
 	try { this.gCinter.UpdateStatus("Adding " + total + " cards from " + batchLabel + " to " + target.label + "..."); } catch (_) { }
 	var self = this;
-	var ensureMetadata = this.gCinter && this.gCinter.EnsureRegistryVirtualMetadataForPublisher ? this.gCinter.EnsureRegistryVirtualMetadataForPublisher(setInfo.publisher) : Promise.resolve({ ok: true });
+	var ensureMetadata = Promise.resolve({ ok: true });
 	return Promise.resolve(ensureMetadata).then(function () {
 		return cards.reduce(function (promise, uciString, index) {
 			return promise.then(function () {
@@ -834,8 +846,8 @@ UniverseWorkspace.prototype.HandleCommand = function (commandDict) {
 UniverseWorkspace.prototype.FillUCIPanel = function () {
 	console.debug && console.debug('FillUCIPanel called');
 	var currentViewerUCI = this.gCinter.GetCurrentUCI();
-	var currentPublisher = currentViewerUCI && currentViewerUCI.publisher ? String(currentViewerUCI.publisher).toUpperCase() : String((this.gCinter.gActiveRegistryPublisher || 'WIZCST')).toUpperCase();
-	var pub = this.gCinter.gUCRegData && this.gCinter.gUCRegData[currentPublisher];
+	var currentPublisher = currentViewerUCI && currentViewerUCI.publisher ? String(currentViewerUCI.publisher).toUpperCase() : String((this.publicRegistryPublisher || 'WIZCST')).toUpperCase();
+	var pub = this.publicRegistryData && this.publicRegistryData[currentPublisher];
 	var cardsObj = pub && pub.Cards ? pub.Cards : null;
 	var index = cardsObj && Array.isArray(cardsObj.index) ? cardsObj.index : [];
 
@@ -846,7 +858,7 @@ UniverseWorkspace.prototype.FillUCIPanel = function () {
 		var plugin = plugins[pi] || {};
 		var pubCode = String(plugin.publisher_code || '').toUpperCase();
 		if (!pubCode) continue;
-		var loaded = this.gCinter.HasRegistryCardsForPublisher && this.gCinter.HasRegistryCardsForPublisher(pubCode);
+		var loaded = !!this.publicRegistryData[pubCode];
 		var label = String(plugin.display_name || plugin.card_game_name || pubCode) + (loaded ? '' : ' (load)');
 		typeArray.push(label);
 		publisherValueArray.push('publisher:' + pubCode);

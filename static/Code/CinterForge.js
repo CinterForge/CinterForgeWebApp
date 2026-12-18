@@ -2432,19 +2432,6 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
         element.rel = "noopener noreferrer";
         parent.appendChild(element);
     };
-    if (entry.name === "Universe") {
-        // Registry search is public and independent of an installed Identifire
-        // Pack. Use the existing UCReg search page, not a local imitation.
-        const registry = "https://ucreg.io/registry/";
-        link(actions, "Open Registry in browser", registry);
-        const frame = document.createElement("iframe");
-        frame.className = "shared-product-workspace__tool";
-        frame.title = "Universal Card Registry";
-        frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox");
-        frame.src = registry;
-        body.appendChild(frame);
-        return;
-    }
     // The public site has no Converter capability. In the standalone local
     // preview, verify the actual separate owner service only when needed.
     const capabilities = Object.assign({}, this.gWorkspaceCapabilities || {});
@@ -2452,6 +2439,70 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
         /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
     const nativeHost = window.CINTERFORGE_DESKTOP_HOST === true;
     const terminalDebug = nativeHost && document.documentElement.dataset.cinterBrowserDebug === "true";
+    if (entry.name === "Publish" && nativeHost) {
+        const admin = "http://127.0.0.1:20330/admin/";
+        const status = message("Starting local CraftMaster Admin…");
+        const frame = document.createElement("iframe");
+        frame.className = "shared-product-workspace__tool";
+        frame.title = "CraftMaster Admin Console";
+        frame.referrerPolicy = "no-referrer";
+        const current = () => this._workspaceNavigation === navigation;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "Local CraftMaster Admin";
+        actions.appendChild(button);
+        const back = document.createElement("button"), forward = document.createElement("button");
+        back.type = forward.type = "button";
+        back.textContent = "‹"; forward.textContent = "›";
+        back.title = "CraftMaster Back"; forward.title = "CraftMaster Forward";
+        actions.append(back, forward);
+        const history = []; let index = -1;
+        const show = () => { frame.src = history[index]; back.disabled = index <= 0; forward.disabled = index >= history.length - 1; };
+        const navigate = url => { if (history[index] === url) return; history.splice(index + 1); history.push(url); index = history.length - 1; show(); };
+        back.disabled = forward.disabled = true;
+        back.onclick = () => { if (index > 0) { index--; show(); } };
+        forward.onclick = () => { if (index + 1 < history.length) { index++; show(); } };
+        // Same launch owner and navigation context as the Terminal craftmaster
+        // command, but no extra dynamic Terminal tab for this workspace.
+        let pending = false;
+        const open = async () => {
+            if (pending || !current()) return;
+            pending = true; button.disabled = true;
+            status.hidden = false; status.textContent = "Starting local CraftMaster Admin…";
+            try {
+                const headers = {"Content-Type": "application/json"};
+                const token = document.documentElement.dataset.cphToken;
+                if (token) headers["X-CPH-Token"] = token;
+                const response = await fetch("/api/bedrock/report/open", {
+                    method: "POST", credentials: "same-origin", cache: "no-store",
+                    headers, body: JSON.stringify({workspace: "Publish"})
+                });
+                const result = await response.json();
+                if (!response.ok || result.kind !== "craftmaster-admin" || result.url !== admin)
+                    throw new Error(result.error || "Invalid CraftMaster Admin response (HTTP " + response.status + ")");
+                if (!current()) return;
+                const url = new URL(admin);
+                url.search = new URLSearchParams({view: result.request_id, navigation_parent: window.location.origin}).toString();
+                if (!frame.parentNode) body.appendChild(frame);
+                history.length = 0; index = -1;
+                navigate(url.href); status.hidden = true;
+            } catch (error) {
+                if (current()) { status.textContent = "CraftMaster Admin unavailable: " + error.message; console.error("[Publish]", error); }
+            } finally { pending = false; button.disabled = false; }
+        };
+        if (this._publishNavigationHandler) window.removeEventListener("message", this._publishNavigationHandler);
+        this._publishNavigationHandler = event => {
+            if (!current() || event.origin !== "http://127.0.0.1:20330" || event.source !== frame.contentWindow || event.data?.type !== "cinterforge-admin-navigate") return;
+            try {
+                const destination = new URL(event.data.url, event.origin);
+                if (destination.origin === event.origin && !destination.username && !destination.password &&
+                    (destination.pathname === "/server-log/" || /^\/(?:atlas|story-site)\/[a-f0-9]{24}\//.test(destination.pathname))) navigate(destination.href);
+            } catch (_) { /* Ignore malformed navigation requests. */ }
+        };
+        window.addEventListener("message", this._publishNavigationHandler);
+        button.onclick = open;
+        return open();
+    }
     const frame = document.createElement("iframe");
     frame.className = "shared-product-workspace__tool";
     frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-downloads");

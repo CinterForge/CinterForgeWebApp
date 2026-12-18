@@ -95,7 +95,6 @@
     },
     {
       "name": "Universe",
-      "sharedWorkspace": true,
       "json": "../../../Workspaces/Universe/Universe.json",
       "html": "Universe.html",
       "png": "../../../Assets/Images/Universe.png",
@@ -199,7 +198,7 @@
       "tools": [
         {
           "label": "Local CraftMaster Admin",
-          "route": "/craftmaster-admin/",
+          "url": "http://127.0.0.1:20330/admin/",
           "localOnly": true,
           "nativeOnly": true
         },

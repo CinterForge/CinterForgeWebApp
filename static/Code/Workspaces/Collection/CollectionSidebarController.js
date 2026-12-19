@@ -246,7 +246,18 @@ CollectionSidebarController.prototype = {
     // Physical folder requests are owned by CardFileBrowser.  Invalidate any
     // older request before a virtual route starts rendering over it.
     var browser = cardFileBrowser && cardFileBrowser.browser ? cardFileBrowser.browser : cardFileBrowser;
-    if (browser) browser._reqItems = (browser._reqItems || 0) + 1;
+    if (browser) {
+      browser._reqItems = (browser._reqItems || 0) + 1;
+      browser._reqFolders = (browser._reqFolders || 0) + 1;
+      if (browser._setBusy) browser._setBusy(false);
+      if (browser.galleryGrid) browser.galleryGrid.hidden = false;
+      const surface = browser.root && browser.root.querySelector('[data-published-pack-surface]');
+      if (surface) {
+        surface.hidden = true;
+        surface.replaceChildren();
+        surface.removeAttribute('data-published-pack-surface');
+      }
+    }
     return this._galleryRouteGeneration;
   },
 
@@ -415,7 +426,7 @@ CollectionSidebarController.prototype = {
     // Phase 7: Derive actions from _sectionActionRegistry instead of hardcoded list.
     var allActions = [];
     var registry = this._sectionActionRegistry || {};
-    var sectionOrder = ["control", "craftmaster", "source", "tcg", "steam", "registry", "vault", "collections", "collections_focus", "conversations"];
+    var sectionOrder = ["control", "craftmaster", "source", "tcg", "packs", "registry", "vault", "collections", "collections_focus", "conversations"];
     for (var s = 0; s < sectionOrder.length; s++) {
       var secKey = sectionOrder[s];
       var items = registry[secKey];
@@ -2268,6 +2279,7 @@ CollectionSidebarController.prototype = {
 
     var controllerThis = this;
     root.addEventListener("click", function (event) {
+      var cardFileBrowser = controllerThis._cardFileBrowser;
       if (!event || !event.target) return;
       if (event.target.closest && event.target.closest("[data-virtual-deck-rename-input]")) return;
       var folderBtn = event.target.closest('[data-collection-card-folder]');
@@ -2326,6 +2338,12 @@ CollectionSidebarController.prototype = {
         // Workshop/Trading Cards returns to the normal /gallery directory flow.
 
         var options = cardFileBrowser.options || {};
+        if (String(sectionKey || '').toLowerCase() === 'packs' && (folderName === 'Content' || folderName === 'Stories')) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          controllerThis.renderPublishedPacks(cardFileBrowser, folderName);
+          return;
+        }
         if (String(sectionKey || "").toLowerCase() === "stories" && controllerThis.normalizeStoryCatalogKey(folderName) === "library") {
           if (event && typeof event.preventDefault === "function") event.preventDefault();
           if (event && typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
@@ -2357,7 +2375,7 @@ CollectionSidebarController.prototype = {
           controllerThis.renderStoryGallery(cardFileBrowser, folderName);
           return;
         }
-        if ((String(sectionKey || "").toLowerCase() === "steam" || String(sectionKey || "").toLowerCase() === "steam stuff") && controllerThis.isSteamPackRow(folderName)) {
+        if ((String(sectionKey || "").toLowerCase() === "steam" || String(sectionKey || "").toLowerCase() === "steam stuff" || String(sectionKey || "").toLowerCase() === "packs") && controllerThis.isSteamPackRow(folderName)) {
           if (event && typeof event.preventDefault === "function") event.preventDefault();
           if (event && typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
           else if (event && typeof event.stopPropagation === "function") event.stopPropagation();
@@ -2712,20 +2730,21 @@ CollectionSidebarController.prototype = {
     if (key.indexOf("plugins packs collection") >= 0 || key.indexOf("plug ins packs collection") >= 0) return "Collection";
     if (key.indexOf("plugins packs cinter") >= 0 || key.indexOf("plug ins packs cinter") >= 0) return "Cinter";
     if (key.indexOf("plugins packs forge") >= 0 || key.indexOf("plug ins packs forge") >= 0) return "Forge";
-    if (key.indexOf("plugins packs identifire") >= 0 || key.indexOf("plug ins packs identifire") >= 0) return "Identifire";
+    if (key.indexOf("plugins packs identifire") >= 0 || key.indexOf("plug ins packs identifire") >= 0) return "Collector";
 
     if (key === "maker") return "Collection";
     if (key === "collection" || key === "collection packs") return "Collection";
     if (key === "cinter" || key === "cinter packs") return "Cinter";
     if (key === "forge" || key === "forge packs") return "Forge";
-    if (key === "identifire" || key === "identifire packs") return "Identifire";
+    if (key === "identifire" || key === "identifire packs") return "Collector";
+    if (/^(developer|designer|collector|collectors)( packs)?$/.test(key)) return key.startsWith("developer") ? "Developer" : key.startsWith("designer") ? "Designer" : "Collector";
 
     return raw ? raw.replace(/\s+Packs$/i, "") : "";
   },
 
   isSteamPackRow: function (folderName) {
     var normalized = this.normalizePackSectionName(folderName);
-    return /^(Cinter|Forge|Identifire|Collection)$/.test(normalized);
+    return /^(Cinter|Forge|Identifire|Collection|Developer|Designer|Collector)$/.test(normalized);
   },
 
   normalizeStoryCatalogKey: function (value) {
@@ -3155,6 +3174,79 @@ CollectionSidebarController.prototype = {
     syncShelfControls();
   },
 
+  buildPublishedStoryPackItems: function (manifest, installed) {
+    const byId = new Map(installed.map(story => [story.story_id, story]));
+    return manifest.packs.filter(pack => /^PACK-STORY-/i.test(String(pack.template_id || pack.content_id || '')) &&
+      /^Catalog\/Packs\/[A-Za-z0-9_. -]+\.jpg$/i.test(String(pack.pack_card_image || ''))).map(pack => {
+      const references = (pack.card_references || []).filter(ref => ref.kind === 'interactive-fiction-story-pack');
+      const stories = references.map(ref => byId.get(ref.story_id)).filter(Boolean);
+      // The authored relationship, not a guessed title or thumbnail, is the authority.
+      const item = this.buildPackGalleryItem(Object.assign({}, pack, {
+        runtime_pack_card_image: pack.pack_card_image,
+        story_outputs: stories, payload_installed: stories.length > 0
+      }), 'Stories');
+      item.scope = 'published-story-packs';
+      return item;
+    }).sort((a, b) => a.title.localeCompare(b.title));
+  },
+
+  renderPublishedPacks: async function (cardFileBrowser, folder) {
+    const generation = this._galleryRouteGeneration;
+    const browser = cardFileBrowser.browser || cardFileBrowser;
+    const scope = folder === 'Stories' ? 'published-story-packs' : 'published-packs';
+    browser.options.scope = scope;
+    browser.options.parent = 'Packs';
+    browser.state.selectedFolder = folder;
+    cardFileBrowser.renderItems([], folder);
+    const surface = browser.root.querySelector('[data-story-gallery-surface]');
+    if (!surface) return;
+    const message = document.createElement('p');
+    const showSurface = () => {
+      surface.hidden = false;
+      surface.removeAttribute('hidden');
+      surface.setAttribute('data-published-pack-surface', '');
+      if (browser.galleryGrid) browser.galleryGrid.hidden = true;
+      const empty = browser.root.querySelector('[data-cardfile-empty]');
+      if (empty) empty.hidden = true;
+      surface.replaceChildren(message);
+    };
+    const active = () => generation === this._galleryRouteGeneration && browser.options.scope === scope;
+    showSurface();
+    if (window.CINTERFORGE_DESKTOP_HOST !== true) {
+      message.textContent = 'Open in CinterForge Terminal to browse the published Packs.';
+      return;
+    }
+    if (folder === 'Content') {
+      message.textContent = 'Content Packs';
+      const frame = document.createElement('iframe');
+      frame.title = 'Content Packs'; frame.src = '/assets-library/packs/index.html';
+      frame.style.cssText = 'width:100%;height:75vh;min-height:420px;border:0;display:block';
+      surface.append(frame);
+      return;
+    }
+    message.textContent = 'Loading Story Pack Cards…';
+    try {
+      const headers = {'Content-Type': 'application/json'};
+      const token = document.documentElement.dataset.cphToken;
+      if (token) headers['X-CPH-Token'] = token;
+      const [manifest, response] = await Promise.all([
+        this.readStaticPackManifestFallback(),
+        fetch('/api/collection/story-packs', {headers, cache:'no-store', credentials:'same-origin'})
+      ]);
+      const data = await response.json();
+      if (!response.ok || !Array.isArray(data.packs)) throw new Error(data.error || 'Story Packs unavailable');
+      if (!active()) return;
+      const items = this.buildPublishedStoryPackItems(manifest, data.packs);
+      cardFileBrowser.renderItems(items, folder);
+      browser.root.dispatchEvent(new CustomEvent('cardfile:items', {bubbles:true, detail:{folder, items, request:null}}));
+      if (!items.length) {
+        showSurface(); message.textContent = 'No Story Pack Cards in the current Catalog. Build and Stage Plugins.';
+      }
+    } catch (error) {
+      if (active()) { showSurface(); message.textContent = error.message; }
+    }
+  },
+
   renderStoryPackGallery: function (cardFileBrowser) {
     if (!cardFileBrowser) return false;
     var requestedKey = this.normalizeStoryCatalogKey(arguments.length > 1 ? arguments[1] : "Story Packs");
@@ -3308,7 +3400,7 @@ CollectionSidebarController.prototype = {
     if (explicit) return explicit;
 
     var text = [entry.pack_dest, entry.source, entry.pack_title, supplement.pack_name, supplement.pack_title].join(" ").toLowerCase();
-    if (/(^|[\/\s_-])identifire[-_]/i.test(text) || text.indexOf("identifire") >= 0) return "Identifire";
+    if (/(^|[\/\s_-])identifire[-_]/i.test(text) || text.indexOf("identifire") >= 0) return "Collector";
     if (/(^|[\/\s_-])forge[-_]/i.test(text) || text.indexOf("plug ins packs forge") >= 0) return "Forge";
     if (/(^|[\/\s_-])maker[-_]/i.test(text) || text.indexOf("printing and sharing") >= 0 || text.indexOf("maker") >= 0) return "Collection";
     if (/(^|[\/\s_-])cinter[-_]/i.test(text) || text.indexOf("plug ins packs cinter") >= 0) return "Cinter";
@@ -3850,7 +3942,7 @@ CollectionSidebarController.prototype = {
 
     if (sourceScope) return { scope: sourceScope, parent: "", folder: "", rootBrowse: true };
 
-    if (section === "steam stuff" || section === "steam") {
+    if (section === "steam stuff" || section === "steam" || section === "packs") {
       if (this.isStoryPackCatalogRow && this.isStoryPackCatalogRow(folder)) {
         return { scope: "story-packs", parent: folderKey === "story-packs" ? "Stories" : folder, folder: "", rootBrowse: true };
       }
@@ -3872,6 +3964,7 @@ CollectionSidebarController.prototype = {
     }
 
     if (section === "vault") {
+      if (folderKey === "vault") return { scope: "vault", parent: "", folder: "", rootBrowse: true };
       if (folderKey === "magic-the-gathering" || folderKey === "magic") return { scope: "magic", parent: "", folder: "", rootBrowse: true };
       if (folderKey === "pokemon" || folderKey === "pokémon") return { scope: "pokemon", parent: "", folder: "", rootBrowse: true };
       if (folderKey === "yugioh!" || folderKey === "yugioh" || folderKey === "yu-gi-oh!") return { scope: "yugioh", parent: "", folder: "", rootBrowse: true };
@@ -3900,6 +3993,7 @@ CollectionSidebarController.prototype = {
       case "tcg":
       case "experience cards":
         return { scope: "tcg", parent: "" };
+      case "packs":
       case "steam":
         return { scope: "steam", parent: "" };
       case "vault":
@@ -3913,38 +4007,31 @@ CollectionSidebarController.prototype = {
     }
   },
 
-  // Project selection is a Forge navigation, not a Collection layout replacement.
-  openIFProject: function (project) {
+  // Project selection is an explicit native Code Story command, never a Forge template.
+  openIFProject: async function (project) {
     var cinter = window.Cinter;
-    if (!cinter || typeof cinter.WorkspaceButtonClicked !== 'function') {
-      console.error('[Collection.Projects] Forge navigation unavailable');
-      return;
-    }
-
     var storyId = String(project && project.story_id || '').trim();
-    if (!storyId) {
-      console.error('[Collection.Projects] Missing project identity', project);
-      return;
+    if (!storyId || !cinter) return;
+    try {
+      if (window.CINTERFORGE_DESKTOP_HOST !== true) throw new Error('Opening projects requires Terminal');
+      if (window.CinterForgeDesktop && !window.CinterForgeDesktop.entitled('Code')) throw new Error('Code entitlement required');
+      var headers = {'Content-Type': 'application/json'};
+      var token = document.documentElement.dataset.cphToken;
+      if (token) headers['X-CPH-Token'] = token;
+      var response = await fetch('/api/code/story/open', {method: 'POST', headers, credentials: 'same-origin', body: JSON.stringify({story_id: storyId})});
+      var result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Unable to open Story in Code');
+      // The existing Code action queue owns workbench activation and reload.
+    } catch (error) {
+      console.error('[Collection.Projects]', error);
+      cinter.UpdateStatusBar('Open in Code failed: ' + error.message);
     }
-
-    // Explicit project selection supersedes any previous Experience Card session.
-    // Clear its persisted routing signals before Forge mounts the new stage.
-    cinter.gForgeSessionMode = "interactive-fiction";
-    cinter.gForgeTemplateKind = "interactive-fiction";
-
-    // Forge consumes this request when it mounts its existing center stage.
-    // Do not insert an iframe into Collection or modify its three-pane layout.
-    cinter.pendingIFEditorProject = {
-      storyId: storyId,
-      title: String(project.title || storyId)
-    };
-    console.info('[Collection.Projects] opening project in Forge', storyId);
-    cinter.WorkspaceButtonClicked('Forge');
   },
 
   // Load Projects from IFPlayer's authoritative catalog on the shared server.
-  loadIFProjects: async function () {
-    var panel = this.getSidebarSectionByKey('projects', 0);
+  loadIFProjects: async function (section) {
+    section = section === 'stories' ? 'stories' : 'projects';
+    var panel = this.getSidebarSectionByKey(section, 0);
     if (!panel) {
       console.error('[Collection.Projects] Projects panel not found');
       return;
@@ -3985,14 +4072,14 @@ CollectionSidebarController.prototype = {
       payload.projects.forEach(function (project) {
         var item = document.createElement('li');
         item.className = 'promptcard-tree__item';
-        item.dataset.collectionCardSection = 'projects';
+        item.dataset.collectionCardSection = section;
         item.dataset.collectionCardFolder = project.title;
         item.dataset.ifplayerStoryId = project.story_id;
 
         var row = document.createElement('div');
         row.className = 'promptcard-tree__row';
         row.style.cssText = 'height:22px;min-height:22px;align-items:center;cursor:pointer;padding-top:0;padding-bottom:0;';
-        row.dataset.collectionCardSection = 'projects';
+        row.dataset.collectionCardSection = section;
         row.dataset.collectionCardFolder = project.title;
         row.dataset.ifplayerStoryId = project.story_id;
 
@@ -4009,7 +4096,17 @@ CollectionSidebarController.prototype = {
         row.addEventListener('click', function (event) {
           event.preventDefault();
           event.stopPropagation();
-          controller.openIFProject(project);
+          if (section === 'projects') controller.openIFProject(project);
+          else {
+            var browser = controller._cardFileBrowser;
+            if (browser) {
+              browser.options.scope = 'stories';
+              browser.options.parent = project.story_id;
+              if (browser.state) browser.state.selectedFolder = null;
+              browser.renderItems([], project.title);
+              controller.gCinter?.UpdateStatusBar?.('Earned Story Cards are not yet exposed by the local player inventory.');
+            }
+          }
         }, true);
         item.appendChild(row);
         list.appendChild(item);
@@ -4038,11 +4135,11 @@ CollectionSidebarController.prototype = {
       var controller = this;
       this._ifProjectsToggleListener = function (event) {
         var panel = event.target;
-        if (!panel || !panel.matches || !panel.matches('[data-section-key="projects"]')) {
+        if (!panel || !panel.matches || !panel.matches('[data-section-key="projects"], [data-section-key="stories"]')) {
           return;
         }
         if (panel.open) {
-          controller.loadIFProjects();
+          controller.loadIFProjects(panel.dataset.sectionKey);
         }
       };
       document.addEventListener('toggle', this._ifProjectsToggleListener, true);

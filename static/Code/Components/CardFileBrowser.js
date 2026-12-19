@@ -823,6 +823,7 @@ associated file lists by calling the Cinter HTTP `gallery` command (read-only).
   };
 
   CardFileBrowser.prototype.refresh = function () {
+    if (['published-packs', 'published-story-packs'].includes(this.options.scope)) return;
     const req = ++this._reqFolders;
     this._setBusy(true);
 
@@ -1424,6 +1425,14 @@ associated file lists by calling the Cinter HTTP `gallery` command (read-only).
   };
 
   CardFileBrowser.prototype.renderItems = function (items, folderName) {
+    // Physical callbacks can call this directly, bypassing the Collection wrapper.
+    const surface = this.root && this.root.querySelector('[data-published-pack-surface]');
+    if (surface) {
+      surface.hidden = true;
+      surface.replaceChildren();
+      surface.removeAttribute('data-published-pack-surface');
+    }
+    if (this.galleryGrid) this.galleryGrid.hidden = false;
     items = Array.isArray(items) ? items : [];
     folderName = folderName || this.state.selectedFolder || "";
     this.state.selectedFolder = folderName || null;

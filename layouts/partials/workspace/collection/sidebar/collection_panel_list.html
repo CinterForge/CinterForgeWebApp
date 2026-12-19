@@ -21,6 +21,7 @@
 
 {{/* Panel metadata map: group name → {sectionKey, dataKind, panelType, scope, parent} */}}
 {{- $panelMeta := dict
+   "packs" (dict "sectionKey" "packs" "dataKind" "catalog" "panelType" "catalog-with-local-state")
    "steam stuff" (dict "sectionKey" "steam" "dataKind" "catalog" "panelType" "catalog-with-local-state")
    "stories" (dict "sectionKey" "stories" "dataKind" "catalog" "panelType" "story-library")
    "conversations" (dict "sectionKey" "conversations" "dataKind" "static" "panelType" "static")
@@ -50,7 +51,7 @@
 	{{/* Variant-specific panel wrapper */}}
 	{{ if eq $variant "hybrid" }}
 		<!-- Removing from open list, for now: (eq $normalizedGroup "collections") (eq $normalizedGroup "steam") -->
-		<details class="collection-panel" {{ if or (eq $normalizedGroup "steam stuff") }}open{{ end }} data-section-key="{{ $meta.sectionKey }}" data-data-kind="{{ $meta.dataKind }}" data-panel-type="{{ $meta.panelType }}" {{ with $meta.scope }}data-cardfile-scope="{{ . }}"{{ end }} {{ with $meta.parent }}data-cardfile-parent="{{ . }}"{{ end }}>
+		<details class="collection-panel" {{ if or (eq $normalizedGroup "packs") }}open{{ end }} data-section-key="{{ $meta.sectionKey }}" data-data-kind="{{ $meta.dataKind }}" data-panel-type="{{ $meta.panelType }}" {{ with $meta.scope }}data-cardfile-scope="{{ . }}"{{ end }} {{ with $meta.parent }}data-cardfile-parent="{{ . }}"{{ end }}>
 			<summary class="collection-panel__summary">
 				<h3 class="collection-panel__title">{{ $g.group }}</h3>
 				<span class="collection-panel__summary-meta">
@@ -64,7 +65,7 @@
 		</details>
 
 	{{ else if eq $variant "panel" }}
-		<details id="{{ printf "collection-panel-group-%s" $g.group | urlize }}" data-component="panel" data-workspace="collection" data-panel name="Group {{ $g.group }}" class="card collection-sidebar-panel collection-sidebar-panel--panel" data-section-key="{{ $meta.sectionKey }}" data-data-kind="{{ $meta.dataKind }}" data-panel-type="{{ $meta.panelType }}" {{ if or (eq $normalizedGroup "collections") (eq $normalizedGroup "steam stuff") (eq $normalizedGroup "steam") }}open{{ end }}>
+		<details id="{{ printf "collection-panel-group-%s" $g.group | urlize }}" data-component="panel" data-workspace="collection" data-panel name="Group {{ $g.group }}" class="card collection-sidebar-panel collection-sidebar-panel--panel" data-section-key="{{ $meta.sectionKey }}" data-data-kind="{{ $meta.dataKind }}" data-panel-type="{{ $meta.panelType }}" {{ if or (eq $normalizedGroup "collections") (eq $normalizedGroup "packs") (eq $normalizedGroup "steam") }}open{{ end }}>
 			<summary data-panel-summary title="{{ $g.group }}" class="card__header">
 				<h3 class="card__title">{{ $g.group }}</h3>
 				{{ with $g.headerNote }}<span class="badge">{{ . }}</span>{{ end }}

@@ -207,6 +207,10 @@
             var label = document.createElement("span");
             label.className = "workspaceSwitcherButton__label";
             label.textContent = displayName;
+            if (!session && workspaceName === "Vault") {
+                const value = document.querySelector("meta[name='cinter-vault-display']")?.content;
+                if (value) { label.textContent += " " + value; control.setAttribute("aria-label", label.textContent); }
+            }
             control.appendChild(label);
         } else {
             control = document.createElement("img");

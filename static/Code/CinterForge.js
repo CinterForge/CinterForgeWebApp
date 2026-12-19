@@ -35,7 +35,8 @@ Cinter.Web = {
     enabled: typeof window !== "undefined" && /^https?:$/.test(window.location.protocol) &&
         (window.location.port !== "20380" ||
             /^\/websites\/dev(?:\/|$)/.test(window.location.pathname)) &&
-        window.CINTERFORGE_WEB_MODE !== false,
+        window.CINTERFORGE_WEB_MODE !== false &&
+        document.documentElement?.dataset.cinterDesktop !== "true",
     apiBase: function () {
         // All app requests are logical /api routes. Hugo serves files on
         // localhost:1313; Python serves the API on the configured local port.
@@ -181,6 +182,15 @@ Cinter.Initialize = function () {
     */
 
     if (window.__cinterInitialized) return;
+    // Native identity is asserted by the authenticated shell itself, not by
+    // a port or an optional browser script. Never fall back to ViewAR/Web.
+    if (document.documentElement?.dataset.cinterDesktop === "true" &&
+        (window.CINTERFORGE_DESKTOP_HOST !== true || !window.CinterForgeDesktopStartup)) {
+        this.ReportDesktopStartupError(new Error("Missing integrated Desktop bootstrap"));
+        return;
+    }
+    const startup = window.CinterForgeDesktopStartup;
+    if (startup?.settled && !startup.isReady) return;
     window.__cinterInitialized = true;
     this.cinterParentObject = parent.window;
 
@@ -2451,6 +2461,18 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
         /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
     const nativeHost = window.CINTERFORGE_DESKTOP_HOST === true;
     const terminalDebug = nativeHost && document.documentElement.dataset.cinterBrowserDebug === "true";
+    const styleModeBar = () => {
+        panel.className += " media-workspace";
+        header.className = "media-workspace__header";
+        actions.className = "media-workspace__modes";
+        const mark = document.createElement("span");
+        mark.className = "media-workspace__mark";
+        mark.setAttribute("aria-hidden", "true"); mark.textContent = "CF";
+        heading.textContent = "";
+        heading.append(mark, document.createElement("span"));
+        heading.children[1].textContent = entry.name;
+    };
+    if (entry.name === "Publish" || entry.name === "Voxel") styleModeBar();
     if (entry.name === "Media") {
         panel.className += " media-workspace";
         header.className = "media-workspace__header";
@@ -2585,16 +2607,46 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
         const current = () => this._workspaceNavigation === navigation;
         const button = document.createElement("button");
         button.type = "button";
-        button.textContent = "Local CraftMaster Admin";
+        button.textContent = "Admin";
+        button.className = "filter-chip media-workspace__mode";
+        button.setAttribute("aria-pressed", "true");
         actions.appendChild(button);
         const back = document.createElement("button"), forward = document.createElement("button");
         back.type = forward.type = "button";
         back.textContent = "‹"; forward.textContent = "›";
         back.title = "CraftMaster Back"; forward.title = "CraftMaster Forward";
+        const map = document.createElement("button"), site = document.createElement("button"), game = document.createElement("button");
+        const modeButtons = {admin: button, map, site, game};
+        for (const [mode, control] of [["map", map], ["site", site], ["game", game]]) {
+            control.type = "button"; control.textContent = mode[0].toUpperCase() + mode.slice(1);
+            control.className = "filter-chip media-workspace__mode";
+            control.setAttribute("aria-pressed", "false"); control.disabled = true;
+            actions.append(control);
+        }
+        let adminURL = "";
+        const destinations = {map:"", site:"", game:""};
+        const setMode = mode => Object.entries(modeButtons).forEach(([key, control]) => control.setAttribute("aria-pressed", String(key === mode)));
+        // The Admin inventory provides the actual Atlas and built Story outputs.
+        for (const mode of Object.keys(destinations)) modeButtons[mode].onclick = async () => {
+            if (destinations[mode]) { navigate(destinations[mode], mode); return; }
+            if (mode === "map") return;
+            const headers = {"Content-Type":"application/json"};
+            const token = document.documentElement.dataset.cphToken;
+            if (token) headers["X-CPH-Token"] = token;
+            const control = modeButtons[mode]; control.disabled = true;
+            try {
+                const response = await fetch("/api/collection/story-packs/open", {method:"POST", headers, credentials:"same-origin", body:JSON.stringify({active_story:true, mode})});
+                const result = await response.json();
+                if (!response.ok || !/^\/code\/preview\/[a-f0-9]{48}\//.test(result.url || "")) throw new Error(result.error || "Built Story output unavailable");
+                if (current()) navigate(new URL(result.url, window.location.origin).href, mode);
+            } catch (error) { if (current()) {status.hidden=false; status.textContent=error.message;} }
+            finally { control.disabled=false; }
+        };
+        back.className = forward.className = "filter-chip media-workspace__mode";
         actions.append(back, forward);
         const history = []; let index = -1;
-        const show = () => { frame.src = history[index]; back.disabled = index <= 0; forward.disabled = index >= history.length - 1; };
-        const navigate = url => { if (history[index] === url) return; history.splice(index + 1); history.push(url); index = history.length - 1; show(); };
+        const show = () => { const item = history[index], destination = new URL(item.url); setMode(item.mode); frame.src = destination.href; status.hidden = true; back.disabled = index <= 0; forward.disabled = index >= history.length - 1; };
+        const navigate = (url, mode) => { if (history[index]?.url === url) return; const path = new URL(url).pathname; mode ||= path.startsWith("/story-game/") ? "game" : path.startsWith("/story-site/") ? "site" : path.startsWith("/atlas/") ? "map" : "admin"; history.splice(index + 1); history.push({url,mode}); index = history.length - 1; show(); };
         back.disabled = forward.disabled = true;
         back.onclick = () => { if (index > 0) { index--; show(); } };
         forward.onclick = () => { if (index + 1 < history.length) { index++; show(); } };
@@ -2618,25 +2670,41 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
                     throw new Error(result.error || "Invalid CraftMaster Admin response (HTTP " + response.status + ")");
                 if (!current()) return;
                 const url = new URL(admin);
-                url.search = new URLSearchParams({view: result.request_id, navigation_parent: window.location.origin}).toString();
+                url.search = new URLSearchParams({view: result.request_id, navigation_parent: window.location.origin, publish_embed: "1"}).toString();
                 if (!frame.parentNode) body.appendChild(frame);
                 history.length = 0; index = -1;
-                navigate(url.href); status.hidden = true;
+                adminURL = url.href;
+                for (const mode of Object.keys(destinations)) { destinations[mode] = ""; modeButtons[mode].disabled = mode === "map"; }
+                navigate(adminURL); status.hidden = true;
             } catch (error) {
                 if (current()) { status.textContent = "CraftMaster Admin unavailable: " + error.message; console.error("[Publish]", error); }
             } finally { pending = false; button.disabled = false; }
         };
         if (this._publishNavigationHandler) window.removeEventListener("message", this._publishNavigationHandler);
         this._publishNavigationHandler = event => {
-            if (!current() || event.origin !== "http://127.0.0.1:20330" || event.source !== frame.contentWindow || event.data?.type !== "cinterforge-admin-navigate") return;
+            if (!current() || event.origin !== "http://127.0.0.1:20330" || event.source !== frame.contentWindow) return;
+            if (event.data?.type === "cinterforge-admin-world") {
+                for (const [mode, field, prefix] of [["map","map","atlas"],["site","website","story-site"],["game","game","story-game"]]) {
+                    let target = "";
+                    try {
+                        const url = new URL(event.data[field] || "", event.origin);
+                        if (url.origin === event.origin && !url.username && !url.password && new RegExp("^/" + prefix + "/[a-f0-9]{24}/").test(url.pathname)) target = url.href;
+                    } catch (_) { }
+                    destinations[mode] = target;
+                    modeButtons[mode].disabled = mode === "map" && !target;
+                    modeButtons[mode].title = target ? "Current " + mode : mode === "map" ? "No Atlas for the current world" : "Open current Code Story output";
+                }
+                return;
+            }
+            if (event.data?.type !== "cinterforge-admin-navigate") return;
             try {
                 const destination = new URL(event.data.url, event.origin);
                 if (destination.origin === event.origin && !destination.username && !destination.password &&
-                    (destination.pathname === "/server-log/" || /^\/(?:atlas|story-site)\/[a-f0-9]{24}\//.test(destination.pathname))) navigate(destination.href);
+                    (destination.pathname === "/server-log/" || /^\/(?:atlas|story-site|story-game)\/[a-f0-9]{24}\//.test(destination.pathname))) navigate(destination.href);
             } catch (_) { /* Ignore malformed navigation requests. */ }
         };
         window.addEventListener("message", this._publishNavigationHandler);
-        button.onclick = open;
+        button.onclick = () => adminURL ? navigate(adminURL) : open();
         return open();
     }
     const frame = document.createElement("iframe");
@@ -2672,6 +2740,7 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
             const button = document.createElement("button");
             button.type = "button";
             button.textContent = tool.label;
+            if (entry.name === "Voxel" || entry.name === "Publish") button.className = "filter-chip media-workspace__mode";
             button.setAttribute("aria-pressed", "false");
             button.addEventListener("click", () => select(tool, button));
             actions.appendChild(button);
@@ -2679,7 +2748,7 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
                 body.appendChild(frame);
                 select(tool, button);
             }
-            if (tool.url) link(actions, "Open " + tool.label, tool.url);
+            if (tool.url && entry.name !== "Voxel" && entry.name !== "Publish") link(actions, "Open " + tool.label, tool.url);
             mounted.add(key);
         }
     };

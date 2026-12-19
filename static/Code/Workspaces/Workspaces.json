@@ -366,23 +366,18 @@
       "png": "../../../Assets/Images/3DAssets.png",
       "tools": [
         {
-          "label": "Beta Assets Gallery",
-          "url": "https://cinterforge.ucreg.io/cinterforge/assets/beta/AssetGallery.html"
+          "label": "Assets",
+          "route": "/assets-library/SVG/Assets/VoxelGallery.html",
+          "nativeOnly": true
         },
         {
-          "label": "Voxel editor",
-          "route": "blockbench/index.html",
-          "localOnly": true
+          "label": "Assets",
+          "url": "https://cinterforge.ucreg.io/cinterforge/assets/beta/AssetGallery.html",
+          "hostedOnly": true
         },
         {
-          "label": "Terrain Atelier",
+          "label": "Terrain",
           "route": "terrain-atelier/index.html",
-          "localOnly": true
-        },
-        {
-          "label": "Blockify",
-          "route": "creative-suite/media-encoder/Blockify/index.html",
-          "capability": "convertAssets",
           "localOnly": true
         }
       ]

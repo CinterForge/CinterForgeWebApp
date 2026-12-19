@@ -1,7 +1,8 @@
 {{- /* Build an in-page <symbol> sprite from all assets/svg/*.svg.
       Include once in base layout: {{ partial "elements/sprite.svg" . }} */ -}}
-{{- $icons := resources.Match "svg/*.svg" -}}
-<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+{{- $icons := resources.Match "icons/*.svg" -}}
+{{- if not $icons }}{{ errorf "CinterForge icon sprite: assets/icons mount is empty" }}{{ end -}}
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
   {{- range $icons }}
     {{- /* Robust, folder-agnostic, safe symbol id */ -}}
     {{- $base := path.Base .Name -}}

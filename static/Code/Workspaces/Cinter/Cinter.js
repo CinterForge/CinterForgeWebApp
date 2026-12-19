@@ -1132,7 +1132,7 @@ CinterWorkspace.prototype = {
     // Web mode has a read-only mini-server; it cannot accept native Cinter
     // commands. CFOS and IFEditor keep their existing native bridge.
     return /(?:^|\/)websites\/dev(?:\/|$)/.test(window.location.pathname) &&
-      !(window.CinterForgeNativeIF === true);
+      !(window.CinterForgeNativeIF === true || window.CINTERFORGE_DESKTOP_HOST === true);
   },
 
   BrowserIFStorageKey: function (uci, date) {
@@ -1663,7 +1663,7 @@ CinterWorkspace.prototype = {
   // use BrowserIFCommand instead, so neither route invokes native Cinter APIs.
   IsBrowserFAQ: function () {
     return /(?:^|\/)websites\/dev(?:\/|$)/.test(window.location.pathname) &&
-      !(window.CinterForgeNativeIF === true);
+      !(window.CinterForgeNativeIF === true || window.CINTERFORGE_DESKTOP_HOST === true);
   },
 
   BrowserFAQNormalize: function (value) {
@@ -2731,7 +2731,7 @@ This override keeps the original UI/rendering code and replaces only the old
   }
 
   function desktopConversationCardURL(url) {
-    return window.CINTERFORGE_HOST_MODE === "Terminal" && String(url || "").startsWith("/user?")
+    return (window.CINTERFORGE_HOST_MODE === "Terminal" || window.CINTERFORGE_DESKTOP_HOST === true) && String(url || "").startsWith("/user?")
       ? "/card-service" + url : url;
   }
 
@@ -3429,10 +3429,13 @@ This override keeps the original UI/rendering code and replaces only the old
     try {
       var r = await fetch("/cinter.conversation.list", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ limit: 20 }) });
       var data = await r.json();
-      if (data && data.ok) this.RenderSampleConversations(data.conversations || []);
+      if (!r.ok || !data || !data.ok) throw new Error(data?.error || "Conversation list HTTP " + r.status);
+      this.RenderSampleConversations(data.conversations || []);
     } catch (e) {
       console.warn("[Cinter] conversation list failed", e);
-      this.RenderSampleConversations([]);
+      const host = document.getElementById("cinter-sample-conversations");
+      if (host) host.textContent = "Unable to load saved conversations: " + e.message;
+      this.gCinter?.UpdateStatusBar?.("Conversation list failed: " + e.message);
     }
   };
 
@@ -3452,17 +3455,17 @@ This override keeps the original UI/rendering code and replaces only the old
       var isActive = !!activeUci && rawUci === activeUci;
       var activeClass = isActive ? " is-active" : "";
       var ariaCurrent = isActive ? "true" : "false";
-      var thumbUrl = entry && (entry.card_uri || entry.card_url) ? String(entry.card_uri || entry.card_url) : conversationCardUrl(rawUci, base);
+      var thumbUrl = entry?.draft ? "" : entry && (entry.card_uri || entry.card_url) ? String(entry.card_uri || entry.card_url) : conversationCardUrl(rawUci, base);
       thumbUrl = desktopConversationCardURL(thumbUrl);
       if (thumbUrl && thumbUrl.indexOf("/user?") === 0 && base) thumbUrl = String(base).replace(/\/$/, "") + thumbUrl;
       thumbUrl = encodeCardUrlHash(thumbUrl);
-      var thumb = thumbUrl ? `<span class="cinter-conv-thumb"><img src="${this.EscapeHtml(thumbUrl)}" alt="" loading="lazy"></span>` : `<span class="cinter-conv-thumb cinter-conv-thumb--empty">CONV</span>`;
+      var thumb = thumbUrl ? `<span class="cinter-conv-thumb"><img src="${this.EscapeHtml(thumbUrl)}" alt="" loading="lazy"></span>` : `<span class="cinter-conv-thumb cinter-conv-thumb--empty">${entry?.draft ? "Draft" : "CONV"}</span>`;
       return `<li class="cinter-sample-list__item">
         <button type="button" class="cinter-sample-list__button cinter-sample-list__button--with-thumb${activeClass}" data-action="load-conversation" data-uci="${uci}" aria-current="${ariaCurrent}">
           ${thumb}
           <span class="cinter-sample-list__body">
             <span class="cinter-sample-list__title">${title}</span>
-            <span class="cinter-sample-list__meta">${subtitle}</span>
+            <span class="cinter-sample-list__meta">${subtitle}${entry?.draft ? " · Card not rendered" : ""}</span>
             <span class="cinter-sample-list__footer">
               <span class="cinter-sample-list__tag">${date}</span>
               <span class="cinter-sample-list__model">${model}</span>
@@ -3500,7 +3503,7 @@ This override keeps the original UI/rendering code and replaces only the old
       var conv = data.conversation;
       if (conv.uci !== uci) throw new Error("Loaded conversation identity does not match requested UCI");
       this.currentConversationUCI = conv.uci || uci;
-      this.currentConversationCardUrl = desktopConversationCardURL(conv.card_uri || conv.card_url || conversationCardUrl(this.currentConversationUCI, this.gCinter && this.gCinter.viewerServiceBase));
+      this.currentConversationCardUrl = conv.draft ? "" : desktopConversationCardURL(conv.card_uri || conv.card_url || conversationCardUrl(this.currentConversationUCI, this.gCinter && this.gCinter.viewerServiceBase));
       this.SyncConversationActiveState();
       var loadedConvType = normalizeLegacyConvType(conv.conv_type || conv.conversation_type || (conv.template && conv.template.template_id) || "CONV-CINTER");
       this.SetConversationType(loadedConvType, { preserveUci: true });
@@ -3562,7 +3565,11 @@ This override keeps the original UI/rendering code and replaces only the old
       }).filter(m => String(m.html || "").trim());
       this.RenderMessages();
       this.SyncConversationActiveState();
-      this.gCinter && this.gCinter.UpdateStatus && this.gCinter.UpdateStatus("Loaded CONV card " + this.currentConversationUCI);
+      this.gCinter && this.gCinter.UpdateStatus && this.gCinter.UpdateStatus((conv.draft ? "Loaded CONV draft " : "Loaded CONV card ") + this.currentConversationUCI);
+      if (conv.draft && this.currentConversationUCI === uci) {
+        try { await this.SaveCurrentConversationCardWithCompositor({reason:"recover-draft", conversation:conv}); }
+        catch (error) { this.gCinter?.UpdateStatus?.("Conversation loaded; Card render failed: " + error.message); console.error("[Cinter] draft recovery", error); }
+      }
     } catch (e) {
       console.error("[Cinter] load conversation failed", e);
       this.gCinter && this.gCinter.UpdateStatus && this.gCinter.UpdateStatus("Could not load CONV card: " + (e && e.message ? e.message : e));
@@ -3715,6 +3722,13 @@ This override keeps the original UI/rendering code and replaces only the old
     }
 
     var conversation = this.BuildConversationPayload();
+    if (options.conversation) {
+      if (options.conversation.uci !== this.currentConversationUCI) throw new Error("Conversation selection changed");
+      // Keep the original persisted transcript, including server-owned metadata.
+      var original = JSON.parse(JSON.stringify(options.conversation));
+      delete original.draft; delete original.card_path;
+      conversation = {...conversation, ...original, rag:{...conversation.rag,...original.rag}, model:{...conversation.model,...original.model}, conversation:{...conversation.conversation,...original.conversation}};
+    }
     var convType = conversation.conv_type || this.GetConversationType();
     var c = cfg(convType);
     await this.EnsureConversationUCIForSave(conversation);
@@ -3744,7 +3758,7 @@ This override keeps the original UI/rendering code and replaces only the old
       // Keep server-owned context metadata; the visible UI remains the source
       // for messages because it includes the current unsaved transcript.
       ['attachments', 'generated_outputs', 'tags'].forEach(function (field) {
-        if (Array.isArray(savedConversation[field]) && !conversation.conversation[field].length) {
+        if (Array.isArray(savedConversation[field]) && !(conversation.conversation[field] || []).length) {
           conversation.conversation[field] = savedConversation[field];
         }
       });
@@ -3753,6 +3767,9 @@ This override keeps the original UI/rendering code and replaces only the old
       conversation.created_at = stateResult.conversation.created_at;
     }
 
+    const faceText = (value, limit) => String(value || "").replace(/\s+/g, " ").trim().slice(0, limit);
+    const faceSummary = faceText(conversation.summary, 120);
+    const faceTitle = faceText(conversation.title, 48);
     var metadata = {
       save_intent: "overwrite",
       uci: conversation.uci,
@@ -3772,16 +3789,16 @@ This override keeps the original UI/rendering code and replaces only the old
       card_type: "CONV",
       conv_type: convType,
       workspace: "Cinter",
-      title: conversation.title,
-      card_title: conversation.title,
-      conversation_title: conversation.title,
-      summary: conversation.summary,
-      conversation_summary: conversation.summary,
-      saved_cinter_conversation: conversation.summary,
-      saved_conversation: conversation.summary,
-      conversation_text: conversation.summary,
-      prompt: conversation.summary,
-      prompt_text: conversation.summary,
+      title: faceTitle,
+      card_title: faceTitle,
+      conversation_title: faceTitle,
+      summary: faceSummary,
+      conversation_summary: faceSummary,
+      saved_cinter_conversation: faceSummary,
+      saved_conversation: faceSummary,
+      conversation_text: faceSummary,
+      prompt: faceSummary,
+      prompt_text: faceSummary,
       rag_publisher: conversation.rag.publisher || c.rag,
       rag_name: conversation.rag.publisher || c.rag,
       data_code: conversation.rag.data || c.data,
@@ -3851,7 +3868,11 @@ This override keeps the original UI/rendering code and replaces only the old
     });
 
     var savedPath = await cinter.SaveCardWithMetadataAsync(prepared, rendered);
-    this.currentConversationCardUrl = conversationCardUrl(prepared.uci || conversation.uci, this.gCinter && this.gCinter.viewerServiceBase);
+    const check = await fetch('/cinter.conversation.load', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uci:conversation.uci})});
+    const confirmed = await check.json();
+    if (!check.ok || !confirmed.ok || confirmed.conversation?.uci !== conversation.uci || confirmed.conversation.draft !== false)
+      throw new Error('CONV JPEG not found after compositor save');
+    this.currentConversationCardUrl = desktopConversationCardURL(confirmed.conversation.card_uri);
     this.RenderActiveConversationThumbnail();
 
     // Mirror the editable JSON after the real rendered card save.  This does not

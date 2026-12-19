@@ -81,10 +81,8 @@
     {{- $projectNodes := slice -}}
 
     {{ $Collection := or .Params.Collection (slice
-    (hugo.Data.cards.sections.vault)
-    (dict "group" "Collections" "nodes" $collectionsResult)
+    (dict "group" "Collections" "nodes" ($collectionsResult | append (dict "name" "Vault" "icon" "▣" "kind" "vault" "children" hugo.Data.cards.sections.vault.nodes)))
     (hugo.Data.cards.sections.steam_stuff)
-    (hugo.Data.cards.sections.stories)
     (dict "group" "Projects" "nodes" $projectNodes)
     (dict "group" "Control Cards" "nodes" (slice))
     (hugo.Data.cards.sections.conversations)

@@ -809,7 +809,7 @@ CollectionWorkspace.prototype = {
     var leaf = rawFolder.split("/").filter(Boolean).pop() || rawFolder;
 
     // An explicit Pack gallery scope wins over product names such as CraftMaster.
-    if (rawScope.toLowerCase() === "steam-packs") return "steam-packs";
+    if (["steam-packs", "published-story-packs", "published-packs"].includes(rawScope.toLowerCase())) return rawScope.toLowerCase();
     if (joined.indexOf("craftmaster") >= 0 || joined.indexOf("craft master") >= 0 || /^craftmaster$/i.test(rawScope)) return "craftmaster";
     if (joined.indexOf("tcg") >= 0 || /^tcg$/i.test(rawScope)) return "tcg";
 
@@ -5167,7 +5167,7 @@ CollectionWorkspace.prototype = {
     var rawScope = String(scopeName || item.scope || (this.cardFileBrowser && this.cardFileBrowser.options ? this.cardFileBrowser.options.scope : "") || "");
     var contextScope = this.inferCollectionScopeFromFolderContext(folder, parent, rawScope, "");
     var uci = String(uciString || item.uci || item.card_uci || file || "").replace(/\.(jpg|jpeg)$/i, "");
-    var isPackCard = contextScope === "steam-packs" && (item.role === "pack_card" || String(item.kind || "").toLowerCase() === "pack");
+    var isPackCard = ["steam-packs", "published-story-packs"].includes(contextScope) && (item.role === "pack_card" || String(item.kind || "").toLowerCase() === "pack");
     var contextKind = isPackCard ? "pack" :
       (String(item.kind || "") || this.GetForgeTemplateKindForGalleryContext(folder, file, parent, contextScope));
     return {
@@ -5195,7 +5195,7 @@ CollectionWorkspace.prototype = {
 
     this._selectedCardUciHint = String(context.uci || context.file || "").replace(/\.(jpg|jpeg)$/i, "");
     this._selectedCardFileContext = context;
-    if (context.kind) this.SetCurrentCollectionCardTypeForForge(context.kind);
+    if (context.kind && context.scope !== 'published-story-packs') this.SetCurrentCollectionCardTypeForForge(context.kind);
     this.RememberSelectedCollectionCardIdentity(this._selectedCardFileContext, null);
 
     // Show the selected card face immediately from the already-resolved HTTP
@@ -5219,7 +5219,7 @@ CollectionWorkspace.prototype = {
     // gallery item before deciding whether a Pack payload is installed.
     // Without this, every Pack looked uninstalled after click even though the
     // gallery/manifest entry correctly said payload_installed=true.
-    if (context.scope === "steam-packs" && context.role === "pack_card") {
+    if (["steam-packs", "published-story-packs"].includes(context.scope) && context.role === "pack_card") {
       var galleryEntry = this.GetCarouselEntryByUCI(context.uci || context.file) || this.GetCarouselEntryByFile(context.file);
       var galleryItem = galleryEntry && galleryEntry.item ? galleryEntry.item : null;
       var authoritativePack = this.GetAuthoritativePackManifestEntry(item, context, galleryEntry);
@@ -5279,7 +5279,7 @@ CollectionWorkspace.prototype = {
         if (this.currentCard && this.currentCard !== catalogCard) this.releaseCardObjectUrls(this.currentCard);
         this.currentCard = catalogCard;
         this.RememberSelectedCollectionCardIdentity(context, catalogCard);
-        this.RememberSelectedCollectionCardForForge(catalogCard);
+        if (context.scope !== "published-story-packs") this.RememberSelectedCollectionCardForForge(catalogCard);
 
         this.panelRenderer.setValues(catalogCard.metadata);
         this.panelRenderer.setSchema({
@@ -5301,7 +5301,8 @@ CollectionWorkspace.prototype = {
         });
         this.panelRenderer.render();
         this.renderTemplateMenu(null);
-        this.renderPackContentsInspector(catalogCard);
+        if (context.scope === 'published-story-packs') this.renderPublishedStoryPackActions(catalogCard);
+        else this.renderPackContentsInspector(catalogCard);
         this.UpdateViewer();
 
         try {
@@ -5542,7 +5543,7 @@ CollectionWorkspace.prototype = {
         var parent = String(ds.cardfileParent || ds.cardInfoParent || card.getAttribute("data-cardfile-parent") || card.getAttribute("data-cardInfo-parent") || ((this.cardFileBrowser && this.cardFileBrowser.options) ? this.cardFileBrowser.options.parent : "") || "");
         var uci = String(ds.cardUci || ds.cardfileUci || ds.cardInfoBase || card.getAttribute("data-card-uci") || card.getAttribute("data-cardfile-uci") || card.getAttribute("data-cardInfo-base") || file || "");
         var explicitUrl = String(ds.cardfileUrl || card.getAttribute("data-cardfile-url") || "");
-        var clickItem = {
+        var clickItem = Object.assign({}, card.__cardFileItem || {}, {
           name: file,
           folder: folder,
           parent: parent,
@@ -5554,7 +5555,7 @@ CollectionWorkspace.prototype = {
           pack_title: String(ds.packTitle || card.getAttribute("data-pack-title") || ""),
           pack_section: String(ds.packSection || card.getAttribute("data-pack-section") || ""),
           assistant_title: String(ds.assistantTitle || card.getAttribute("data-assistant-title") || "")
-        };
+        });
         if (!folder || !file) return;
 
         // Select mode must intercept at document capture before the normal card-open path.
@@ -5743,7 +5744,7 @@ CollectionWorkspace.prototype = {
       var currentUci = this.getAuthoritativeCardUCI(this.currentCard);
       var selectedEntry = this.GetCarouselEntryByUCI(currentUci) || cards[0];
       this._lastSelectedCarouselEntry = selectedEntry;
-      if (selectedEntry.kind) this.SetCurrentCollectionCardTypeForForge(selectedEntry.kind);
+      if (selectedEntry.kind && scope !== "published-story-packs") this.SetCurrentCollectionCardTypeForForge(selectedEntry.kind);
 
       var self = this;
       function onCarouselSelection(selection) {
@@ -7434,6 +7435,60 @@ CollectionWorkspace.prototype = {
       });
     });
     refresh();
+  },
+
+  renderPublishedStoryPackActions: function (card) {
+    const host = this._controlsHost;
+    if (!host) return;
+    const pack = card.__packManifestEntry || {};
+    const section = document.createElement('section');
+    section.setAttribute('data-story-pack-actions', '');
+    const previous = host.querySelector('[data-story-pack-actions]');
+    if (previous) previous.remove();
+    const stories = pack.story_outputs || [];
+    const controller = this._sidebarController;
+    const generation = controller && controller._galleryRouteGeneration;
+    const browser = this.cardFileBrowser && this.cardFileBrowser.browser;
+    const active = () => this.currentCard === card && controller && generation === controller._galleryRouteGeneration && browser && browser.options.scope === 'published-story-packs';
+    if (!stories.length) section.textContent = 'No built playable Story is installed for this Pack.';
+    for (const story of stories) {
+      const heading = document.createElement('h3'); heading.textContent = story.title; section.append(heading);
+      for (const [name, value] of Object.entries({Description:story.description, Author:story.author, Version:story.version})) {
+        if (!value) continue;
+        const row = document.createElement('p'); row.textContent = name + ': ' + value; section.append(row);
+      }
+      const status = document.createElement('p');
+      for (const mode of ['game', 'site']) {
+        if (mode === 'site' && !story.site) continue;
+        const button = document.createElement('button'); button.type = 'button'; button.textContent = mode === 'game' ? 'Play' : 'Site';
+        button.onclick = async () => {
+          button.disabled = true;
+          try {
+            const headers = {'Content-Type':'application/json'};
+            const token = document.documentElement.dataset.cphToken;
+            if (token) headers['X-CPH-Token'] = token;
+            const response = await fetch('/api/collection/story-packs/open', {method:'POST', headers, credentials:'same-origin', body:JSON.stringify({story_id:story.story_id,mode})});
+            const result = await response.json();
+            if (!response.ok || !/^\/code\/preview\/[a-f0-9]{48}\//.test(result.url || '')) throw new Error(result.error || 'Story unavailable');
+            if (!active()) return;
+            const surface = browser.root.querySelector('[data-story-gallery-surface]');
+            if (!surface) throw new Error('Story preview surface unavailable');
+            const frame = document.createElement('iframe'); frame.title = story.title; frame.src = result.url;
+            frame.setAttribute('sandbox','allow-scripts allow-forms allow-downloads');
+            frame.style.cssText = 'width:100%;height:75vh;min-height:420px;border:0;display:block';
+            const back = document.createElement('button'); back.type = 'button'; back.textContent = 'Back to Story Packs';
+            back.onclick = () => { if (active()) {surface.replaceChildren(); surface.hidden = true; surface.removeAttribute('data-published-pack-surface'); if (browser.galleryGrid) browser.galleryGrid.hidden = false;} };
+            surface.replaceChildren(back,frame); surface.hidden = false; surface.removeAttribute('hidden'); surface.setAttribute('data-published-pack-surface','');
+            if (browser.galleryGrid) browser.galleryGrid.hidden = true;
+            status.textContent = '';
+          } catch (error) { if (active()) status.textContent = error.message; }
+          finally {button.disabled = false;}
+        };
+        section.append(button);
+      }
+      section.append(status);
+    }
+    host.append(section);
   },
 
   renderPackContentsInspector: function (card) {

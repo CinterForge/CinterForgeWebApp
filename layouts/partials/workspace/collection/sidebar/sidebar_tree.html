@@ -33,6 +33,7 @@
 <ul class="card__list{{ if gt $level 1 }} card__list--nested{{ end }}">
    {{- range $node := $nodes }}
    {{- $folderName := printf "%v" $node.name -}}
+   {{- $rowSection := cond (and (eq $sectionSlug "collections") (eq $folderName "Vault")) "vault" $sectionSlug -}}
    {{- $nodeKind := or $node.kind "" -}}
    {{- $virtualFolderId := or $node.virtualFolderId "" -}}
    {{- $storyGenreKey := "" -}}
@@ -40,13 +41,13 @@
      {{- $storyGenreKey = index $storyGenreKeys $folderName -}}
    {{- end -}}
    <li class="card__row{{ if $node.active }} is-selected{{ end }}"
-     {{ if $sectionSlug }}data-collection-card-section="{{ $sectionSlug }}"{{ end }}
+     {{ if $rowSection }}data-collection-card-section="{{ $rowSection }}"{{ end }}
      data-collection-card-folder="{{ $folderName }}"
      {{ with $storyGenreKey }}data-story-genre-key="{{ . }}"{{ end }}
      {{ with $nodeKind }}data-kind="{{ . }}"{{ end }}
      {{ with $virtualFolderId }}data-virtual-folder-id="{{ . }}"{{ end }}>
      <span class="card__label">
-       {{ with $node.icon }}<span class="sidebar__glyph" aria-hidden="true">{{ . }}</span>{{ end }}
+       {{ with $node.icon }}<span class="sidebar__glyph" aria-hidden="true">{{ if findRE `[\x{E000}-\x{F8FF}\x{F0000}-\x{10FFFF}]` . }}▣{{ else }}{{ . }}{{ end }}</span>{{ end }}
        {{ $node.name }}
        {{ if $node.muted }}<small class="list__time" aria-label="muted">— muted</small>{{ end }}
        {{ if $node.starred }}<span class="list__star" aria-label="starred">★</span>{{ end }}
@@ -59,7 +60,7 @@
      {{ partial "workspace/collection/sidebar/sidebar_tree.html" (dict
        "Nodes" .
        "Level" (add $level 1)
-       "SectionName" $sectionName
+       "SectionName" $rowSection
        "Variant" $variant
      ) }}
    </li>
@@ -71,6 +72,7 @@
 <ul class="collection-tree{{ if gt $level 1 }} collection-tree--nested{{ end }}">
    {{- range $node := $nodes }}
    {{- $folderName := printf "%v" $node.name -}}
+   {{- $rowSection := cond (and (eq $sectionSlug "collections") (eq $folderName "Vault")) "vault" $sectionSlug -}}
    {{- $nodeKind := or $node.kind "" -}}
    {{- $virtualFolderId := or $node.virtualFolderId "" -}}
    {{- $storyGenreKey := "" -}}
@@ -78,19 +80,19 @@
      {{- $storyGenreKey = index $storyGenreKeys $folderName -}}
    {{- end -}}
    <li class="collection-tree__item collection-tree__item--level-{{ $level }}{{ if $node.children }} has-children{{ end }}{{ if $node.active }} is-selected{{ end }}"
-     {{ if $sectionSlug }}data-collection-card-section="{{ $sectionSlug }}"{{ end }}
+     {{ if $rowSection }}data-collection-card-section="{{ $rowSection }}"{{ end }}
      data-collection-card-folder="{{ $folderName }}"
      {{ with $storyGenreKey }}data-story-genre-key="{{ . }}"{{ end }}
      {{ with $nodeKind }}data-kind="{{ . }}"{{ end }}
      {{ with $virtualFolderId }}data-virtual-folder-id="{{ . }}"{{ end }}>
      <div class="collection-tree__row"
-       {{ if $sectionSlug }}data-collection-card-section="{{ $sectionSlug }}"{{ end }}
+       {{ if $rowSection }}data-collection-card-section="{{ $rowSection }}"{{ end }}
        data-collection-card-folder="{{ $folderName }}"
        {{ with $storyGenreKey }}data-story-genre-key="{{ . }}"{{ end }}
        {{ with $nodeKind }}data-kind="{{ . }}"{{ end }}
        {{ with $virtualFolderId }}data-virtual-folder-id="{{ . }}"{{ end }}>
        <span class="collection-tree__label">
-         {{ with $node.icon }}<span class="collection-tree__icon" aria-hidden="true">{{ . }}</span>{{ end }}
+         {{ with $node.icon }}<span class="collection-tree__icon" aria-hidden="true">{{ if findRE `[\x{E000}-\x{F8FF}\x{F0000}-\x{10FFFF}]` . }}▣{{ else }}{{ . }}{{ end }}</span>{{ end }}
          <span class="collection-tree__text">{{ $node.name }}</span>
          {{ if $node.muted }}<small class="list__time" aria-label="muted">— muted</small>{{ end }}
          {{ if $node.starred }}<span class="list__star" aria-label="starred">★</span>{{ end }}
@@ -104,7 +106,7 @@
        {{ partial "workspace/collection/sidebar/sidebar_tree.html" (dict
          "Nodes" .
          "Level" (add $level 1)
-         "SectionName" $sectionName
+         "SectionName" $rowSection
          "Variant" $variant
        ) }}
      </div>

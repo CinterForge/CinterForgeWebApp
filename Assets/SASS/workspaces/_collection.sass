@@ -1284,6 +1284,36 @@ $bg-gradient-active: linear-gradient(135deg, rgba(74, 222, 255, .85), rgba(99, 1
           gap: $sp-2
           min-width: 0
 
+        &__packs
+          display: grid
+          grid-template-columns: repeat(auto-fill, minmax(150px, 1fr))
+          gap: $sp-3
+
+        &__pack
+          display: flex
+          flex-direction: column
+          align-items: stretch
+          gap: .5rem
+          padding: .5rem
+          border: 1px solid rgba(255,255,255,.18)
+          border-radius: 8px
+          background: rgba(0,0,0,.18)
+          color: white
+          cursor: pointer
+          text-align: left
+
+          &[aria-pressed="true"]
+            border-color: #6bc5ff
+
+          img
+            width: 100%
+            aspect-ratio: 3 / 4
+            object-fit: contain
+            background: rgba(0,0,0,.2)
+
+        &__properties
+          padding: .75rem
+
         &__layout-controls
           display: inline-flex
           justify-self: end
@@ -2624,6 +2654,9 @@ $bg-gradient-active: linear-gradient(135deg, rgba(74, 222, 255, .85), rgba(99, 1
   #collection-cardfile .promptcard-gallery__header
     flex: none
 
+  #collection-cardfile .promptcard-gallery__grid[data-cardfile-gallery-grid][hidden]
+    display: none !important
+
   #collection-cardfile .promptcard-gallery__grid[data-cardfile-gallery-grid]
     min-height: 0
     max-height: 100%
@@ -3060,3 +3093,8 @@ $bg-gradient-active: linear-gradient(135deg, rgba(74, 222, 255, .85), rgba(99, 1
     transition: none
 
 
+
+// The desktop navigation is fixed above Collection, not part of its split pane.
+html[data-cinter-desktop] #collection-workspace
+  top: 3.5rem
+  bottom: var(--app-workspace-bottom-clearance)

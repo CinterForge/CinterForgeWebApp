@@ -1,18 +1,6 @@
-group: Steam
-# Steam/DLC area is data-driven by CinterForge Pack manifest.
+group: Packs
 nodes:
-  - name: Cinter Packs
-    icon: "􀉩"
-    badge: 0
-  - name: Forge Packs
-    icon: "􀉩"
-    badge: 0
-  - name: Identifire Packs
-    icon: "􀉩"
-    badge: 0
-  - name: Collection Packs
-    icon: "􀉩"
-    badge: 0
-  - name: Workshops
-    icon: "􀉩"
-    badge: 0
+  - name: Content
+    icon: "▣"
+  - name: Stories
+    icon: "▣"

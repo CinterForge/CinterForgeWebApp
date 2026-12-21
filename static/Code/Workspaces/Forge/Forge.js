@@ -3056,6 +3056,67 @@ ForgeWorkspace.prototype = {
 		return removed;
 	},
 
+	RenderLibraryModelPicker: function (card, plugin) {
+		var host = document.getElementById("forge-library-model-picker");
+		if (!host) return;
+		host.replaceChildren();
+		var cinter = this.gCinter;
+		var access = cinter && (cinter.gDesktopDevelopmentAccess === true ||
+			(cinter.gDesktopEntitlements && (cinter.gDesktopEntitlements.has("voxel") || cinter.gDesktopEntitlements.has("converter") || cinter.gDesktopEntitlements.has("media"))));
+		host.hidden = !(card && window.CINTERFORGE_DESKTOP_HOST === true && access && plugin &&
+			typeof plugin.ListLibraryModels === "function" && typeof plugin.AddLibraryModel === "function");
+		if (host.hidden) return;
+		var open = document.createElement("button");
+		open.type = "button";
+		open.textContent = "Add 3D Asset…";
+		var status = document.createElement("p");
+		status.setAttribute("role", "status");
+		var controls = document.createElement("div");
+		host.append(open, controls, status);
+		var self = this;
+		var active = function () { return host.contains(open) && cinter.gCurrentControlCard === card; };
+		open.onclick = async function () {
+			open.disabled = true;
+			controls.replaceChildren();
+			status.textContent = "Reading the native Assets library…";
+			try {
+				var models = await plugin.ListLibraryModels();
+				if (!active()) return;
+				if (!models.length) { status.textContent = "Import a 3D model in Media or Voxel first."; return; }
+				var select = document.createElement("select");
+				select.setAttribute("aria-label", "Imported 3D asset");
+				var placeholder = new Option("Choose imported asset", "");
+				select.append(placeholder);
+				for (var model of models) {
+					select.append(new Option(model.name + " · " + model.uci, model.uci));
+				}
+				var add = document.createElement("button");
+				add.type = "button"; add.textContent = "Add to Payload"; add.disabled = true;
+				select.onchange = function () { add.disabled = !select.value; };
+				add.onclick = async function () {
+					if (!active() || !select.value) return;
+					if (!window.confirm("Embed this model in the portable Card? Only include models you have permission to redistribute.")) return;
+					select.disabled = add.disabled = open.disabled = true;
+					status.textContent = "Reading and verifying model bytes…";
+					try {
+						await plugin.AddLibraryModel(self, card, select.value, active);
+						if (!active()) return;
+						self.controlCardDirty = true;
+						self.refreshExperiencePayloadPanel(card);
+					} catch (error) {
+						if (active()) status.textContent = error.message;
+					} finally {
+						select.disabled = open.disabled = false;
+						add.disabled = !select.value;
+					}
+				};
+				controls.append(select, add);
+				status.textContent = "Select a self-contained GLB from your imported Assets.";
+			} catch (error) { if (active()) status.textContent = error.message; }
+			finally { open.disabled = false; }
+		};
+	},
+
 	refreshExperiencePayloadPanel: function (card) {
 		var panel = document.getElementById("forge-experience-payload-panel");
 		var list = document.getElementById("forge-experience-payload-list");
@@ -3065,6 +3126,7 @@ ForgeWorkspace.prototype = {
 		var plugin = this.GetCurrentTemplatePluginForSave();
 		var supportsPayload = Boolean(plugin && typeof plugin.GetPayloadAssets === "function");
 		panel.hidden = !supportsPayload;
+		this.RenderLibraryModelPicker(card, supportsPayload ? plugin : null);
 		if (!supportsPayload) {
 			list.replaceChildren();
 			count.textContent = "0";
@@ -3296,6 +3358,7 @@ ForgeWorkspace.prototype = {
 		this.enhanceForgeInlineControls();
 		this.updateStaticForgeUIForTemplate();
 		this.bindSaveMenuInteractions();
+        this.updateNativeModelOptions();
 
 		// The selected card can change without remounting Forge. Refresh the
 		// payload after the template has prepared its live asset definitions.
@@ -4591,52 +4654,155 @@ ForgeWorkspace.prototype = {
 		return false;
 	},
 
-	bindNativeModelManager: function () {
+    // Acquisition is distinct from the installed-model manifest. A pending
+    // model is a menu action/status, never a selectable inference model.
+    updateNativeModelOptions: function () {
+        if (window.CINTERFORGE_HOST_MODE !== "Terminal" || !this._forgeWorkspaceActive) return;
+        const source = 'select[data-cinterui-source="generative_models"], select[data-source="generative_models"]';
+        for (const select of document.querySelectorAll(source)) {
+            const selected = select.value;
+            select.querySelectorAll('[data-native-model-action]').forEach(option => option.remove());
+            const installedOptions = Array.from(select.options).filter(option => !option.disabled);
+            if (!installedOptions.length) {
+                const placeholder = new Option("No installed models", "");
+                placeholder.disabled = true;
+                placeholder.dataset.nativeModelAction = "placeholder";
+                select.add(placeholder, 0);
+            }
+            const add = (value, label, disabled, title) => {
+                const option = new Option(label, value);
+                option.dataset.nativeModelAction = value;
+                option.disabled = disabled;
+                if (title) option.title = title;
+                select.add(option, installedOptions.length ? 0 : 1);
+            };
+            if (this._nativeModelStatusError) {
+                add("__forge_model_status__", "Model download status unavailable · Retry", false, this._nativeModelStatusError);
+            } else if (!this._nativeModelStatus) {
+                add("__forge_model_status__", "Checking image generation models…", true);
+            } else for (const model of this._nativeModelStatus) {
+                if (model.installed && installedOptions.some(option => option.value === model.id)) continue;
+                const job = model.job || {};
+                const running = job.state === "running";
+                const total = job.total_bytes, done = job.downloaded_bytes;
+                const progress = Number.isFinite(total) && total > 0 && Number.isFinite(done)
+                    ? (done === total ? "100% · Verifying…" : Math.floor(100 * done / total) + "% · " + (done / 1048576).toFixed(0) + "/" + (total / 1048576).toFixed(0) + " MB")
+                    : "Preparing download…";
+                const label = model.name + " · " + (model.installed ? "Installed · refreshing…" : running ? progress : job.state === "failed" ? "Download failed · Retry" : "Download");
+                add("__forge_acquire__" + model.id, label, running || model.installed, job.message);
+            }
+            // Restore the real selection after rebuilding status options.
+            const prior = installedOptions.find(option => option.value === selected) || installedOptions[0];
+            select.value = prior ? prior.value : "";
+            if (!select._forgeNativeModelActionBound) {
+                select._forgeNativeModelActionBound = true;
+                select.addEventListener("change", event => {
+                    const option = select.selectedOptions[0];
+                    if (!option || !option.dataset.nativeModelAction) return;
+                    event.stopImmediatePropagation();
+                    const action = option.dataset.nativeModelAction;
+                    const card = this.gCinter.gCurrentControlCard;
+                    const previous = card && card.metadata && (card.metadata.model_preset || card.metadata.model_id);
+                    const real = Array.from(select.options).filter(item => !item.dataset.nativeModelAction && !item.disabled);
+                    select.value = (real.find(item => item.value === previous) || real[0] || {}).value || "";
+                    if (action === "__forge_model_status__") this._loadNativeForgeModels && this._loadNativeForgeModels();
+                    else if (action.startsWith("__forge_acquire__")) this._loadNativeForgeModels && this._loadNativeForgeModels(action.slice("__forge_acquire__".length));
+                }, true);
+            }
+        }
+    },
+
+    bindNativeModelManager: function () {
+        if (window.CINTERFORGE_HOST_MODE !== "Terminal") return;
         const panel = document.getElementById("forge-native-model-manager");
-        if (!panel || window.CINTERFORGE_HOST_MODE !== "Terminal") return;
-        panel.hidden = false;
-        const list = panel.querySelector("#forge-native-model-list");
-        const status = panel.querySelector("#forge-native-model-status");
+        if (panel) panel.hidden = false;
+        const list = panel && panel.querySelector("#forge-native-model-list");
+        const status = panel && panel.querySelector("#forge-native-model-status");
         const url = "/card-service/native/forge-models";
-        const completed = this._completedNativeModelJobs || (this._completedNativeModelJobs = new Set());
         const token = this._forgeEnterToken;
-        const current = () => panel.isConnected && token === this._forgeEnterToken;
-        const report = error => { if (current()) status.textContent = String(error && error.message || error); console.error("[Forge.ModelAcquisition]", error); };
-        const load = async (modelId) => {
+        const current = () => this._forgeWorkspaceActive && token === this._forgeEnterToken;
+        this._nativeModelStatus = null;
+        this._nativeModelStatusError = "";
+        let busy = false, timer = null, autoChecked = false;
+        const report = error => {
+            if (current()) {
+                this._nativeModelStatusError = String(error && error.message || error);
+                if (status) status.textContent = this._nativeModelStatusError;
+                this.updateNativeModelOptions();
+            }
+            console.error("[Forge.ModelAcquisition]", error);
+        };
+        const request = async modelId => {
             const response = await fetch(url, modelId ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({model_id: modelId})} : {cache: "no-store"});
             const data = await response.json();
-            if (!response.ok || !data.ok) throw new Error(data.error || "Model acquisition HTTP " + response.status);
-            if (!current()) return;
-            list.replaceChildren();
-            let running = false;
-            for (const model of data.models) {
-                const row = document.createElement("div");
-                row.setAttribute("role", "listitem");
-                const label = document.createElement("p");
-                label.textContent = model.name;
-                const button = document.createElement("button");
-                button.type = "button";
-                const job = model.job || {};
-                running = running || job.state === "running";
-                button.disabled = model.installed || job.state === "running";
-                button.textContent = model.installed ? "Installed" : job.state === "running" ? "Installing…" : "Install";
-                button.addEventListener("click", () => { button.disabled = true; load(model.id).catch(report); });
-                row.append(label, button);
-                if (job.message) {
-                    const message = document.createElement("p");
-                    message.textContent = job.message;
-                    row.appendChild(message);
-                }
-                list.appendChild(row);
-                if (job.state === "complete" && !completed.has(model.id)) {
-                    completed.add(model.id);
-                    await this.getForgeInstalledContentService().refreshAfterNativeModelInstall();
-                    if (current()) status.textContent = "Model available in the generation menu; inference not yet verified.";
-                }
-            }
-            if (running && current()) setTimeout(() => { if (current()) load().catch(report); }, 1500);
+            if (!response.ok || !data.ok || !Array.isArray(data.models)) throw new Error(data.error || "Model acquisition HTTP " + response.status);
+            return data.models;
         };
-        load().catch(report);
+        const load = async modelId => {
+            if (!current() || busy) return;
+            clearTimeout(timer);
+            busy = true;
+            try {
+                let models = await request(modelId);
+                if (!current()) return;
+                // Automatically initiate only the default native generation
+                // model, once on entry. Failed jobs require an explicit retry.
+                if (!autoChecked) {
+                    autoChecked = true;
+                    const defaultModel = models.find(model => model.id === "mitsua-diffusion-one");
+                    if (defaultModel && !defaultModel.installed && !(defaultModel.job || {}).state) {
+                        this._nativeModelStatus = models;
+                        this.updateNativeModelOptions();
+                        models = await request(defaultModel.id);
+                    }
+                }
+                if (!current()) return;
+                this._nativeModelStatus = models;
+                this._nativeModelStatusError = "";
+                this.updateNativeModelOptions();
+                if (list) list.replaceChildren();
+                let running = false;
+                for (const model of models) {
+                    const job = model.job || {};
+                    running = running || job.state === "running";
+                    if (list) {
+                        const row = document.createElement("div");
+                        row.setAttribute("role", "listitem");
+                        const label = document.createElement("p");
+                        label.textContent = model.name;
+                        const button = document.createElement("button");
+                        button.type = "button";
+                        button.disabled = model.installed || job.state === "running";
+                        button.textContent = model.installed ? "Installed" : job.state === "running" ? "Downloading…" : job.state === "failed" ? "Retry" : "Download";
+                        button.addEventListener("click", () => load(model.id));
+                        row.append(label, button);
+                        if (job.message) {
+                            const message = document.createElement("p");
+                            message.textContent = job.message;
+                            row.appendChild(message);
+                        }
+                        list.appendChild(row);
+                    }
+                    if (model.installed) {
+                        const installedRows = this.gCinter.cinteruiSources && this.gCinter.cinteruiSources.generative_models || [];
+                        if (!installedRows.some(row => row.id === model.id)) {
+                            await this.getForgeInstalledContentService().refreshAfterNativeModelInstall();
+                            if (!current()) return;
+                            await this.RefreshInstalledFeatureMenus(false);
+                            if (!current()) return;
+                            const rows = this.gCinter.cinteruiSources && this.gCinter.cinteruiSources.generative_models || [];
+                            if (!rows.some(row => row.id === model.id)) throw new Error("Downloaded model not yet present in installed inventory; retry status refresh");
+                        }
+                        if (status) status.textContent = "Model available in the generation menu.";
+                    }
+                }
+                this.updateNativeModelOptions();
+                if (running && current()) timer = setTimeout(() => load(), 1000);
+            } catch (error) { report(error); }
+            finally { busy = false; }
+        };
+        this._loadNativeForgeModels = load;
+        load();
     },
 
 	getForgeInstalledContentService: function () {
@@ -4671,7 +4837,7 @@ ForgeWorkspace.prototype = {
 			}
 			return Object.assign({}, row);
 		});
-		if (!this.getSelectableForgeMenuRows(committed).length) {
+		if (!this.getSelectableForgeMenuRows(committed).length && !(window.CINTERFORGE_HOST_MODE === "Terminal" && sourceId === "generative_models")) {
 			throw new Error("Forge menu source '" + sourceId + "' contains no selectable rows.");
 		}
 
@@ -4934,10 +5100,14 @@ ForgeWorkspace.prototype = {
 		var card = (this.gCinter && this.gCinter.gCurrentControlCard) ? this.gCinter.gCurrentControlCard : this.ensureDraftControlCard();
 		var selectedModel = null;
 		return this.loadForgeModelMenu(force === true).then((models) => {
+			if (window.CINTERFORGE_HOST_MODE === "Terminal" && !this.getSelectableForgeMenuRows(models).length) {
+                this.gCinter.cinteruiSources.style_presets = [];
+                return [];
+            }
 			selectedModel = this.applyForgeModelSelection(card, this.resolveSelectedForgeModelRow(card, models));
 			return this.loadForgeStyleMenu(selectedModel, force === true);
 		}).then((styles) => {
-			this.normalizeForgeStyleSelection(card, styles);
+			if (selectedModel) this.normalizeForgeStyleSelection(card, styles);
 			card.json_string = JSON.stringify(card.metadata || {});
 			this._forgeInventoryRefreshPending = false;
 			return { card: card, model: selectedModel, styles: styles };
@@ -4959,7 +5129,8 @@ ForgeWorkspace.prototype = {
 
 			var card = result.card;
 			this.refreshForgeSelectControl("generative_models", card.metadata.model_preset || card.metadata.model_id);
-			this.refreshForgeSelectControl("style_presets", card.metadata.style_preset);
+			if (document.querySelector('select[data-cinterui-source="style_presets"], select[data-source="style_presets"]')) this.refreshForgeSelectControl("style_presets", card.metadata.style_preset);
+            this.updateNativeModelOptions();
 			this.SyncHiddenGenerateFields(document);
 			console.info("[Forge.Menu] incremental inventory refresh committed", {
 				id: refreshId,

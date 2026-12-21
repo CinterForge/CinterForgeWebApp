@@ -888,6 +888,12 @@ CinterCardIO.prototype = {
                     entry.dataUrl = dataUrl;
                     entry.dataURL = dataUrl;
                 }
+                // Retain native binary bytes for a portable Experience model.
+                // Its next Save must not fetch a local library path or a data:
+                // URL (which may be blocked by the native WebView CSP).
+                if (role === "experience-model" && bytes.length) {
+                    entry.blob = new Blob([bytes], { type: mime });
+                }
                 normalizedAssets.push(entry);
 
                 if (type === "card_thumbnail" || role.indexOf("cardthumb") >= 0) {

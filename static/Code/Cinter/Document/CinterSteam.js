@@ -527,8 +527,10 @@ CinterSteam.prototype.installedContent = function () {
     return {
         loadManifest: function (force) { return self.loadNativeFeatureInventory(force); },
         refreshAfterNativeModelInstall: function () {
-            self._nativeFeatureInventoryInvalidated = true;
-            return self.loadNativeFeatureInventory(true).then(function (inventory) {
+            return Promise.resolve(self._nativeFeatureInventoryPromise).then(function () {
+                self._nativeFeatureInventoryInvalidated = true;
+                return self.loadNativeFeatureInventory(true);
+            }).then(function (inventory) {
                 if (!inventory || inventory.ok === false) throw new Error(inventory && inventory.error || 'Native model inventory refresh failed');
                 return inventory;
             });

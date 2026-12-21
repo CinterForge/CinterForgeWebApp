@@ -1397,6 +1397,8 @@ Cinter.InitializedCinterServer = function (callback) {
                             self.app_mode === "Desktop" && app_mode.entitlement_policy === "developer";
                         self.gDesktopFullAccess = self.gDesktopDevelopmentAccess &&
                             app_mode.workspace_access === "Full";
+                        self.gDesktopEntitlementTest = self.gDesktopDevelopmentAccess && app_mode.test_mode === true;
+                        self._entitlementRevision = app_mode.revision;
                         self.gWorkspaceCapabilities = app_mode.capabilities || {};
                         self.gWebExecutionMode = self.Web.enabled && app_mode.execution_mode === "dev" &&
                             app_mode.entitlement_policy === "developer" && app_mode.local_preview === true &&
@@ -2279,7 +2281,10 @@ Cinter.InitializeWorkspaces = function (callback) {
         this.gWorkspaces["Identifire"].init(self, self.gWorkspaceSettings["Identifire"]["workspaces"], () => {
             this.gWorkspaces["Lobby"].init(self, self.gWorkspaceSettings["Lobby"]["workspaces"], () => {
                 console.log('[CinterForgeRuntime] workspace initialization complete', { workspaces: Object.keys(self.gWorkspaces || {}) });
-                callback()
+                callback();
+                if (self.gDesktopDevelopmentAccess && !self._entitlementPoll) {
+                    self._entitlementPoll = window.setInterval(() => self.RefreshDevelopmentEntitlements(), 1000);
+                }
             })
         })
     })
@@ -2419,10 +2424,65 @@ Cinter.IsWorkspaceAvailable = function (entry) {
     if (!full && !flags.includes(this.app_mode)) return false;
     if (entry.nativeWorkspace && !entry.sharedWorkspace && !desktop) return false;
     if (entry.entitlement && this.app_mode !== "Web") {
-        return Boolean((desktop && this.gDesktopDevelopmentAccess) ||
-            (this.gDesktopEntitlements && this.gDesktopEntitlements.has(entry.entitlement)));
+        const capability = ({"code-editor": "code", converter: "media"})[entry.entitlement] || entry.entitlement;
+        return Boolean((desktop && this.gDesktopFullAccess) ||
+            (this.gDesktopEntitlements && (this.gDesktopEntitlements.has(capability) || this.gDesktopEntitlements.has(entry.entitlement))));
     }
     return true;
+};
+
+// The native owner is authoritative; the browser never grants itself a SKU.
+Cinter.ApplyDevelopmentEntitlements = function (snapshot) {
+    if (!this.gDesktopDevelopmentAccess || !snapshot || !Array.isArray(snapshot.entitlements) ||
+        !Number.isInteger(snapshot.revision) || snapshot.revision <= (this._entitlementRevision ?? -1)) return;
+    // gWorkspaces is replaced by InitializeWorkspaces with live instances.
+    // The retained master registry is the navigation metadata for this lifetime.
+    const entries = this.gOriginalWorkspacesJSON?.workspaces;
+    const switcher = this.gComponents?.WorkspaceSwitcher;
+    if (!Array.isArray(entries) || !switcher) throw new Error("Entitlement navigation is not initialized");
+    this.gDesktopEntitlementTest = snapshot.test_mode === true;
+    this.gDesktopFullAccess = !this.gDesktopEntitlementTest;
+    this.gDesktopEntitlements = new Set(snapshot.entitlements);
+    this.gActiveWorkspaces = entries.filter(entry => this.IsWorkspaceAvailable(entry)).map(entry => entry.name);
+    entries.forEach((entry, index) => {
+        if (!this.gActiveWorkspaces.includes(entry.name)) switcher?.RemoveSession(entry.name);
+        else this.EnsureWorkspaceControl(entry.name, "workspaceBtn" + index,
+            entry.png ? "./Code/Workspaces/" + entry.name + "/" + entry.png : "");
+    });
+    // Keep canonical static order, ahead of the independent native session tabs.
+    if (switcher?.track) {
+        const fragment = document.createDocumentFragment();
+        entries.forEach((entry, index) => {
+            const control = document.getElementById("workspaceBtn" + index);
+            if (control && this.gActiveWorkspaces.includes(entry.name)) fragment.appendChild(control);
+        });
+        switcher.track.prepend(fragment);
+    }
+    const current = this.gCurrentWorkspaceName;
+    if (entries.some(entry => entry.name === current) && !this.gActiveWorkspaces.includes(current)) {
+        this.WorkspaceButtonClicked("Terminal");
+    }
+    // Only acknowledge a revision after the controls have been reconciled.
+    // A failed projection must be retried even if the server revision is unchanged.
+    this._entitlementRevision = snapshot.revision;
+    window.dispatchEvent(new Event("cinterforge-entitlements-changed"));
+    window.CinterStorePanel?.refreshTestMode();
+};
+
+Cinter.RefreshDevelopmentEntitlements = async function () {
+    if (this._entitlementRefreshInFlight) return;
+    this._entitlementRefreshInFlight = true;
+    try {
+        const response = await fetch("/api/dev/entitlements", {cache: "no-store", credentials: "same-origin"});
+        if (!response.ok) throw new Error("Entitlement test HTTP " + response.status);
+        this.ApplyDevelopmentEntitlements(await response.json());
+        this._entitlementRefreshError = false;
+    } catch (error) {
+        if (!this._entitlementRefreshError) console.error("[Cinter] entitlement test refresh failed", error);
+        this._entitlementRefreshError = true;
+    } finally {
+        this._entitlementRefreshInFlight = false;
+    }
 };
 
 Cinter.RenderSharedWorkspace = function (entry, navigation) {
@@ -2500,6 +2560,7 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
             for (const [id, button] of buttons) button.setAttribute("aria-pressed", String(id === mode));
             const tool = modes.find(item => item.mode === mode);
             if (!tool) throw new Error("Unknown Media mode: " + mode);
+            this._lastMediaMode = mode;
             subtitle.textContent = {suite: "Creative Suite", search: "Asset Search", convert: "FFmpeg · ImageMagick · Assimp"}[mode];
             if (mode === "suite") {
                 const suite = document.createElement("section");
@@ -2594,7 +2655,7 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
             buttons.set(tool.mode, button);
             actions.append(button);
         }
-        show(entry.defaultTool || "convert");
+        show(modes.some(tool => tool.mode === this._lastMediaMode) ? this._lastMediaMode : (entry.defaultTool || "convert"));
         return;
     }
     if (entry.name === "Publish" && nativeHost) {
@@ -2896,6 +2957,7 @@ Cinter.WorkspaceButtonClicked = function (buttonName) {
     });
 
     this.gCurrentWorkspace = buttonName;
+    desktop?.recordWorkspace(buttonName);
 
     if (this.gWorkspaceButtonsVisible == false && workspaceSwitcherEl) {
         workspaceSwitcherEl.style.display = 'none';

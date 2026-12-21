@@ -91,9 +91,11 @@
         find('[data-store-status]').textContent = message;
     }
 
+    const testMode = () => window.CINTERFORGE_DESKTOP_HOST === true && window.Cinter?.gDesktopEntitlementTest === true;
+
     function updateMode() {
         if (!panel) return;
-        find('[data-store-mode]').textContent = backend
+        find('[data-store-mode]').textContent = testMode() ? 'ENTITLEMENT TEST · No payment · Test grants only' : backend
             ? 'Preview prices · final price confirmed by checkout'
             : 'Store preview · no payment or entitlement changes';
     }
@@ -174,10 +176,10 @@
                 <span><strong>${esc(catalog.products[sku].name)}</strong><br><button type="button" data-store-remove="${esc(sku)}" ${busy ? 'disabled' : ''}>Remove</button></span>
                 <strong>${money(catalog.products[sku].price)}</strong></div>`).join('') : '<p>Your cart is empty.</p>'}
             <div data-store-cart-line><strong>Preview total</strong><strong>${money(cart.total())}</strong></div>
-            <p>${backend?.checkout ? 'The commerce service confirms final prices and eligibility. Entitlements are granted only by the server.' : 'Demo checkout only. No payment, account or entitlement changes.'}</p>
+            <p>${testMode() ? 'Test checkout only. The local development owner grants test licenses; no real payment or account changes.' : backend?.checkout ? 'The commerce service confirms final prices and eligibility. Entitlements are granted only by the server.' : 'Demo checkout only. No payment, account or entitlement changes.'}</p>
             <div data-store-view-actions>
                 <button type="button" data-store-action="home">Continue browsing</button>
-                ${items.length ? `<button type="button" data-store-action="checkout" ${busy ? 'disabled' : ''}>${busy ? 'Processing…' : backend?.checkout ? 'Continue to checkout' : 'Demo checkout'}</button>` : ''}
+                ${items.length ? `<button type="button" data-store-action="checkout" ${busy ? 'disabled' : ''}>${busy ? 'Processing…' : testMode() ? 'Test checkout' : backend?.checkout ? 'Continue to checkout' : 'Demo checkout'}</button>` : ''}
             </div>`);
     }
 
@@ -237,8 +239,32 @@
         showCart();
     }
 
-    function checkout() {
+    async function checkout() {
         if (busy || !cart.items().length) return;
+        if (testMode()) {
+            busy = true;
+            showCart();
+            try {
+                const response = await fetch('/api/dev/entitlements', {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({action: 'checkout', skus: cart.items()})
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'Test checkout failed');
+                window.Cinter.ApplyDevelopmentEntitlements(result);
+                cart.clear();
+                updateCart();
+                showView('demo-complete', 'Test checkout complete', '<p>Test licenses granted. No payment or real account changes.</p><div data-store-view-actions><button type="button" data-store-action="home">Return to Store</button></div>');
+                notify('');
+            } catch (error) {
+                notify('Test checkout failed: ' + error.message);
+            } finally {
+                busy = false;
+                if (currentView === 'cart') showCart();
+            }
+            return;
+        }
         if (backend?.checkout) return invokeBackend('checkout', {skus: cart.items()});
         demoEvent({action: 'checkout-demo', skus: cart.items(), demo: true});
         cart.clear();
@@ -283,6 +309,10 @@
     window.CinterStorePanel = {
         open,
         close,
+        refreshTestMode() {
+            updateMode();
+            if (!busy && panel?.open && currentView === 'cart') showCart();
+        },
         setBackend(adapter) {
             if (busy) throw new Error('Cannot change Store backend during a request');
             if (adapter !== null && (!adapter || typeof adapter.checkout !== 'function' || typeof adapter.getTerminal !== 'function')) {

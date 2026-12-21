@@ -384,6 +384,7 @@
     },
     {
       "name": "Identifire",
+      "entitlement": "identifire",
       "json": "../../../Code/Workspaces/Identifire/Identifire.json",
       "html": "Identifire.html",
       "png": "../../../Assets/Images/Identifire.png",
@@ -397,6 +398,7 @@
     },
     {
       "name": "Vault",
+      "entitlement": "vault",
       "png": "../../../Assets/Images/Vault.png",
       "featureFlag": [
         "Desktop",

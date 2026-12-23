@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import hmac
 from functools import lru_cache
 from http import HTTPStatus
 from http.client import HTTPConnection, HTTPException
@@ -55,6 +56,9 @@ _LOCAL_SITE: Path | None = None
 _LOCAL_WEBSITE: Path | None = None
 # Only main() may enable Dev. Hosted WSGI always uses Website policy.
 _LOCAL_EXECUTION_MODE = "website"
+_LOCAL_ACCOUNT_POLICY = False
+_LOCAL_PUBLIC_ORIGIN = None
+_LOCAL_ACCOUNT_OWNER = None
 _LOCAL_LOBBY_SOURCE: Path | None = None
 _LOCAL_LOBBY_PROJECT: Path | None = None
 LOBBY_PROJECT_MANIFEST_URL = os.environ.get("CINTERFORGE_LOBBY_PROJECT_MANIFEST_URL", "").strip()
@@ -612,7 +616,7 @@ def project_preview_response(environ,start_response,route):
         origin = environ.get('HTTP_HOST','')
         if not re.fullmatch(r'[A-Za-z0-9.-]+(?::[0-9]+)?',origin): raise ValueError('Invalid host')
         scheme = environ.get('wsgi.url_scheme','http')
-        scope = scheme+'://'+origin+'/code/preview/'+token+'/'
+        scope = (_LOCAL_PUBLIC_ORIGIN or scheme+'://'+origin)+'/code/preview/'+token+'/'
         headers=[('Content-Type',mime),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','no-referrer'),('Access-Control-Allow-Origin','null'),('Accept-Ranges','bytes'),('Content-Security-Policy',f"sandbox allow-scripts allow-forms allow-downloads; default-src 'none'; script-src {scope} 'unsafe-inline' 'wasm-unsafe-eval'; style-src {scope} 'unsafe-inline'; img-src {scope} https: data: blob:; font-src {scope} data:; media-src {scope} https: data: blob:; connect-src {scope} https:; worker-src {scope} blob:; frame-src {scope}; form-action {scope}; base-uri 'none'; object-src 'none'; frame-ancestors 'self'")]
         status=200
         range_header=environ.get('HTTP_RANGE') if method=='GET' else None
@@ -869,6 +873,16 @@ def application(environ, start_response):
     params = parse_qs(environ.get("QUERY_STRING", ""), keep_blank_values=True)
     route = _requested_route(environ, params)
     method = environ.get("REQUEST_METHOD", "GET").upper()
+    # The legacy standalone WSGI/CGI API has no account session authority.
+    # Never let it bypass the live gateway's paid Code authorization via
+    # the direct route, trailing slash, or the legacy route= parameter.
+    normalized = '/' + route.strip('/')
+    if (normalized in ('/code/command', '/host/code-workspace') or
+            normalized.startswith('/code/preview/')):
+        trusted_gateway = (_LOCAL_ACCOUNT_POLICY and _LOCAL_ACCOUNT_OWNER and
+            hmac.compare_digest(environ.get('HTTP_X_CINTER_RUNTIME_OWNER', ''), _LOCAL_ACCOUNT_OWNER))
+        if not trusted_gateway and not (_LOCAL_EXECUTION_MODE == 'dev' and not _LOCAL_ACCOUNT_POLICY and _local_origin(environ)):
+            return _respond(environ, start_response, *_json_response(403, {'error':'Account gateway required'}))
     try:
         length = min(max(int(environ.get("CONTENT_LENGTH") or "0"), 0), 8192)
     except ValueError:
@@ -1011,6 +1025,11 @@ def _converter_proxy(environ, start_response, path):
 def _local_application(environ, start_response):
     """Serve the *staged* website and API from the same local HTTP origin."""
     path = environ.get('PATH_INFO', '/')
+    # In account-policy testing only the account-aware gateway may reach this
+    # internal runtime. A loopback port is not itself authorization.
+    if _LOCAL_ACCOUNT_POLICY and (not _LOCAL_ACCOUNT_OWNER or not hmac.compare_digest(
+            environ.get('HTTP_X_CINTER_RUNTIME_OWNER', ''), _LOCAL_ACCOUNT_OWNER)):
+        return _respond(environ, start_response, *_json_response(403, {'error':'Account gateway required'}))
     if path == _CONVERTER_API or path.startswith(_CONVERTER_API + '/'):
         return _converter_proxy(environ, start_response, path)
     if path == '/api/search':
@@ -1028,12 +1047,12 @@ def _local_application(environ, start_response):
                         '/Code/Workspaces/app_mode.json', '/websites/dev/Code/Workspaces/app_mode.json'):
                 if route == '/api/initialize':
                     config = _web_initialization()
-                    config.update(execution_mode='dev', entitlement_policy='developer', local_preview=True)
+                    config.update(execution_mode='dev', entitlement_policy='account' if _LOCAL_ACCOUNT_POLICY else 'developer', local_preview=True)
                     status, headers, payload = _json_response(200, config)
                 elif route in ('/api/health', '/api/capabilities'):
                     status, headers, payload = dispatch(route, method)
                     config = json.loads(payload)
-                    config.update(execution_mode='dev', entitlement_policy='developer', local_preview=True)
+                    config.update(execution_mode='dev', entitlement_policy='account' if _LOCAL_ACCOUNT_POLICY else 'developer', local_preview=True)
                     # These flags describe actual public API operations, not
                     # hypothetical installation or inference availability.
                     status, headers, payload = _json_response(status, config)

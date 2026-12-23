@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parent
 SERVER = ROOT.parent / 'CinterForgeServer'
@@ -17,6 +18,9 @@ PYTHON = ENV / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
 DATABASE = HOSTED / 'Data/ucreg.sqlite3'
 REQUIREMENTS = SERVER / 'cf/hosted/requirements.txt'
 LIVE = BUILDS / 'Intermediates/WebApps/Live'
+RESTRICTED = BUILDS / 'Intermediates/WebApps/Restricted'
+RESTRICTED_SITE = RESTRICTED / 'Site'
+LOCAL_ORIGIN = 'http://localhost:20380'
 WEBAPP_PORT = 20380
 UCREG_PORT = 20350
 HUGO_PORT = 20381
@@ -49,21 +53,35 @@ def require_environment():
     if not REQUIREMENTS.is_file():
         raise RuntimeError(f'Current sibling CinterForgeServer source required: {SERVER}')
     if not PYTHON.is_file():
-        raise RuntimeError('Run ./Cinter setup local first.')
+        if sys.version_info < (3, 11):
+            raise RuntimeError('Python 3.11 or newer is required.')
+        ENV.parent.mkdir(parents=True, exist_ok=True)
+        execute(sys.executable, '-m', 'venv', ENV)
+    # Older managed environments can predate bcrypt support. Repair only
+    # missing/incompatible hosted dependencies; no Hugo, native build or DB reset.
+    probe = ("import aiohttp, bcrypt, jwt, cryptography; from importlib.metadata import version; "
+             "from pathlib import Path; import sys; "
+             "pins = [line.split('==', 1) for line in Path(sys.argv[1]).read_text().splitlines() "
+             "if line.strip() and not line.lstrip().startswith('#')]; "
+             "sys.exit(0 if all(version(name.strip()) == pin.strip() for name, pin in pins) else 1)")
+    check = [str(PYTHON), '-B', '-c', probe, str(REQUIREMENTS)]
+    if subprocess.run(check, cwd=SERVER, capture_output=True).returncode:
+        print('[WebApp] Repairing hosted Python dependencies in the existing environment.', flush=True)
+        execute(PYTHON, '-m', 'pip', 'install', '-r', REQUIREMENTS)
+        execute(PYTHON, '-m', 'pip', 'check')
+        execute(*check, cwd=SERVER)
+
+
+def prepare_local():
+    """One managed account environment and database for both local hosts."""
+    require_environment()
+    execute(PYTHON, '-B', '-m', 'cf.hosted.ucreg', 'prepare-local',
+            '--database', DATABASE, cwd=SERVER)
 
 
 def setup():
-    if sys.version_info < (3, 11):
-        raise RuntimeError('Python 3.11 or newer is required.')
-    if not REQUIREMENTS.is_file():
-        raise RuntimeError(f'Current sibling CinterForgeServer source required: {SERVER}')
-    # Check Hugo before installing dependencies; do not require the native SDK.
     execute(hugo_tool(), 'version')
-    if not PYTHON.is_file():
-        ENV.parent.mkdir(parents=True, exist_ok=True)
-        execute(sys.executable, '-m', 'venv', ENV)
-    execute(PYTHON, '-m', 'pip', 'install', '-r', REQUIREMENTS)
-    execute(PYTHON, '-m', 'pip', 'check')
+    prepare_local()
     # Reuse the existing Server-owned acquisition only during explicit Setup.
     # Normal run never downloads a toolchain or builds native Terminal.
     execute(PYTHON, '-B', '-c',
@@ -81,13 +99,11 @@ def setup():
 
 def test():
     require_environment()
-    execute(PYTHON, '-B', '-m', 'unittest', 'cf.hosted.test_ucreg', '-v', cwd=SERVER)
+    execute(PYTHON, '-B', '-m', 'unittest', 'cf.hosted.test_hosted', 'cf.hosted.test_ucreg', '-v', cwd=SERVER)
 
 
-def run():
-    require_environment()
-    if not DATABASE.is_file():
-        raise RuntimeError('Create the local database once with ./Cinter initialize local --email YOUR_EMAIL.')
+def run(account_policy=False):
+    prepare_local()
     LIVE.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, HUGO_RESOURCEDIR=str(LIVE / 'Resources'), PYTHONDONTWRITEBYTECODE='1')
     # Hugo's dev assets and websocket are proxied at the real WebApp origin.
@@ -98,23 +114,60 @@ def run():
                str(WEBAPP_PORT), '--disableFastRender', '--destination', LIVE / 'Site',
                '--cacheDir', LIVE / 'Cache']
     execute(PYTHON, '-B', ROOT / 'runtime/live.py', '--database', DATABASE,
-            '--builds', BUILDS, '--', *command, env=env)
+            '--builds', BUILDS, *(['--account-policy'] if account_policy else []), '--', *command, env=env)
+
+
+def build_restricted():
+    # Local static acceptance of the restricted browser surface. Never deploy.
+    prepare_local()
+    RESTRICTED.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='WebApp-', dir=RESTRICTED) as temporary:
+        candidate = Path(temporary) / 'Site'
+        env = dict(os.environ, HUGO_PARAMS_ACCOUNTGATEWAY='true', HUGO_RESOURCEDIR=str(RESTRICTED / 'Resources'))
+        execute(hugo_tool(), '--source', ROOT, '--environment', 'production', '--baseURL', LOCAL_ORIGIN+'/',
+                '--destination', candidate, '--cacheDir', RESTRICTED / 'Cache', env=env)
+        execute(PYTHON, '-B', ROOT/'runtime/stage_browser.py', '--builds', BUILDS, '--site', candidate, '--hugo', hugo_tool())
+        previous = Path(temporary) / 'Previous'
+        if RESTRICTED_SITE.exists(): RESTRICTED_SITE.rename(previous)
+        try: candidate.rename(RESTRICTED_SITE)
+        except BaseException:
+            if previous.exists(): previous.rename(RESTRICTED_SITE)
+            raise
+    print('[WebApp] Local restricted site: '+str(RESTRICTED_SITE), flush=True)
+
+
+def run_restricted():
+    # Always assemble from current source; never launch stale generated output.
+    build_restricted()
+    execute(PYTHON, '-B', ROOT/'runtime/live.py', '--restricted', '--database', DATABASE,
+            '--builds', BUILDS, '--site', RESTRICTED_SITE, '--origin', LOCAL_ORIGIN)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('verb', choices=('setup', 'test', 'initialize', 'run'))
+    parser.add_argument('verb', choices=('setup', 'prepare', 'test', 'initialize', 'run', 'build'))
     parser.add_argument('target', choices=('local',))
     parser.add_argument('--email')
+    policy = parser.add_mutually_exclusive_group()
+    policy.add_argument('--account-policy', action='store_true', help=argparse.SUPPRESS)
+    policy.add_argument('--restricted', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.verb != 'run' and (args.account_policy or args.restricted):
+        parser.error('Policy flags apply only to run local')
+    if args.verb == 'build':
+        build_restricted()
+        return
     if args.verb == 'initialize':
         require_environment()
         if not args.email:
             parser.error('initialize local requires --email')
         execute(PYTHON, '-B', '-m', 'cf.hosted.ucreg', 'initialize', '--database', DATABASE,
                 '--email', args.email, cwd=SERVER)
+    elif args.verb == 'run':
+        if args.restricted: run_restricted()
+        else: run(args.account_policy)
     else:
-        {'setup': setup, 'test': test, 'run': run}[args.verb]()
+        {'setup': setup, 'prepare': prepare_local, 'test': test}[args.verb]()
 
 
 if __name__ == '__main__':

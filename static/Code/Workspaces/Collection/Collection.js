@@ -110,6 +110,8 @@ CollectionWorkspace.prototype = {
   teardown: function () {
     try { console.log("[Collection] teardown() starting"); } catch (_) { }
     this._hostedCardFileBrowser?.destroy?.(); this._hostedCardFileBrowser = null;
+    if (this._hostedAccountListener) window.removeEventListener('cinterforge-account-changed', this._hostedAccountListener);
+    this._hostedAccountListener = null;
     this.invalidateCollectionRestore();
     this._collectionMountGeneration = (this._collectionMountGeneration || 0) + 1;
 
@@ -314,14 +316,11 @@ CollectionWorkspace.prototype = {
     // existing CardFileBrowser supplies the actual Pack gallery and grid.
     this._hostedCardFileBrowser = gallery;
     try {
-      const [catalog, response] = await Promise.all([
+      const [catalog] = await Promise.all([
         this.gCinter.Web.request('/api/packs'),
-        fetch('/api/v1/accounts/me', {credentials:'same-origin',cache:'no-store'})
+        this.gCinter.Accounts.refresh()
       ]);
-      if (response.status !== 401 && !response.ok) throw new Error('Account HTTP ' + response.status);
-      const account = response.ok ? await response.json() : null;
       if (!root.isConnected || this._collectionMountGeneration !== generation) return;
-      const owned = new Set(account?.owned_skus || []);
       const items = (catalog.packs || []).map(pack => {
         const name = pack.pack_title || pack.pack_name || pack.title || pack.name || pack.id;
         const url = pack.card_url || pack.image_url || pack.thumbnail_url || pack.public_url || '';
@@ -334,17 +333,29 @@ CollectionWorkspace.prototype = {
       const store = document.querySelector('[data-store-panel]');
       const products = store ? JSON.parse(store.dataset.storeCatalog || '{}').products || {} : {};
       const details = root.querySelector('#collection-under-viewer');
-      if (details) {
-        const heading = document.createElement('h3'); heading.className='panel-label'; heading.textContent='Account ownership';
-        const list = document.createElement('dl');
-        for (const sku of ['code','publisher','voxel','media','vault','identifire','developer','designer','collectors','studio']) {
-          const label = document.createElement('dt'); label.textContent = products[sku]?.title || products[sku]?.name || sku;
-          const value = document.createElement('dd'); value.textContent = account ? (owned.has(sku) ? 'Owned' : 'Not owned') : 'Sign in to check';
-          list.append(label,value);
+      const renderOwnership = () => {
+        if (!root.isConnected || this._collectionMountGeneration !== generation) {
+          window.removeEventListener('cinterforge-account-changed', renderOwnership); return;
         }
-        details.replaceChildren(heading,list);
-      }
-      this.gCinter.UpdateStatusBar(account ? 'CinterForge ID: ' + account.cinterforge_id + ' · personal Collection sync not connected' : 'Sign in at UCReg to see ownership.');
+        const state = this.gCinter.Accounts.state;
+        const account = state.account;
+        const owned = new Set(account?.owned_skus || []);
+        if (details) {
+          const heading = document.createElement('h3'); heading.className='panel-label'; heading.textContent='Account ownership';
+          const list = document.createElement('dl');
+          for (const sku of ['code','publisher','voxel','media','vault','identifire','developer','designer','collectors','studio']) {
+            const label = document.createElement('dt'); label.textContent = products[sku]?.title || products[sku]?.name || sku;
+            const value = document.createElement('dd'); value.textContent = account ? (owned.has(sku) ? 'Owned' : 'Not owned') : (state.status === 'offline' ? 'Account unavailable' : 'Sign in to check');
+            list.append(label,value);
+          }
+          details.replaceChildren(heading,list);
+        }
+        this.gCinter.UpdateStatusBar(account ? 'CinterForge ID: ' + account.cinterforge_id + ' · personal Collection sync not connected' : (state.status === 'offline' ? 'Account service unavailable.' : 'Sign in at UCReg to see ownership.'));
+      };
+      if (this._hostedAccountListener) window.removeEventListener('cinterforge-account-changed', this._hostedAccountListener);
+      this._hostedAccountListener = renderOwnership;
+      window.addEventListener('cinterforge-account-changed', renderOwnership);
+      renderOwnership();
     } catch (error) {
       if (root.isConnected && this._collectionMountGeneration === generation) {
         if (empty) empty.textContent = 'Pack catalog unavailable: ' + error.message;

@@ -180,6 +180,9 @@ UniverseWorkspace.prototype = {
 			this.gCinter.gUCIMode = "view";
 			this.BindUCRegPages();
 		} else if (e.type == "exit") {
+            if (this.ucRegAccountListener) window.removeEventListener('cinterforge-account-changed', this.ucRegAccountListener);
+            this.ucRegAccountListener = null;
+            this.ucRegSession = null;
 			this.publicRegistryEpoch++;
             this.registryCardView?.dispose();
             this.registryCardView = null;
@@ -529,7 +532,7 @@ UniverseWorkspace.PUBLIC_REGISTRY_URL = 'https://regzips.ucreg.io/reg/Cards.zip'
 const PublicRegistrySearch = (() => {
     let archiveUrl = '', archivePromise = null;
     const publishers = new Map();
-    const source = cinter => window.CINTERFORGE_DESKTOP_HOST === true || cinter.gWorkspaceLocalPreview === true
+    const source = cinter => window.CINTERFORGE_ACCOUNT_GATEWAY === true || window.CINTERFORGE_DESKTOP_HOST === true || cinter.gWorkspaceLocalPreview === true
         ? '/api/universe/public-registry' : UniverseWorkspace.PUBLIC_REGISTRY_URL;
     const codes = archive => [...new Set(Object.keys(archive.files)
         .map(name => /^Cards\/([A-Z0-9]{6})\/Cards\.csv$/.exec(name)).filter(Boolean).map(m => m[1]))].sort();
@@ -1119,7 +1122,7 @@ class RegistryCardView {
             await this.ready;
             if(this.disposed || epoch!==this.epoch) return;
             this.status.textContent='Loading Card image…';
-            const source=window.CINTERFORGE_LIVE_HUGO===true && !this.options.localImage ? '/api/universe/public-image?url='+encodeURIComponent(url) : url;
+            const source=(window.CINTERFORGE_LIVE_HUGO===true || window.CINTERFORGE_ACCOUNT_GATEWAY===true) && !this.options.localImage ? '/api/universe/public-image?url='+encodeURIComponent(url) : url;
             const fail=error=>{if(!this.disposed && epoch===this.epoch) {this.status.textContent='Card image unavailable: '+key+' — '+error.message; this.retry.hidden=false;}};
             const accepted=this.viewer.SetPrimaryCardImageURL(source,{publicCard:true,onLoad:()=>{
                 if(!this.disposed && epoch===this.epoch) {this.status.textContent=''; this.retry.hidden=true; this.fit();}
@@ -1181,7 +1184,7 @@ UniverseWorkspace.prototype.BindUCRegPages = function () {
         const button = form.querySelector('button');
         button.disabled = true;
         try {
-            await this.UCRegRequest('/api/login.php', {email: form.elements.email.value, password: form.elements.password.value});
+            await this.gCinter.Accounts.login(form.elements.email.value, form.elements.password.value);
             form.elements.password.value = '';
             await this.RefreshUCRegAccount(root);
         } catch (error) {
@@ -1190,12 +1193,28 @@ UniverseWorkspace.prototype.BindUCRegPages = function () {
     });
     signout.addEventListener('click', async () => {
         try {
-            const csrf = this.ucRegSession?.csrf_token;
-            if (!csrf) throw new Error('No current session');
-            await this.UCRegRequest('/api/logout.php', {}, csrf);
+            await this.gCinter.Accounts.logout();
             this.ucRegSession = null;
             await this.RefreshUCRegAccount(root);
         } catch (error) { root.querySelector('[data-ucreg-account-status]').textContent = error.message; }
+    });
+    const passwordForm = root.querySelector('[data-ucreg-password]');
+    if (passwordForm) passwordForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        const account = this.ucRegSession;
+        if (!account) return;
+        const button = passwordForm.querySelector('button');
+        button.disabled = true;
+        try {
+            await this.UCRegRequest('/api/v1/auth/password', {
+                current_password: passwordForm.elements.current_password.value,
+                new_password: passwordForm.elements.new_password.value
+            }, account.csrf_token);
+            passwordForm.reset();
+            await this.RefreshUCRegAccount(root);
+            root.querySelector('[data-ucreg-account-status]').textContent = 'Password changed. Sign in again.';
+        } catch (error) { root.querySelector('[data-ucreg-account-status]').textContent = error.message; }
+        finally { button.disabled = false; }
     });
     const userForm = root.querySelector('[data-ucreg-create-user]');
     userForm.addEventListener('submit', async event => {
@@ -1233,36 +1252,67 @@ UniverseWorkspace.prototype.BindUCRegPages = function () {
             status.textContent = result.changed ? 'License updated.' : 'No change to manual grants.';
             licenseForm.elements.reason.value = '';
             if (selected.id === session.id) {
-                const updated = await this.UCRegRequest('/api/me.php');
-                if (this.ucRegSession === session && root.isConnected) this.RenderUCRegOwned(root, updated);
+                await this.gCinter.Accounts.refresh();
+                if (this.ucRegSession === session && root.isConnected) await this.RefreshUCRegAccount(root);
             }
         } catch (error) { if (this.ucRegLicenseUser === selected) status.textContent = error.message; }
         finally { buttons.forEach(button => { button.disabled = false; }); }
     });
-    show('home');
+    const recoveryForm = root.querySelector('[data-ucreg-recovery]');
+    if (recoveryForm) recoveryForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        const selected = this.ucRegLicenseUser, account = this.ucRegSession;
+        if (!selected || account?.role !== 'admin') return;
+        const button = recoveryForm.querySelector('button'), status = recoveryForm.querySelector('[data-ucreg-recovery-status]');
+        button.disabled = true;
+        try {
+            const result = await this.UCRegRequest('/api/v1/admin/recovery', {
+                id:selected.id,current_password:recoveryForm.elements.current_password.value,
+                new_password:recoveryForm.elements.new_password.value,reason:recoveryForm.elements.reason.value
+            },account.csrf_token);
+            recoveryForm.reset();
+            status.textContent = 'Account recovered. Removed ' + result.identities_revoked + ' linked identities.';
+            if (selected.id === account.id) await this.RefreshUCRegAccount(root);
+        } catch(error) { status.textContent = error.message; }
+        finally { button.disabled = false; }
+    });
+    // Keep the open account page free of stale ownership after expiry, account
+    // changes or grants from another browser. Detach on workspace removal.
+    const onAccount = () => {
+        if (!root.isConnected) { window.removeEventListener('cinterforge-account-changed', onAccount); return; }
+        const current = this.gCinter.Accounts.state;
+        const previous = this.ucRegSession;
+        if (current.status !== 'authenticated' || !previous ||
+            previous.csrf_token !== current.account.csrf_token ||
+            JSON.stringify(previous.owned_skus) !== JSON.stringify(current.account.owned_skus) ||
+            JSON.stringify(previous.entitlements) !== JSON.stringify(current.account.entitlements) ||
+            JSON.stringify(previous.connected_providers) !== JSON.stringify(current.account.connected_providers)) {
+            if (!root.querySelector('[data-ucreg-page=login]').hidden)
+                void this.RenderUCRegAccountState(root, current);
+            else this.ucRegSession = null;
+        } else if (!root.querySelector('[data-ucreg-page=login]').hidden) {
+            // A changed snapshot may invalidate an in-flight provider query even
+            // when ownership and the session itself have not changed.
+            void this.RenderUCRegProviders(root, current);
+        }
+    };
+    if (this.ucRegAccountListener) window.removeEventListener('cinterforge-account-changed', this.ucRegAccountListener);
+    this.ucRegAccountListener = onAccount;
+    window.addEventListener('cinterforge-account-changed', onAccount);
+    show(new URLSearchParams(window.location.search).get('account') === '1' ? 'login' : 'home');
 };
 
-UniverseWorkspace.prototype.UCRegRequest = async function (path, body, csrf) {
-    const options = {credentials: 'same-origin', cache: 'no-store'};
-    if (body !== undefined) {
-        options.method = 'POST';
-        options.headers = {'Content-Type': 'application/json'};
-        if (csrf) options.headers['X-CSRF-Token'] = csrf;
-        options.body = JSON.stringify(body);
-    }
-    const response = await fetch(path, options);
-    let data;
-    try { data = await response.json(); }
-    catch (_) { throw new Error('UCReg returned an invalid response (HTTP ' + response.status + ')'); }
-    if (!response.ok || data.success === false) {
-        const error = new Error(data.error || 'UCReg request failed (HTTP ' + response.status + ')');
-        error.status = response.status;
-        throw error;
-    }
-    return data;
+UniverseWorkspace.prototype.UCRegRequest = function (path, body, csrf) {
+    return this.gCinter.Accounts.request(path, body, csrf);
 };
 
 UniverseWorkspace.prototype.RefreshUCRegAccount = async function (root) {
+    await this.gCinter.Accounts.refresh();
+    if (root.isConnected) await this.RenderUCRegAccountState(root, this.gCinter.Accounts.state);
+};
+
+UniverseWorkspace.prototype.RenderUCRegAccountState = async function (root, state) {
+    if (!root.isConnected) return;
     const status = root.querySelector('[data-ucreg-account-status]');
     const form = root.querySelector('[data-ucreg-login]');
     const logout = root.querySelector('[data-ucreg-logout]');
@@ -1270,34 +1320,105 @@ UniverseWorkspace.prototype.RefreshUCRegAccount = async function (root) {
     form.hidden = logout.hidden = users.hidden = true;
     root.querySelector('[data-ucreg-owned]').hidden = true;
     root.querySelector('[data-ucreg-license-panel]').hidden = true;
+    root.querySelector('[data-ucreg-user-rows]').replaceChildren();
     this.ucRegLicenseUser = null;
-    // Native credentials must go through the trusted system-browser bridge,
-    // not a password sent to a desktop's private loopback host.
-    if (window.CINTERFORGE_DESKTOP_HOST === true) {
-        status.textContent = 'Native account sign-in is not connected yet.';
-        return;
-    }
-    status.textContent = 'Checking account…';
-    try {
-        this.ucRegSession = await this.UCRegRequest('/api/me.php');
-        if (!root.isConnected) return;
-        status.textContent = this.ucRegSession.email + ' · ' + this.ucRegSession.cinterforge_id + ' · ' + this.ucRegSession.role;
+    this.ucRegSession = state.account || null;
+    const passwordForm = root.querySelector('[data-ucreg-password]');
+    if (passwordForm) passwordForm.hidden = state.status !== 'authenticated';
+    void this.RenderUCRegProviders(root, state);
+    if (state.status === 'authenticated') {
+        const account = this.ucRegSession;
+        status.textContent = account.email + ' · ' + account.cinterforge_id + ' · ' + account.role;
         logout.hidden = false;
-        this.RenderUCRegOwned(root, this.ucRegSession);
-        if (this.ucRegSession.role === 'admin') {
+        this.RenderUCRegOwned(root, account);
+        if (account.role === 'admin') {
             users.hidden = false;
             try { await this.RefreshUCRegUsers(root); }
-            catch (error) { root.querySelector('[data-ucreg-user-status]').textContent = error.message; }
+            catch (error) { if (this.ucRegSession === account && root.isConnected) root.querySelector('[data-ucreg-user-status]').textContent = error.message; }
         }
-    } catch (error) {
-        this.ucRegSession = null;
-        if (error.status === 401) { status.textContent = 'Sign in to your CinterForge account.'; form.hidden = false; }
-        else status.textContent = error.message;
+    } else if (state.status === 'anonymous' || state.status === 'expired') {
+        status.textContent = state.status === 'expired' ? 'Session expired. Sign in again.' : 'Sign in to your CinterForge account.';
+        form.hidden = false;
+    } else status.textContent = state.error || 'Checking account…';
+};
+
+UniverseWorkspace.prototype.RenderUCRegProviders = async function (root, state) {
+    const panel = root.querySelector('[data-ucreg-federation]');
+    if (!panel) return;
+    // The authored provider catalog is always visible. Only the server can
+    // advertise usable providers; a missing/failed discovery never enables one.
+    const render = this.ucRegProviderRender = {};
+    const current = () => root.isConnected && this.ucRegProviderRender === render && this.gCinter.Accounts.state === state;
+    const account = state.status === 'authenticated' ? state.account : null;
+    const ready = !!account || ['anonymous','expired'].includes(state.status);
+    const connected = new Set(account?.connected_providers || []);
+    const controls = Array.from(panel.querySelectorAll('[data-ucreg-provider]'));
+    const password = panel.querySelector('[data-ucreg-link-password]');
+    const input = password.querySelector('input');
+    const status = panel.querySelector('[data-ucreg-provider-status]');
+    const heading = panel.querySelector('[data-ucreg-provider-heading]');
+    const linked = panel.querySelector('[data-ucreg-linked]');
+    const actionLabel = button => (account ? 'Connect ' : 'Sign in with ') + button.dataset.label;
+    panel.hidden = false;
+    heading.textContent = account ? 'Connected accounts' : 'Sign in with';
+    linked.textContent = account ? 'Connected: ' + (controls.filter(b => connected.has(b.dataset.ucregProvider)).map(b => b.dataset.label).join(', ') || 'None') : 'Sign in with a previously connected identity.';
+    password.hidden = true;
+    input.value = '';
+    for (const button of controls) {
+        button.disabled = true;
+        button.onclick = null;
+        button.textContent = actionLabel(button) + ' — ' + (connected.has(button.dataset.ucregProvider) ? 'Connected' : 'Unavailable');
     }
+    status.textContent = ready ? 'Checking provider availability…' : state.status === 'offline' ? 'Provider availability could not be checked. Reconnect to try again.' : 'Checking account…';
+    if (!ready) return;
+    let result;
+    try {
+        result = await this.UCRegRequest('/api/v1/auth/providers');
+        if (!Array.isArray(result.providers)) throw new Error('Invalid provider response');
+    } catch (_) {
+        if (current()) status.textContent = 'Provider availability could not be checked. Reopen Login to try again.';
+        return;
+    }
+    if (!current()) return;
+    const configured = new Set(result.providers);
+    const enabled = [];
+    for (const button of controls) {
+        const provider = button.dataset.ucregProvider;
+        const available = configured.has(provider);
+        const isLinked = connected.has(provider);
+        button.textContent = actionLabel(button) + (isLinked ? ' — Connected' : '') + (available ? '' : ' — Not configured');
+        if (!available || isLinked) continue;
+        button.disabled = false;
+        enabled.push(button);
+        button.onclick = async () => {
+            if (!current() || button.disabled) return;
+            enabled.forEach(control => { control.disabled = true; });
+            try {
+                const response = await this.UCRegRequest('/api/v1/auth/start', {
+                    provider, mode:account ? 'link' : 'login',
+                    ...(account ? {current_password:input.value} : {})
+                }, account?.csrf_token);
+                if (!current()) return;
+                input.value = '';
+                window.location.assign(response.url);
+            } catch (error) {
+                if (!current()) return;
+                root.querySelector('[data-ucreg-account-status]').textContent = error.message;
+                enabled.forEach(control => { control.disabled = false; });
+            }
+        };
+    }
+    password.hidden = !account || enabled.length === 0;
+    status.textContent = controls.some(button => configured.has(button.dataset.ucregProvider))
+        ? 'Only configured providers are available.'
+        : 'Federated sign-in is not configured on this host. Use your CinterForge email and password.';
 };
 
 UniverseWorkspace.prototype.RefreshUCRegUsers = async function (root) {
-    const result = await this.UCRegRequest('/api/manage_users.php', {action: 'read'}, this.ucRegSession.csrf_token);
+    const session = this.ucRegSession;
+    if (!session || session.role !== 'admin') return;
+    const result = await this.UCRegRequest('/api/manage_users.php', {action: 'read'}, session.csrf_token);
+    if (!root.isConnected || this.ucRegSession !== session) return;
     const rows = root.querySelector('[data-ucreg-user-rows]');
     rows.replaceChildren();
     for (const user of result.data) {
@@ -1325,6 +1446,8 @@ UniverseWorkspace.prototype.OpenUCRegLicenses = async function (root, user) {
     const session = this.ucRegSession;
     if (!session || session.role !== 'admin') return;
     this.ucRegLicenseUser = user;
+    const recovery = root.querySelector('[data-ucreg-recovery]');
+    if (recovery) { recovery.reset(); recovery.querySelector('[data-ucreg-recovery-status]').textContent = ''; }
     const panel = root.querySelector('[data-ucreg-license-panel]');
     const form = panel.querySelector('form');
     const status = root.querySelector('[data-ucreg-license-status]');

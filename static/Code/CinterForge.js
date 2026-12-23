@@ -25,6 +25,94 @@ session type, template aliases, or template-card cache.
     global.Cinter = {};
 })();
 
+// Shared account state for both hosts. Same-origin native routes use the
+// Server-owned account API; this UI snapshot is never authorization.
+Cinter.Accounts = {
+    state: {status: "loading", account: null, error: ""},
+    epoch: 0,
+    pending: null,
+    changing: false,
+    publish(status, account = null, error = "") {
+        const next = {status, account, error};
+        if (JSON.stringify(this.state) === JSON.stringify(next)) return this.state;
+        this.state = next;
+        window.dispatchEvent(new Event("cinterforge-account-changed"));
+        return this.state;
+    },
+    async request(path, body, csrf) {
+        const options = {credentials: "same-origin", cache: "no-store"};
+        if (body !== undefined) {
+            options.method = "POST";
+            options.headers = {"Content-Type": "application/json"};
+            if (csrf) options.headers["X-CSRF-Token"] = csrf;
+            options.body = JSON.stringify(body);
+        }
+        const response = await fetch(path, options);
+        let data;
+        try { data = await response.json(); }
+        catch (_) { data = {}; }
+        if (!response.ok || data.success === false) {
+            const error = new Error(data.error || "Account HTTP " + response.status);
+            error.status = response.status;
+            throw error;
+        }
+        return data;
+    },
+    refresh() {
+        if (this.changing) return Promise.resolve(this.state);
+        if (this.pending) return this.pending;
+        const epoch = ++this.epoch;
+        const previous = this.state.status;
+        const task = (async () => {
+            try {
+                const account = await this.request("/api/me.php");
+                if (!account.cinterforge_id || !account.csrf_token || !Array.isArray(account.owned_skus) || !Array.isArray(account.entitlements))
+                    throw new Error("Invalid account snapshot");
+                if (epoch === this.epoch) this.publish("authenticated", account);
+            } catch (error) {
+                if (epoch === this.epoch) {
+                    const expired = previous === "authenticated" || previous === "expired" || previous === "offline";
+                    if (error.status === 401) this.publish(expired ? "expired" : "anonymous");
+                    else this.publish("offline", null, error.message);
+                }
+            }
+            return this.state;
+        })();
+        this.pending = task;
+        task.finally(() => { if (this.pending === task) this.pending = null; });
+        return task;
+    },
+    async change(path, body, csrf) {
+        if (this.changing) throw new Error("An account change is already in progress.");
+        this.changing = true;
+        ++this.epoch;
+        this.pending = null;
+        this.publish("loading");
+        try {
+            await this.request(path, body, csrf);
+            if (path === "/api/logout.php") this.publish("anonymous");
+        } finally {
+            this.changing = false;
+            // Re-read the actual cookie-backed session even if a mutation fails.
+            await this.refresh();
+        }
+        return this.state;
+    },
+    login(email, password) { return this.change("/api/login.php", {email, password}); },
+    logout() {
+        const csrf = this.state.account?.csrf_token;
+        if (!csrf) return Promise.reject(new Error("No current session"));
+        return this.change("/api/logout.php", {}, csrf);
+    },
+    start() {
+        if (this.started) return;
+        this.started = true;
+        this.refresh();
+        window.addEventListener("focus", () => this.refresh());
+        window.setInterval(() => { if (!document.hidden) this.refresh(); }, 15000);
+    }
+};
+
 /*
  * Public site capability adapter. The Registry serves the single Python API;
  * CDN origins serve the existing static application. The desktop continues to
@@ -42,6 +130,7 @@ Cinter.Web = {
         // localhost:1313; Python serves the API on the configured local port.
         // Production /api is forwarded by the hosting boundary to Namecheap.
         var siteAPI = window.CINTERFORGE_WEB_API_URL || "/api";
+        if (window.CINTERFORGE_ACCOUNT_GATEWAY === true) return "/api";
         if (window.CINTERFORGE_LIVE_HUGO === true) return siteAPI;
         var selected = new URLSearchParams(window.location.search).get("cinterApi");
         // The corporate website may have confirmed a local 20383 preview API before
@@ -62,6 +151,10 @@ Cinter.Web = {
     endpoint: function (route) {
         var script = this.apiBase();
         var parts = String(route || "").split("/").filter(Boolean);
+        if (window.CINTERFORGE_ACCOUNT_GATEWAY === true) {
+            if (parts[0] !== "api" || parts.some(p => p === "." || p === "..")) throw new Error("Invalid account API route");
+            return "/" + parts.join("/");
+        }
         var resource = parts[1] || "health";
         var params = "resource=" + encodeURIComponent(resource);
         if (resource === "packs" && parts[2]) {
@@ -1399,13 +1492,15 @@ Cinter.InitializedCinterServer = function (callback) {
                         self.gDesktopFullAccess = self.gDesktopDevelopmentAccess &&
                             app_mode.workspace_access === "Full";
                         self.gDesktopEntitlementTest = self.gDesktopDevelopmentAccess && app_mode.test_mode === true;
+                        self.gDesktopAccountPolicy = self.gDesktopDevelopmentAccess && app_mode.account_mode === true;
                         self._entitlementRevision = app_mode.revision;
                         self.gWorkspaceCapabilities = app_mode.capabilities || {};
                         self.gWebExecutionMode = self.Web.enabled && app_mode.execution_mode === "dev" &&
-                            app_mode.entitlement_policy === "developer" && app_mode.local_preview === true &&
+                            app_mode.local_preview === true &&
                             /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname)
                             ? "dev" : "website";
                         self.gWorkspaceLocalPreview = self.gWebExecutionMode === "dev";
+                        self.gWebFullAccess = self.gWorkspaceLocalPreview && app_mode.entitlement_policy === "developer";
                         document.body.setAttribute("data-execution-mode", self.Web.enabled
                             ? self.gWebExecutionMode : "terminal");
                         self.gActiveWorkspaces = [];
@@ -1774,6 +1869,11 @@ Cinter.UpdateProfileIdentityUI = function () {
     var profileButtonEl = document.getElementById("ProfileButton");
     var displayName = this.gSteamDisplayName || this.gSteamName || this.gSteamUser || "Steam User";
     var steamHash = this.gSteamIdHashed || this.gMachineNameHashed || "";
+    if (this.Web.enabled || window.CINTERFORGE_DESKTOP_HOST === true) {
+        const account = this.Accounts.state.account;
+        displayName = account?.email || "Signed out";
+        steamHash = account?.cinterforge_id || "";
+    }
 
     if (displayNameEl != null) {
         displayNameEl.textContent = displayName;
@@ -1803,6 +1903,13 @@ Cinter.InitializeApplication = function () {
     this.InitializeStage()
     this.InitializeComponents()
     this.InitializeWorkspaces(() => {
+        if (self.Web.enabled || window.CINTERFORGE_DESKTOP_HOST === true) {
+            window.addEventListener("cinterforge-account-changed", () => {
+                self.UpdateProfileIdentityUI();
+                if ((self.Web.enabled && !self.gWebFullAccess) || self.gDesktopAccountPolicy) self.ReconcileWorkspaceAccess();
+            });
+            self.Accounts.start();
+        }
         var self2 = self
         setTimeout(function () {
             const selection = self2.WorkspaceButtonClicked(self2.gOriginalWorkspacesJSON.current);
@@ -2450,14 +2557,18 @@ Cinter.IsWorkspaceAvailable = function (entry) {
     const flags = entry.featureFlag || [];
     const full = desktop && this.gDesktopFullAccess &&
         ["Terminal", "Collection", "Cinter", "Forge", "Identifire", "Vault", "Universe", "Code", "Publish", "Media", "Voxel"].includes(entry.name);
-    if (this.Web.enabled && !desktop && this.app_mode === "Web") {
-        return ["Terminal", "Collection", "Cinter", "Forge", "Universe", "Code", "Publish", "Media", "Voxel", "Identifire", "Vault"].includes(entry.name);
+    if (!desktop && this.Web?.enabled && this.app_mode === "Web") {
+        if (!["Terminal", "Collection", "Cinter", "Forge", "Universe", "Code", "Publish", "Media", "Voxel", "Identifire", "Vault"].includes(entry.name)) return false;
+        if (!entry.entitlement || this.gWebFullAccess) return true;
+        const capability = ({"code-editor": "code", converter: "media"})[entry.entitlement] || entry.entitlement;
+        return this.Accounts.state.status === "authenticated" && this.Accounts.state.account.entitlements.includes(capability);
     }
     if (desktop && this.gDesktopFullAccess && !full) return false;
     if (!full && !flags.includes(this.app_mode)) return false;
     if (entry.nativeWorkspace && !entry.sharedWorkspace && !desktop && !(this.Web.enabled && entry.name === "Terminal")) return false;
     if (entry.entitlement && this.app_mode !== "Web") {
         const capability = ({"code-editor": "code", converter: "media"})[entry.entitlement] || entry.entitlement;
+        if (desktop && this.gDesktopAccountPolicy) return this.Accounts.state.status === "authenticated" && this.Accounts.state.account.entitlements.includes(capability);
         return Boolean((desktop && this.gDesktopFullAccess) ||
             (this.gDesktopEntitlements && (this.gDesktopEntitlements.has(capability) || this.gDesktopEntitlements.has(entry.entitlement))));
     }
@@ -2470,12 +2581,19 @@ Cinter.ApplyDevelopmentEntitlements = function (snapshot) {
         !Number.isInteger(snapshot.revision) || snapshot.revision <= (this._entitlementRevision ?? -1)) return;
     // gWorkspaces is replaced by InitializeWorkspaces with live instances.
     // The retained master registry is the navigation metadata for this lifetime.
+    this.gDesktopEntitlementTest = snapshot.test_mode === true;
+    this.gDesktopAccountPolicy = snapshot.account_mode === true;
+    this.gDesktopFullAccess = !this.gDesktopEntitlementTest && !this.gDesktopAccountPolicy;
+    this.gDesktopEntitlements = new Set(snapshot.entitlements);
+    this.ReconcileWorkspaceAccess();
+    this._entitlementRevision = snapshot.revision;
+    window.CinterStorePanel?.refreshTestMode();
+};
+
+Cinter.ReconcileWorkspaceAccess = function () {
     const entries = this.gOriginalWorkspacesJSON?.workspaces;
     const switcher = this.gComponents?.WorkspaceSwitcher;
-    if (!Array.isArray(entries) || !switcher) throw new Error("Entitlement navigation is not initialized");
-    this.gDesktopEntitlementTest = snapshot.test_mode === true;
-    this.gDesktopFullAccess = !this.gDesktopEntitlementTest;
-    this.gDesktopEntitlements = new Set(snapshot.entitlements);
+    if (!Array.isArray(entries) || !switcher) return;
     this.gActiveWorkspaces = entries.filter(entry => this.IsWorkspaceAvailable(entry)).map(entry => entry.name);
     entries.forEach((entry, index) => {
         if (!this.gActiveWorkspaces.includes(entry.name)) switcher?.RemoveSession(entry.name);
@@ -2491,15 +2609,11 @@ Cinter.ApplyDevelopmentEntitlements = function (snapshot) {
         });
         switcher.track.prepend(fragment);
     }
-    const current = this.gCurrentWorkspaceName;
+    const current = this.gCurrentWorkspace || this.gCurrentWorkspaceName;
     if (entries.some(entry => entry.name === current) && !this.gActiveWorkspaces.includes(current)) {
         this.WorkspaceButtonClicked("Terminal");
     }
-    // Only acknowledge a revision after the controls have been reconciled.
-    // A failed projection must be retried even if the server revision is unchanged.
-    this._entitlementRevision = snapshot.revision;
     window.dispatchEvent(new Event("cinterforge-entitlements-changed"));
-    window.CinterStorePanel?.refreshTestMode();
 };
 
 Cinter.RefreshDevelopmentEntitlements = async function () {
@@ -2880,10 +2994,10 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
 
 Cinter.WorkspaceButtonClicked = function (buttonName) {
     const desktop = window.CinterForgeDesktop;
-    if (this.app_mode === "Desktop") {
+    if (this.app_mode === "Desktop" || (this.app_mode === "Web" && Array.isArray(this.gActiveWorkspaces))) {
         const dynamic = desktop && desktop.hasSession(buttonName);
         if (!dynamic && !this.gActiveWorkspaces.includes(buttonName)) {
-            console.error("Desktop workspace is not available:", buttonName);
+            console.error("Workspace is not available:", buttonName);
             return;
         }
     }
@@ -8130,7 +8244,7 @@ Cinter.BuildTemplateCardUrl = function (templateName) {
     var name = this.NormalizeTemplateName(templateName || this.gCurrentTemplateName || "");
     if (!name) return "";
     if (this.IsHostedBrowser() && /^(SOURCE-Timestamp|UCREG-(MAGIC|POKEMON|YUGIOH))$/.test(name)) {
-        if (window.CINTERFORGE_LIVE_HUGO === true) return '/api/live/identifire-template?name='+encodeURIComponent(name);
+        if (window.CINTERFORGE_LIVE_HUGO === true || window.CINTERFORGE_ACCOUNT_GATEWAY === true) return '/api/live/identifire-template?name='+encodeURIComponent(name);
         const record=(this.gTemplateList || []).find(t=>String(t.name || t.id)===name);
         return record && (record.template_card_uri || record.source_image_uri) || '';
     }

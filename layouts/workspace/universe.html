@@ -27,6 +27,25 @@
           <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
           <button type="submit">Sign in</button>
         </form>
+        <section data-ucreg-federation>
+          <h2 data-ucreg-provider-heading>Sign in with</h2>
+          <p data-ucreg-linked></p>
+          <p data-ucreg-provider-status role="status" aria-live="polite">Checking provider availability…</p>
+          <label data-ucreg-link-password hidden>Confirm current password to connect <input type="password" autocomplete="current-password"></label>
+          <div data-ucreg-provider-buttons>
+            <button type="button" data-ucreg-provider="microsoft" data-label="Microsoft" disabled>Sign in with Microsoft</button>
+            <button type="button" data-ucreg-provider="steam" data-label="Steam" disabled>Sign in with Steam</button>
+            <button type="button" data-ucreg-provider="apple" data-label="Apple" disabled>Sign in with Apple</button>
+            <button type="button" data-ucreg-provider="google" data-label="Google" disabled>Sign in with Google</button>
+            <button type="button" data-ucreg-provider="discord" data-label="Discord" disabled>Sign in with Discord</button>
+          </div>
+        </section>
+        <form data-ucreg-password hidden>
+          <h2>Change password</h2>
+          <label>Current password <input name="current_password" type="password" autocomplete="current-password" required></label>
+          <label>New password <input name="new_password" type="password" autocomplete="new-password" required minlength="12" maxlength="1024"></label>
+          <button type="submit">Change password and sign out</button>
+        </form>
         <section data-ucreg-owned hidden>
           <h2>My Packs &amp; Licenses</h2>
           <p data-ucreg-owned-skus></p>
@@ -57,6 +76,17 @@
               </div>
             </form>
             <p data-ucreg-license-status role="status" aria-live="polite"></p>
+            <details>
+              <summary>Account recovery</summary>
+              <form data-ucreg-recovery>
+                <p>Verify the claimant independently before recovery. This changes the password, signs out all sessions and removes all connected sign-in identities, but retains the account ID and licenses.</p>
+                <label>Administrator password <input name="current_password" type="password" autocomplete="current-password" required></label>
+                <label>New user password <input name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required></label>
+                <label>Recovery reason <input name="reason" required maxlength="500"></label>
+                <button type="submit">Recover selected account</button>
+                <p data-ucreg-recovery-status role="status" aria-live="polite"></p>
+              </form>
+            </details>
             <h3>Manual grant history</h3>
             <table><thead><tr><th>Product</th><th>Granted</th><th>Revoked</th></tr></thead><tbody data-ucreg-license-history></tbody></table>
           </section>

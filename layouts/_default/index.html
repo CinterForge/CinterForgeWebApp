@@ -31,7 +31,10 @@
     <script>
         {{ if hugo.IsServer }}
         window.CINTERFORGE_LIVE_HUGO = true;
-        window.CINTERFORGE_LIVE_REVISION = "Shared-Workspace-Recovery-01";
+        window.CINTERFORGE_LIVE_REVISION = "Accounts-Staging-01";
+        {{ end }}
+        {{ if or hugo.IsServer .Site.Params.accountgateway }}
+        window.CINTERFORGE_ACCOUNT_GATEWAY = true;
         window.CINTERFORGE_WEB_MODE = true;
         {{ end }}
         window.CINTERFORGE_WEB_API_URL = {{ .Site.Params.webapiurl | jsonify | safeJS }};

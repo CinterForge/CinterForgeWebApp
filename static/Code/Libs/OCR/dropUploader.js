@@ -301,11 +301,16 @@
     const state = ensureComponentState(comp);
     const single = isSingleMode(comp);
 
+    const browserScan = !!(comp?.closest('#identifire-panel-1') && window.Cinter?.IsHostedBrowser?.());
     for (const file of files) {
       try {
+        if (browserScan && !comp.isConnected) return;
         const isImage = !!(file && file.type && file.type.startsWith('image/'));
         const originalDataUrl = isImage ? await readFileAsDataURL(file) : getPlaceholderDataUrl();
-        const ocrPayload = isImage ? await resizeImage(file, OPTIONS.maxWidth) : { dataUrl: originalDataUrl, ocrDataUrl: '', ocr: null };
+        if (browserScan && !isImage) { window.Cinter.UpdateStatusBar('Select a Card image.'); continue; }
+        if (browserScan) window.Cinter.UpdateStatusBar('Reading original Card image…');
+        const ocrPayload = browserScan ? {dataUrl:originalDataUrl, ocr:null} : (isImage ? await resizeImage(file, OPTIONS.maxWidth) : { dataUrl: originalDataUrl, ocrDataUrl: '', ocr: null });
+        if (browserScan && (!comp.isConnected || window.Cinter.gCurrentWorkspaceName !== 'Identifire')) return;
         const previewDataUrl = originalDataUrl;
         const ocr = ocrPayload && ocrPayload.ocr ? ocrPayload.ocr : {};
 
@@ -521,10 +526,11 @@
       return DEFAULT_ITEM_PRICE;
     };
 
-    const itemPrice = resolvePrice();
+    const itemPrice = comp.closest('#identifire-panel-1') && window.Cinter?.IsHostedBrowser?.() ? 0 : resolvePrice();
     if (valueEl) {
-      valueEl.textContent = formatCurrency(itemPrice);
-      valueEl.title = `Estimated value ${formatCurrency(itemPrice)}`;
+      const unpriced = comp.closest('#identifire-panel-1') && window.Cinter?.IsHostedBrowser?.();
+      valueEl.textContent = unpriced ? '' : formatCurrency(itemPrice);
+      valueEl.title = unpriced ? '' : `Estimated value ${formatCurrency(itemPrice)}`;
     }
 
     const item = {

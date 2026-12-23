@@ -1,8 +1,8 @@
 # Published clients always request the site-relative API. The hosting
-# boundary forwards /api to the existing Namecheap WSGI function.
+# boundary routes /api to the shared Python services.
 webApiURL = "/api"
-# Local Hugo uses a separate Python process; these are transport settings,
-# not asset paths or identities. No per-machine source edits are required.
+# The standalone live Hugo host proxies /api on the same origin.
+# The legacy separate runtime port remains available for old preview clients.
 localApiPort = 20383
 cloudApiURL = "https://cinterforge.com/api"
 globalStyle = ["main"]
@@ -13,6 +13,9 @@ globalJS = ["playSound", "soundManager", "treePanel", "animationManager", "finde
 # commented out: "propertiesHandle"
 
 isDebugEnabled = false
+
+# Animated navigation by default; Settings > General overrides this per browser.
+workspaceSwitcherMotion = "animated"
 
 
 # BackBlaze information for retrieving image shortcode

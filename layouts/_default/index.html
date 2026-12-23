@@ -29,6 +29,11 @@
 
 	<!-- One configurable API endpoint; set before loading CinterForge.js. -->
     <script>
+        {{ if hugo.IsServer }}
+        window.CINTERFORGE_LIVE_HUGO = true;
+        window.CINTERFORGE_LIVE_REVISION = "Shared-Workspace-Recovery-01";
+        window.CINTERFORGE_WEB_MODE = true;
+        {{ end }}
         window.CINTERFORGE_WEB_API_URL = {{ .Site.Params.webapiurl | jsonify | safeJS }};
         window.CINTERFORGE_LOCAL_API_PORT = {{ .Site.Params.localapiport | jsonify | safeJS }};
         window.CINTERFORGE_CLOUD_API_URL = {{ .Site.Params.cloudapiurl | jsonify | safeJS }};
@@ -54,7 +59,7 @@
 	{{/* // Main Controller - Workspace Switcher */}}
 	{{/* // Note: The data-workspace-switcher component's contents are set by CinterForge.js */}}
 	{{/* // Note: data-workspace-switcher-style; "resizing-icons" (default), "button-group", "label-group" */}}
-	<div data-workspace-switcher data-workspace-switcher-style="label-group" data-position="top-center"></div>
+	<div data-workspace-switcher data-workspace-switcher-style="label-group" data-position="top-center" data-workspace-switcher-motion="{{ site.Params.workspaceswitchermotion | default "animated" }}"></div>
 
 			{{/* // Note: Help System - Button, Overlay */}}
 			{{ partial "components/cinter_button.html" . }}

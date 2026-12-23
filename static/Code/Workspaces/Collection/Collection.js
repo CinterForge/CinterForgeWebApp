@@ -109,6 +109,7 @@ CollectionWorkspace.prototype = {
 
   teardown: function () {
     try { console.log("[Collection] teardown() starting"); } catch (_) { }
+    this._hostedCardFileBrowser?.destroy?.(); this._hostedCardFileBrowser = null;
     this.invalidateCollectionRestore();
     this._collectionMountGeneration = (this._collectionMountGeneration || 0) + 1;
 
@@ -260,6 +261,15 @@ CollectionWorkspace.prototype = {
 
   HandleEvent: function (cinter, e) {
     if (!e) return false;
+    if (this.gCinter.IsHostedBrowser?.()) {
+      if (e.type === 'enter') {
+        this.configureCollectionView(e.workspaceName === 'Vault');
+        this.InitializeHostedCollection();
+        return true;
+      }
+      if (e.type === 'exit') { this.teardown(); return true; }
+      return false;
+    }
     if (e.type === "enter") {
       this.configureCollectionView(e.workspaceName === "Vault");
       this.InitializeWorkspace();
@@ -274,6 +284,73 @@ CollectionWorkspace.prototype = {
       return true;
     }
     return false;
+  },
+
+  // Hosted mode retains the existing Collection gallery, viewer and drawers.
+  // Only the public Pack catalog is available until private sync is connected.
+  InitializeHostedCollection: async function () {
+    const root = this.getCollectionWorkspaceRoot();
+    if (!root) return;
+    const generation = this._collectionMountGeneration = (this._collectionMountGeneration || 0) + 1;
+    this.bindDetailPanelToggle(); this.syncDetailPanelAria();
+    root.querySelectorAll('[data-hosted-collection-action]').forEach(node => { node.hidden = false; });
+    const cardfile = root.querySelector('[data-cardfile]');
+    if (!cardfile) return;
+    const title = cardfile.querySelector('[data-cardfile-gallery-title]');
+    const empty = cardfile.querySelector('[data-cardfile-empty]');
+    // The original sidebar remains visible, but local file mutations and native
+    // installer controls cannot run in this environment.
+    root.querySelectorAll('.collection-sidebar__new-actions, [data-cardfile-select-group]').forEach(node => {node.inert = true;});
+    const sidebar = root.querySelector('.collection-sidebar-panels');
+    if (sidebar) sidebar.inert = true;
+    if (this._vaultOnly) {
+      if (title) title.textContent = 'Vault';
+      if (empty) empty.textContent = 'Your synchronized Vault is not connected yet.';
+      this.gCinter.UpdateStatusBar('Personal Cards require Publisher synchronization.');
+      return;
+    }
+    const gallery = new CardFileBrowser(this.gCinter, cardfile, {scope:'published-packs', parent:'Packs', allowMetadataItems:true, suppressGlobalCommand:true});
+    // Do not bind the native Collection selection/installer handlers. The
+    // existing CardFileBrowser supplies the actual Pack gallery and grid.
+    this._hostedCardFileBrowser = gallery;
+    try {
+      const [catalog, response] = await Promise.all([
+        this.gCinter.Web.request('/api/packs'),
+        fetch('/api/v1/accounts/me', {credentials:'same-origin',cache:'no-store'})
+      ]);
+      if (response.status !== 401 && !response.ok) throw new Error('Account HTTP ' + response.status);
+      const account = response.ok ? await response.json() : null;
+      if (!root.isConnected || this._collectionMountGeneration !== generation) return;
+      const owned = new Set(account?.owned_skus || []);
+      const items = (catalog.packs || []).map(pack => {
+        const name = pack.pack_title || pack.pack_name || pack.title || pack.name || pack.id;
+        const url = pack.card_url || pack.image_url || pack.thumbnail_url || pack.public_url || '';
+        return Object.assign({}, pack, {name:name, displayName:name, title:name,
+          ext:'.jpg', kind:'pack', scope:'published-packs', folder:'Packs',
+          card_url:url, image_url:url});
+      });
+      gallery.renderItems(items, 'Packs');
+      if (title) title.textContent = 'Packs';
+      const store = document.querySelector('[data-store-panel]');
+      const products = store ? JSON.parse(store.dataset.storeCatalog || '{}').products || {} : {};
+      const details = root.querySelector('#collection-under-viewer');
+      if (details) {
+        const heading = document.createElement('h3'); heading.className='panel-label'; heading.textContent='Account ownership';
+        const list = document.createElement('dl');
+        for (const sku of ['code','publisher','voxel','media','vault','identifire','developer','designer','collectors','studio']) {
+          const label = document.createElement('dt'); label.textContent = products[sku]?.title || products[sku]?.name || sku;
+          const value = document.createElement('dd'); value.textContent = account ? (owned.has(sku) ? 'Owned' : 'Not owned') : 'Sign in to check';
+          list.append(label,value);
+        }
+        details.replaceChildren(heading,list);
+      }
+      this.gCinter.UpdateStatusBar(account ? 'CinterForge ID: ' + account.cinterforge_id + ' · personal Collection sync not connected' : 'Sign in at UCReg to see ownership.');
+    } catch (error) {
+      if (root.isConnected && this._collectionMountGeneration === generation) {
+        if (empty) empty.textContent = 'Pack catalog unavailable: ' + error.message;
+        this.gCinter.UpdateStatusBar('Pack catalog unavailable: ' + error.message);
+      }
+    }
   },
 
   // Each workspace has its own authored page and independent controller.

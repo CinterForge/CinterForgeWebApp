@@ -33,7 +33,7 @@ session type, template aliases, or template-card cache.
  */
 Cinter.Web = {
     enabled: typeof window !== "undefined" && /^https?:$/.test(window.location.protocol) &&
-        (window.location.port !== "20380" ||
+        (window.CINTERFORGE_WEB_MODE === true || window.location.port !== "20380" ||
             /^\/websites\/dev(?:\/|$)/.test(window.location.pathname)) &&
         window.CINTERFORGE_WEB_MODE !== false &&
         document.documentElement?.dataset.cinterDesktop !== "true",
@@ -42,6 +42,7 @@ Cinter.Web = {
         // localhost:1313; Python serves the API on the configured local port.
         // Production /api is forwarded by the hosting boundary to Namecheap.
         var siteAPI = window.CINTERFORGE_WEB_API_URL || "/api";
+        if (window.CINTERFORGE_LIVE_HUGO === true) return siteAPI;
         var selected = new URLSearchParams(window.location.search).get("cinterApi");
         // The corporate website may have confirmed a local 20383 preview API before
         // opening this (same-origin) Hugo WebApp. Honor only the fixed loopback
@@ -1551,6 +1552,12 @@ Cinter.GetFolderList = function (options, callback) {
     if (query.empty === true) params.set("empty", "1");
     var url = this.viewerServiceBase + "/gallery?" + params.toString();
     if (this.Web.enabled) {
+        // Browser personal Cards must come from the authenticated synchronized
+        // Collection, not the public catalog or the developer's local filesystem.
+        if (this.IsHostedBrowser() && !["packs", "published-packs", "published-story-packs"].includes(String(options.scope || "").toLowerCase())) {
+            if (typeof callback === "function") callback({ok:true, folders:[], items:[], scope:options.scope || "cards"});
+            return;
+        }
         this.Web.request("/api/gallery").then(function (data) {
             if (typeof callback === "function") callback(data);
         }).catch(function (error) {
@@ -2242,9 +2249,32 @@ Cinter.QuitConfirmed = function (response) {
 Workspaces
  
 */
+Cinter.IsHostedBrowser = function () {
+    return this.Web?.enabled === true && window.CINTERFORGE_DESKTOP_HOST !== true;
+};
+
 Cinter.InitializeWorkspaces = function (callback) {
     console.log('[CinterForgeRuntime] workspace initialization begin');
     this.gWorkspaces = new Object()
+    // The browser and desktop use the same authored workspace controllers.
+    // In the browser do not instantiate the native Plugin workspace or start
+    // native inventory preflights; each owner gates its unsupported operations.
+    if (this.IsHostedBrowser()) {
+        const owners = [
+            ["Collection", CollectionWorkspace], ["Vault", VaultWorkspace],
+            ["Identifire", IdentifireWorkspace], ["Forge", ForgeWorkspace],
+            ["Cinter", CinterWorkspace], ["Universe", UniverseWorkspace]
+        ];
+        for (const [name, Owner] of owners) this.gWorkspaces[name] = new Owner();
+        const initialize = index => {
+            if (index === owners.length) { callback(); return; }
+            const name = owners[index][0];
+            this.gWorkspaces[name].init(this, this.gWorkspaceSettings[name]?.workspaces || {},
+                () => initialize(index + 1));
+        };
+        initialize(0);
+        return;
+    }
     this.gWorkspaces["Collection"] = new CollectionWorkspace()
     // Vault has its own workspace lifecycle, backed by shared Collection components.
     this.gWorkspaces["Vault"] = new VaultWorkspace()
@@ -2420,9 +2450,12 @@ Cinter.IsWorkspaceAvailable = function (entry) {
     const flags = entry.featureFlag || [];
     const full = desktop && this.gDesktopFullAccess &&
         ["Terminal", "Collection", "Cinter", "Forge", "Identifire", "Vault", "Universe", "Code", "Publish", "Media", "Voxel"].includes(entry.name);
+    if (this.Web.enabled && !desktop && this.app_mode === "Web") {
+        return ["Terminal", "Collection", "Cinter", "Forge", "Universe", "Code", "Publish", "Media", "Voxel", "Identifire", "Vault"].includes(entry.name);
+    }
     if (desktop && this.gDesktopFullAccess && !full) return false;
     if (!full && !flags.includes(this.app_mode)) return false;
-    if (entry.nativeWorkspace && !entry.sharedWorkspace && !desktop) return false;
+    if (entry.nativeWorkspace && !entry.sharedWorkspace && !desktop && !(this.Web.enabled && entry.name === "Terminal")) return false;
     if (entry.entitlement && this.app_mode !== "Web") {
         const capability = ({"code-editor": "code", converter: "media"})[entry.entitlement] || entry.entitlement;
         return Boolean((desktop && this.gDesktopFullAccess) ||
@@ -2532,6 +2565,18 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
         heading.append(mark, document.createElement("span"));
         heading.children[1].textContent = entry.name;
     };
+    if (entry.name === "Code" || (entry.name === "Terminal" && !nativeHost)) {
+        // The owner web app already supplies its own menus and chrome.
+        // Do not wrap it in a second title bar or a fake Lobby workspace.
+        header.remove();
+        const frame = document.createElement("iframe");
+        frame.className = "shared-product-workspace__tool";
+        frame.title = entry.name === "Code" ? "CinterForge Code" : "CinterForge Terminal";
+        frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-downloads");
+        frame.src = new URL(entry.tools[0].route, window.location.href).href;
+        body.appendChild(frame);
+        return;
+    }
     if (entry.name === "Publish" || entry.name === "Voxel") styleModeBar();
     if (entry.name === "Media") {
         panel.className += " media-workspace";
@@ -2658,7 +2703,7 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
         show(modes.some(tool => tool.mode === this._lastMediaMode) ? this._lastMediaMode : (entry.defaultTool || "convert"));
         return;
     }
-    if (entry.name === "Publish" && nativeHost) {
+    if (entry.name === "Publish" && (nativeHost || localPreview)) {
         const admin = "http://127.0.0.1:20330/admin/";
         const status = message("Starting local CraftMaster Admin…");
         const frame = document.createElement("iframe");
@@ -2690,7 +2735,7 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
         // The Admin inventory provides the actual Atlas and built Story outputs.
         for (const mode of Object.keys(destinations)) modeButtons[mode].onclick = async () => {
             if (destinations[mode]) { navigate(destinations[mode], mode); return; }
-            if (mode === "map") return;
+            if (mode === "map" || !nativeHost) return;
             const headers = {"Content-Type":"application/json"};
             const token = document.documentElement.dataset.cphToken;
             if (token) headers["X-CPH-Token"] = token;
@@ -2722,7 +2767,7 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
                 const headers = {"Content-Type": "application/json"};
                 const token = document.documentElement.dataset.cphToken;
                 if (token) headers["X-CPH-Token"] = token;
-                const response = await fetch("/api/bedrock/report/open", {
+                const response = await fetch(nativeHost ? "/api/bedrock/report/open" : "/api/live/craftmaster/open", {
                     method: "POST", credentials: "same-origin", cache: "no-store",
                     headers, body: JSON.stringify({workspace: "Publish"})
                 });
@@ -2735,7 +2780,7 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
                 if (!frame.parentNode) body.appendChild(frame);
                 history.length = 0; index = -1;
                 adminURL = url.href;
-                for (const mode of Object.keys(destinations)) { destinations[mode] = ""; modeButtons[mode].disabled = mode === "map"; }
+                for (const mode of Object.keys(destinations)) { destinations[mode] = ""; modeButtons[mode].disabled = mode === "map" || !nativeHost; }
                 navigate(adminURL); status.hidden = true;
             } catch (error) {
                 if (current()) { status.textContent = "CraftMaster Admin unavailable: " + error.message; console.error("[Publish]", error); }
@@ -2752,7 +2797,7 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
                         if (url.origin === event.origin && !url.username && !url.password && new RegExp("^/" + prefix + "/[a-f0-9]{24}/").test(url.pathname)) target = url.href;
                     } catch (_) { }
                     destinations[mode] = target;
-                    modeButtons[mode].disabled = mode === "map" && !target;
+                    modeButtons[mode].disabled = (mode === "map" || !nativeHost) && !target;
                     modeButtons[mode].title = target ? "Current " + mode : mode === "map" ? "No Atlas for the current world" : "Open current Code Story output";
                 }
                 return;
@@ -2790,7 +2835,8 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
             // Dev shows the authored local tool surface regardless of commercial
             // ownership. The tool's owner still reports actual service readiness.
             if (mounted.has(key) || (terminalDebug && tool.capability) ||
-                (tool.nativeOnly && !nativeHost) || (tool.hostedOnly && nativeHost) ||
+                (tool.nativeOnly && !nativeHost) || (tool.previewOnly && !localPreview) ||
+                (tool.hostedOnly && (nativeHost || localPreview)) ||
                 (tool.localOnly && !nativeHost && !localPreview) ||
                 (tool.capability && !localPreview && capabilities[tool.capability] !== true)) continue;
             if (tool.localOnly && tool.url) {
@@ -2889,7 +2935,7 @@ Cinter.WorkspaceButtonClicked = function (buttonName) {
     or change modes itself.
     */
     try {
-        if (typeof this.PrepareForgeSessionForWorkspaceSwitch === "function") {
+        if ((!this.Web.enabled || window.CINTERFORGE_DESKTOP_HOST === true) && typeof this.PrepareForgeSessionForWorkspaceSwitch === "function") {
             this.PrepareForgeSessionForWorkspaceSwitch(this.gCurrentWorkspaceName, buttonName);
         }
     } catch (sessionError) {
@@ -5224,14 +5270,25 @@ Cinter.GetInstalledIdentifirePlugins = function () {
     return installed;
 };
 
+// Availability is distinct from a native Pack installation. Browser selection
+// uses the product's three authored recognizers, not the native inventory.
+Cinter.IsIdentifireRecognizerAvailable = function (pluginOrMode) {
+    if (!this.IsHostedBrowser()) return this.IsIdentifirePluginInstalled(pluginOrMode);
+    var plugin = this.GetIdentifirePlugin(pluginOrMode);
+    return !!plugin && this.GetIdentifireBuiltInPluginSpecs().some(spec => spec.plugin_id === plugin.plugin_id && spec.template_name === plugin.template_name);
+};
+Cinter.GetAvailableIdentifireRecognizers = function () {
+    return this.IsHostedBrowser() ? this.GetIdentifirePlugins().filter(plugin=>this.IsIdentifireRecognizerAvailable(plugin)) : this.GetInstalledIdentifirePlugins();
+};
+
 Cinter.GetDefaultIdentifirePluginId = function () {
     return "UCREG-SCRY";
 };
 
 Cinter.GetDefaultIdentifirePlugin = function () {
     var preferred = this.GetIdentifirePlugin ? this.GetIdentifirePlugin(this.GetDefaultIdentifirePluginId()) : null;
-    if (preferred && (!this.IsIdentifirePluginInstalled || this.IsIdentifirePluginInstalled(preferred))) return preferred;
-    var installed = this.GetInstalledIdentifirePlugins ? this.GetInstalledIdentifirePlugins() : [];
+    if (preferred && (!this.IsIdentifireRecognizerAvailable || this.IsIdentifireRecognizerAvailable(preferred))) return preferred;
+    var installed = this.GetAvailableIdentifireRecognizers ? this.GetAvailableIdentifireRecognizers() : [];
     return installed.length ? installed[0] : null;
 };
 
@@ -5263,8 +5320,8 @@ Cinter.GetIdentifirePlugin = function (pluginOrMode) {
 
 Cinter.SetCurrentIdentifirePlugin = function (pluginOrMode) {
     var plugin = this.GetIdentifirePlugin(pluginOrMode);
-    if (!plugin || (this.IsIdentifirePluginInstalled && !this.IsIdentifirePluginInstalled(plugin))) {
-        var installed = this.GetInstalledIdentifirePlugins ? this.GetInstalledIdentifirePlugins() : [];
+    if (!plugin || (this.IsIdentifireRecognizerAvailable && !this.IsIdentifireRecognizerAvailable(plugin))) {
+        var installed = this.GetAvailableIdentifireRecognizers ? this.GetAvailableIdentifireRecognizers() : [];
         plugin = installed.length ? installed[0] : null;
     }
     if (!plugin) return null;
@@ -5284,7 +5341,7 @@ Cinter.GetCurrentIdentifirePlugin = function () {
     // A stale persisted mode must not expose a publisher whose card bundle is gone.
     var id = this.gCurrentIdentifirePluginId || "UCREG-SCRY";
     var plugin = this.GetIdentifirePlugin(id);
-    if (plugin && (!this.IsIdentifirePluginInstalled || this.IsIdentifirePluginInstalled(plugin))) return plugin;
+    if (plugin && (!this.IsIdentifireRecognizerAvailable || this.IsIdentifireRecognizerAvailable(plugin))) return plugin;
     var fallback = this.GetDefaultIdentifirePlugin ? this.GetDefaultIdentifirePlugin() : null;
     if (fallback && fallback.plugin_id) {
         this.gCurrentIdentifirePluginId = fallback.plugin_id;
@@ -6141,6 +6198,20 @@ Cinter.LoadIdentifirePluginRegistry = function (pluginOrMode, callback, options)
         var missing = { ok: false, error: "missing Identifire plugin: " + String(pluginOrMode && (pluginOrMode.plugin_id || pluginOrMode.id) || pluginOrMode || "") };
         if (callback) callback(missing);
         return Promise.resolve(missing);
+    }
+    if (this.IsHostedBrowser()) {
+        return PublicRegistrySearch.load(this).then(archive=>PublicRegistrySearch.publisher(this,archive,plugin.publisher_code)).then(data=>{
+            self.gUCRegData = self.gUCRegData || {};
+            self.gUCRegData[plugin.publisher_code] = data;
+            self.gActiveRegistryPublisher = plugin.publisher_code;
+            var result={ok:true,publisher_code:plugin.publisher_code,cards:data.Cards.index.length};
+            if (callback) callback(result);
+            return result;
+        }).catch(error=>{
+            var failed={ok:false,publisher_code:plugin.publisher_code,error:String(error.message || error)};
+            if (callback) callback(failed);
+            return failed;
+        });
     }
     if (window.CINTERFORGE_DESKTOP_HOST === true && this.gDesktopDevelopmentAccess === true) {
         var url = '/card-service/identifire/registry?publisher=' + encodeURIComponent(plugin.publisher_code);
@@ -8061,6 +8132,11 @@ Cinter.GetRegisteredTemplateSourceBundle = function (cacheKey) {
 Cinter.BuildTemplateCardUrl = function (templateName) {
     var name = this.NormalizeTemplateName(templateName || this.gCurrentTemplateName || "");
     if (!name) return "";
+    if (this.IsHostedBrowser() && /^(SOURCE-Timestamp|UCREG-(MAGIC|POKEMON|YUGIOH))$/.test(name)) {
+        if (window.CINTERFORGE_LIVE_HUGO === true) return '/api/live/identifire-template?name='+encodeURIComponent(name);
+        const record=(this.gTemplateList || []).find(t=>String(t.name || t.id)===name);
+        return record && (record.template_card_uri || record.source_image_uri) || '';
+    }
 
     /*
     Runtime template-card URLs must preserve exact installed card names.  The
@@ -8109,6 +8185,8 @@ Cinter.BuildTemplateCardUrl = function (templateName) {
     } catch (error) {
         console.warn("[Cinter.Template] template-card URL resolution failed; using requested name", name, error);
     }
+
+
 
     // UCREG cards are installed Pack runtime assets.  /user?/Templates points
     // at the user-template surface and returns 404 for these cards even though
@@ -8426,6 +8504,10 @@ Cinter.EnsureTemplateHostPluginLoaded = function (templateName, options) {
 
     var self = this;
     var scriptUrl = "/cinter/plugin-script?template=" + encodeURIComponent(name);
+    if (this.IsHostedBrowser() && /^(SOURCE-Timestamp|UCREG-(MAGIC|POKEMON|YUGIOH))$/.test(name)) {
+        // Reviewed, owner-authored rendering code; never execute embedded Pack scripts.
+        scriptUrl = '/identifire/renderers/' + encodeURIComponent(name) + '.js';
+    }
     var loading = new Promise(function (resolve, reject) {
         var script = document.createElement("script");
         script.async = true;

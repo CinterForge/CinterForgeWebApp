@@ -15,7 +15,7 @@ Contract:
 (function (global) {
     'use strict';
 
-    var MODULE_VERSION = 'opencv-ios-stage1-parity-v110_quiet_stage1_image_match_ready';
+    var MODULE_VERSION = 'opencv-ios-stage1-parity-v111_work_crop_geometry';
 
     function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
     function clean(v) { return String(v == null ? '' : v).trim(); }
@@ -127,10 +127,9 @@ Contract:
             var x1 = Number(b.x1 != null ? b.x1 : (b.right != null ? b.right : (isFinite(x0) ? x0 + Number(b.width || b.w || 0) : NaN)));
             var y1 = Number(b.y1 != null ? b.y1 : (b.bottom != null ? b.bottom : (isFinite(y0) ? y0 + Number(b.height || b.h || 0) : NaN)));
             if (![x0, y0, x1, y1].every(isFinite)) return;
-            if (Math.abs(x1 - x0) <= 1 || Math.abs(y1 - y0) <= 1) return;
 
             // Some OCR libraries emit normalized boxes. Support both shapes.
-            if (Math.max(Math.abs(x0), Math.abs(y0), Math.abs(x1), Math.abs(y1)) <= 2) {
+            if (Math.max(Math.abs(x0), Math.abs(y0), Math.abs(x1), Math.abs(y1)) <= 1.5) {
                 x0 *= iw; x1 *= iw; y0 *= ih; y1 *= ih;
             }
             var left = clamp(Math.min(x0, x1), 0, iw - 1);
@@ -147,7 +146,7 @@ Contract:
                 var cx1 = Number(cb.x1 != null ? cb.x1 : (cb.right != null ? cb.right : (isFinite(cx0) ? cx0 + Number(cb.width || cb.w || 0) : NaN)));
                 var cy1 = Number(cb.y1 != null ? cb.y1 : (cb.bottom != null ? cb.bottom : (isFinite(cy0) ? cy0 + Number(cb.height || cb.h || 0) : NaN)));
                 if (![cx0, cy0, cx1, cy1].every(isFinite)) return null;
-                if (Math.max(Math.abs(cx0), Math.abs(cy0), Math.abs(cx1), Math.abs(cy1)) <= 2) {
+                if (Math.max(Math.abs(cx0), Math.abs(cy0), Math.abs(cx1), Math.abs(cy1)) <= 1.5) {
                     cx0 *= iw; cx1 *= iw; cy0 *= ih; cy1 *= ih;
                 }
                 var cl = clamp(Math.min(cx0, cx1), 0, iw - 1);
@@ -2229,16 +2228,16 @@ Contract:
 
                                     var l = nearestLeft();
                                     var r = nearestRight();
-                                    var scanX0 = isFinite(l) ? l : Math.max(0, bx0 - padX);
-                                    var scanX1 = isFinite(r) ? r : Math.min(detectW - 1, bx1 + padX);
+                                    var scanX0 = Number.isFinite(l) ? l : Math.max(0, bx0 - padX);
+                                    var scanX1 = Number.isFinite(r) ? r : Math.min(detectW - 1, bx1 + padX);
                                     var t = nearestTop(scanX0, scanX1);
                                     var b = nearestBottom(scanX0, scanX1);
                                     if (l == null && r == null && t == null && b == null) return null;
 
                                     var x0 = Math.min(scanX0, Math.max(0, bx0 - padX));
                                     var x1 = Math.max(scanX1, Math.min(detectW - 1, bx1 + padX));
-                                    var y0 = Math.min(isFinite(t) ? t : Math.max(0, by0 - padY), Math.max(0, by0 - padY));
-                                    var y1 = Math.max(isFinite(b) ? b : Math.min(detectH - 1, by1 + padY), Math.min(detectH - 1, by1 + padY));
+                                    var y0 = Math.min(Number.isFinite(t) ? t : Math.max(0, by0 - padY), Math.max(0, by0 - padY));
+                                    var y1 = Math.max(Number.isFinite(b) ? b : Math.min(detectH - 1, by1 + padY), Math.min(detectH - 1, by1 + padY));
 
                                     // One final small border pad includes rounded black card edge without
                                     // pulling in the scanner seam.  This is intentionally not aspect-based.
@@ -2430,7 +2429,8 @@ Contract:
                                     outBlob.__cinterforgeCrop = {
                                         algorithm: 'stored-union-crop-project-stored-image',
                                         usedOpenCV: true,
-                                        usedContour: !!(detection.best && detection.best.quad),
+                                        usedContour: !!(detection.best && detection.best.quad && !detection.best.fallback && detection.best.method === 'opencv-contour-stored-crop'),
+                                        usedOCRFallback: !!(detection.best && detection.best.fallback),
                                         contour: detection.best ? { score: detection.best.score, rect: detection.best.rect, area: detection.best.area, aspectError: detection.best.aspectError, method: detection.best.method || 'opencv-contour' } : null,
                                         fullTextUnion: fullUnion,
                                         storedCropRect: storedRect,

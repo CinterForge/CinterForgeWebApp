@@ -148,19 +148,13 @@ UniverseWorkspace.prototype = {
 	},
 
 	FillOptions: function () {
-		this.gCinter.ShowZoomify();
-		CinterZoomify.UpdateZoomifyView();
-		var uci = this.EnsureCurrentRegistryUCI();
-		if (uci != undefined && uci != null) {
-			console.log("[Universe] rendering registry card", uci.getCardUCIString());
-			this.FillUCIPanel();
-			this.LoadUCIIntoZoomify(uci.getCardUCIString());
-			return;
-		}
-
-		this.FillUCIPanel();
-
-	},
+        const uci = this.EnsureCurrentRegistryUCI();
+        if (uci && this.registryCardView) {
+            const key = uci.getCardUCIString();
+            this.registryCardView.show(this.GetHostedImageURLForRegistryUCI(uci), key);
+            this.gCinter.UpdateStatus("Current Card: " + key);
+        }
+    },
 	HandleCommand: function (commandDict) {
 		if (commandDict.title == "Play") {
 			return this.Play()
@@ -184,9 +178,11 @@ UniverseWorkspace.prototype = {
 		console.log("UniverseWorkspace.js HandleEvent = " + e.type + "," + e.keyCode);
 		if (e.type == "enter") {
 			this.gCinter.gUCIMode = "view";
-			this.LoadPublicRegistry();
+			this.BindUCRegPages();
 		} else if (e.type == "exit") {
 			this.publicRegistryEpoch++;
+            this.registryCardView?.dispose();
+            this.registryCardView = null;
 			this.publicRegistryArchive = null;
 			this.publicRegistryData = {};
 			if (this.playTimer !== undefined) { clearInterval(this.playTimer); this.playTimer = undefined; }
@@ -264,18 +260,6 @@ UniverseWorkspace.prototype = {
             } catch (_) { /* Invalid or non-public image URL. */ }
 		}
 		return "https://ucreg.io/reg/cards/" + encodeURIComponent(uci.getCardUCIString()) + ".jpg";
-	},
-
-	LoadUCIIntoZoomify: function (uci_string) {
-		var uci = new UCI(uci_string);
-		this.serviceHost = (window.location && window.location.hostname) ? window.location.hostname : "127.0.0.1";
-		this.viewerServiceBase = this.gCinter.GetViewerServiceBase();
-		var texture_url = this.GetHostedImageURLForRegistryUCI(uci);
-		console.log("Requesting hosted registry image " + texture_url);
-		this.gCinter.UpdateStatus("Current Card: " + uci.getCardUCIString());
-		var zoomifyParameters = CinterZoomify.GenerateZoomifyPOIs();
-		let Z = parent.window.Z;
-		Z.showImage("ZoomifyContainerMaster", texture_url, zoomifyParameters);
 	},
 
 
@@ -539,9 +523,205 @@ UniverseWorkspace.prototype.CommitDatalistSelection = function (menuID) {
 	return true;
 };
 
-/* Universe owns public navigation data. Identifire's installed recognition
-   registry remains independent; do not mutate or consult its cache. */
+/* Shared public Registry source. Do not populate the installed recognition
+   cache, load Plugins, or access the user's private Collection. */
 UniverseWorkspace.PUBLIC_REGISTRY_URL = 'https://regzips.ucreg.io/reg/Cards.zip';
+const PublicRegistrySearch = (() => {
+    let archiveUrl = '', archivePromise = null;
+    const publishers = new Map();
+    const source = cinter => window.CINTERFORGE_DESKTOP_HOST === true || cinter.gWorkspaceLocalPreview === true
+        ? '/api/universe/public-registry' : UniverseWorkspace.PUBLIC_REGISTRY_URL;
+    const codes = archive => [...new Set(Object.keys(archive.files)
+        .map(name => /^Cards\/([A-Z0-9]{6})\/Cards\.csv$/.exec(name)).filter(Boolean).map(m => m[1]))].sort();
+    function load(cinter) {
+        const url = source(cinter);
+        if (archivePromise && archiveUrl === url) return archivePromise;
+        archiveUrl = url; publishers.clear();
+        const pending = (async () => {
+            const response = await fetch(url, {cache:'no-store', credentials:url.startsWith('/')?'same-origin':'omit'});
+            if (!response.ok) {
+                let detail = '';
+                if (url.startsWith('/')) { try { detail = (await response.json()).error || ''; } catch (_) {} }
+                throw new Error('Registry HTTP ' + response.status + (detail ? ': ' + detail : ''));
+            }
+            const archive = await new JSZip().loadAsync(await response.arrayBuffer());
+            if (!codes(archive).length) throw new Error('Archive contains no publisher Cards.csv entries');
+            return archive;
+        })();
+        archivePromise = pending;
+        pending.catch(() => { if (archivePromise === pending) archivePromise = null; });
+        return pending;
+    }
+    async function publisher(cinter, archive, code) {
+        if (!codes(archive).includes(code)) throw new Error('Unknown public publisher ' + code);
+        if (publishers.has(code)) return publishers.get(code);
+        const pending = (async () => {
+            const name = 'Cards/' + code + '/Cards.csv';
+            const parser = Object.create(cinter);
+            parser.gUCRegData = {}; parser._registryLoadLogState = {};
+            parser.AddData(await archive.file(name).async('string'), name, source(cinter));
+            const data = parser.gUCRegData[code];
+            if (!data?.Cards?.index?.length) throw new Error('No valid public Cards for ' + code);
+            return data;
+        })();
+        // Keep a bounded number of parsed publishers; each CSV can be large.
+        while (publishers.size >= 2) publishers.delete(publishers.keys().next().value);
+        publishers.set(code, pending);
+        pending.catch(() => { if (publishers.get(code) === pending) publishers.delete(code); });
+        return pending;
+    }
+    function search(data, query, year, set) {
+        const q = String(query || '').trim();
+        const results = [];
+        for (const key of data.Cards.index) {
+            const record = data.Cards[key];
+            if (year && String(record.year) !== year || set && String(record.set_code) !== set) continue;
+            const label = String(record.card_name || record.name || key);
+            let score = 0;
+            if (q) {
+                const uci = key.toLowerCase(), text = q.toLowerCase();
+                score = uci === text ? 200000 : uci.includes(text) ? 110000 : CardSearchText.scoreLabel(q,label);
+                if (!Number.isFinite(score)) continue;
+            }
+            results.push({key,record,label,score});
+        }
+        if (q) results.sort((a,b) => b.score-a.score);
+        return results;
+    }
+    // Reuse Identifire's established name-primary selector model with an isolated
+    // public data context. Never invoke native recognition or mutate its caches.
+    function selectorModel(data, code, label) {
+        const model = Object.create(IdentifireWorkspace.prototype);
+        const descriptor = {publisher_code:code, card_game_name:label};
+        model.gCinter = {gUCRegData:{[code]:data}, cinteruiSources:{}, GetIdentifirePlugins:()=>[descriptor]};
+        model.GetCurrentIdentifirePlugin = ()=>descriptor;
+        model.GetIdentifireTemplateName = ()=>'';
+        model._identifireSelectorSearchQueries = {card_names:'Dragon'};
+        return model;
+    }
+    function mount(root, cinter, options={}) {
+        const node = (tag, text, className) => { const el = document.createElement(tag); if (text) el.textContent=text; if(className) el.className=className; return el; };
+        root.replaceChildren();
+        const title=node('div','Properties','panel-group-label'), status=node('p','Loading public Registry…','registry-properties-status'), form=node('form');
+        status.setAttribute('role','status');
+        const pub=node('select',null,'pi-select identifire-plugin-picker'), name=node('input',null,'pi-input'), cards=node('select',null,'pi-select'), year=node('select',null,'pi-select'), set=node('select',null,'pi-select');
+        name.type='search'; name.placeholder='Card name or UCI'; name.value='Dragon';
+        const submit=node('button','Search','btn'), retry=node('button','Retry','btn');
+        submit.type='submit'; retry.type='button'; retry.hidden=true;
+        function field(label, control, action) {
+            const wrap=node('label',null,'panel-item-select');
+            wrap.append(node('span',label,'pi-label'));
+            const row=node('span',null,'pi-select-row'); row.append(control); if(action) row.append(action);
+            wrap.append(row); form.append(wrap);
+        }
+        field('Card game',pub);
+        field('Search',name,submit);
+        field('Name',cards); field('Year',year); field('Set',set);
+        form.append(retry);
+        const identity=node('div',null,'registry-properties-identity');
+        const currentName=node('strong'), currentUci=node('p'), currentType=node('p');
+        identity.append(currentName,currentType,currentUci);
+        root.append(title,form,identity,status);
+        let archive, data, model, selected='', epoch=0, state;
+        const current = () => root.isConnected && (!options.current || options.current());
+        const fill = (select, choices, value) => {
+            select.replaceChildren();
+            for (const [key,label] of choices) { const option=node('option',label); option.value=key; select.append(option); }
+            if(value) select.value=value;
+        };
+        const labelFor = code => ({WIZCST:'Magic: The Gathering',POKEMN:'Pokémon',KONAMI:'Yu-Gi-Oh!'})[code]||code;
+        function busy(value) { for (const el of [pub,name,cards,year,set,submit]) el.disabled=value; }
+        function failure(error) { status.textContent=error.message; retry.hidden=false; busy(true); }
+        async function refresh(key, preferFirst=false) {
+            if(!current() || !model) return;
+            const token=++epoch;
+            let next=model.BuildIdentifireUniverseSources({uci:key,manual:true});
+            if(preferFirst) {
+                const first=next.maps.card_names[next.labels.card_names[0]];
+                if(first && first!==next.selectedUci) next=model.BuildIdentifireUniverseSources({uci:first,manual:true});
+            }
+            state=next; selected=next.selectedUci;
+            for(const [control,source] of [[cards,'card_names'],[year,'year'],[set,'set_names']]) {
+                fill(control,next.labels[source].map(label=>[label,label]),next.currentLabels[source]);
+            }
+            const record=data.Cards[selected];
+            if(!record) { status.textContent='No Registry Card selected.'; return; }
+            currentName.textContent=record.card_name||selected;
+            currentUci.textContent=selected; currentType.textContent=record.card_type||'';
+            status.textContent='Selected Registry Card';
+            try { await options.select?.(pub.value,selected,data,archive); }
+            catch(error) { if(current() && token===epoch) status.textContent='Viewer unavailable: '+error.message; }
+        }
+        async function change(code) {
+            const token=++epoch; data=null; model=null; state=null; selected=''; busy(true);
+            for(const control of [cards,year,set]) control.replaceChildren();
+            currentName.textContent=currentUci.textContent=currentType.textContent='';
+            status.textContent='Loading '+labelFor(code)+'…'; retry.hidden=true;
+            try {
+                const loaded=await publisher(cinter,archive,code);
+                if (!current() || token!==epoch) return;
+                data=loaded; model=selectorModel(data,code,labelFor(code));
+                name.value='Dragon'; busy(false);
+                await refresh('',true).catch(error=>{if(current()) {failure(error); pub.disabled=false;}});
+            } catch(error) { if(current() && token===epoch) { failure(error); pub.disabled=false; } }
+        }
+        async function start() {
+            const token=++epoch; busy(true); retry.hidden=true; status.textContent='Loading public Registry…';
+            try {
+                const loaded=await load(cinter);
+                if (!current() || token!==epoch) return;
+                archive=loaded;
+                fill(pub,codes(archive).map(code=>[code,labelFor(code)]));
+                if (codes(archive).includes(options.publisher)) pub.value=options.publisher;
+                else if (codes(archive).includes('WIZCST')) pub.value='WIZCST';
+                await change(pub.value);
+            } catch(error) { if(current() && token===epoch) failure(error); }
+        }
+        for(const [control,source] of [[cards,'card_names'],[year,'year'],[set,'set_names']]) control.onchange=()=>{
+            const key=state?.maps[source]?.[control.value];
+            if(key) refresh(key).catch(error=>{if(current()) status.textContent=error.message;});
+        };
+        function searchName(query) {
+            if(!current() || !model) return Promise.resolve(false);
+            query=String(query || '').trim();
+            if(!query) return Promise.resolve(false);
+            const exact=data.Cards.index.find(key=>key.toLowerCase()===query.toLowerCase());
+            if(!exact && !model.CountIdentifireNameSearchMatches(query)) { status.textContent='No names found for "'+query+'".'; return Promise.resolve(false); }
+            name.value=query;
+            model._identifireSelectorSearchQueries.card_names=exact?(data.Cards[exact].card_name||query):query;
+            return refresh(exact||selected,!exact).then(()=>true);
+        }
+        form.onsubmit=event=>{
+            event.preventDefault();
+            searchName(name.value.trim() || 'Dragon').catch(error=>{if(current()) status.textContent=error.message;});
+        };
+        let ready=start();
+        pub.onchange=()=>{ready=change(pub.value);};
+        retry.onclick=()=>{ready=archive && pub.value ? change(pub.value) : start();};
+        return {
+            async suggestName(candidates, stillCurrent=()=>true) {
+                await ready;
+                if(!current() || !stillCurrent() || !model || !data) return '';
+                // Exact normalized OCR names only; never select a fuzzy guess as a confirmed print.
+                const normal=value=>model.NormalizeRecognitionText(value);
+                const names=new Map();
+                for(const key of data.Cards.index) {
+                    const label=data.Cards[key]?.card_name || data.Cards[key]?.name || '';
+                    if(label && !names.has(normal(label))) names.set(normal(label),label);
+                }
+                for(const candidate of candidates || []) {
+                    const label=names.get(normal(candidate.text || candidate));
+                    if(label && stillCurrent() && current() && await searchName(label)) {
+                        if(current() && stillCurrent()) status.textContent='OCR name suggestion — verify the year and set against the scan.';
+                        return label;
+                    }
+                }
+                return '';
+            }
+        };
+    }
+    return {load,codes,publisher,search,selectorModel,mount};
+})();
 
 UniverseWorkspace.prototype.GetRegistryPlugins = function () {
     const declared = (this.properties && this.properties.types) || [];
@@ -559,25 +739,16 @@ UniverseWorkspace.prototype.LoadPublicRegistry = async function () {
     this.publicRegistryArchive = null;
     this.publicRegistryData = {};
     this.publicRegistryError = "";
-    this.gCinter.ShowZoomify();
     this.FillUCIPanel();
     this.gCinter.UpdateStatus('Loading public UCReg Registry…');
     try {
-        const native = window.CINTERFORGE_DESKTOP_HOST === true;
-        const response = await fetch(native ? '/api/universe/public-registry' : UniverseWorkspace.PUBLIC_REGISTRY_URL,
-            {cache: 'no-store', credentials: native ? 'same-origin' : 'omit'});
-        if (!response.ok) {
-            let detail = '';
-            if (native) { try { detail = (await response.json()).error || ''; } catch (_) {} }
-            throw new Error('HTTP ' + response.status + (detail ? ': ' + detail : ''));
-        }
-        const archive = await new JSZip().loadAsync(await response.arrayBuffer());
+        const archive = await PublicRegistrySearch.load(this.gCinter);
         if (epoch !== this.publicRegistryEpoch) return false;
         this.publicRegistryArchive = archive;
         const plugins = this.GetRegistryPlugins();
         if (!plugins.length) throw new Error('Public archive contains no publisher Cards.csv entries');
         const current = this.gCinter.GetCurrentUCI();
-        const selected = plugins.find(item => current && item.publisher_code === current.publisher) || plugins[0];
+        const selected = plugins.find(item => current && item.publisher_code === current.publisher) || plugins.find(item => item.publisher_code === 'WIZCST') || plugins[0];
         return this.LoadPublisherAndSelectFirst(selected.publisher_code);
     } catch (error) {
         if (epoch === this.publicRegistryEpoch) {
@@ -595,20 +766,9 @@ UniverseWorkspace.prototype.LoadPublisherAndSelectFirst = async function (publis
     if (!this.publicRegistryArchive || !/^[A-Z0-9]{6}$/.test(publisher)) return false;
     const epoch = ++this.publicRegistryEpoch;
     try {
-        const name = 'Cards/' + publisher + '/Cards.csv';
-        const entry = this.publicRegistryArchive.file(name);
-        if (!entry) throw new Error('Missing public publisher ' + publisher);
         this.gCinter.UpdateStatus('Loading public Registry: ' + publisher);
-        const csv = await entry.async('string');
+        const data = await PublicRegistrySearch.publisher(this.gCinter, this.publicRegistryArchive, publisher);
         if (epoch !== this.publicRegistryEpoch) return false;
-        // Reuse the original canonical UCI/CSV parser, but with a dedicated data
-        // object so background Identifire loading cannot replace public Cards.
-        const parser = Object.create(this.gCinter);
-        parser.gUCRegData = {};
-        parser._registryLoadLogState = {};
-        parser.AddData(csv, name, UniverseWorkspace.PUBLIC_REGISTRY_URL);
-        const data = parser.gUCRegData[publisher];
-        if (!data || !data.Cards || !data.Cards.index.length) throw new Error('No valid public Cards for ' + publisher);
         this.publicRegistryData = {[publisher]: data};
         this.publicRegistryPublisher = publisher;
         const current = this.gCinter.GetCurrentUCI();
@@ -927,4 +1087,284 @@ UniverseWorkspace.prototype.FillUCIPanel = function () {
 	this.FillOptGroup('Years', 'YearNames', yearArray, currentYearUCI, yearUCIArray);
 	this.FillOptGroup('Sets', 'SetNames', setArray, currentSetUCI, setUCIArray);
 	this.FillOptGroup('Cards', 'CardNames', cardNameArray, currentKey, cardUCIArray);
+};
+
+
+// Registry and Identifire share the existing Cinter3D Card.gltf renderer.
+class RegistryCardView {
+    constructor(host, cinter, options={}) {
+        this.host=host; this.epoch=0; this.disposed=false; this.options=options;
+        const canvas=options.canvas || document.createElement('canvas'); canvas.setAttribute('aria-label','Interactive 3D Card'); canvas.tabIndex=0;
+        const status=document.createElement('p'); status.className='registry-card-status'; status.setAttribute('role','status'); status.textContent='Loading Card viewer…';
+        const reset=document.createElement('button'); reset.className='registry-card-fit filter-chip'; reset.type='button'; reset.textContent='Fit Card'; reset.onclick=()=>this.fit();
+        const retry=document.createElement('button'); retry.className='registry-card-retry filter-chip'; retry.type='button'; retry.textContent='Retry image'; retry.hidden=true;
+        retry.onclick=()=>this.show(this.url,this.key);
+        host.replaceChildren(canvas,status,reset,retry); this.status=status; this.retry=retry;
+        this.viewer=new Cinter3D(cinter);
+        this.ready=this.viewer.InitializePublicCardPreview(canvas).then(()=>{
+            if (!this.disposed) {this.status.textContent=options.emptyText || 'Select a Registry Card.'; this.fit();}
+        }).catch(error=>{if (!this.disposed) {this.status.textContent='3D viewer unavailable: '+error.message; this.viewer.destroy();} throw error;});
+        this.ready.catch(()=>{}); // selection also reports initialization failure
+        this.resizeObserver=new ResizeObserver(()=>{if(!this.disposed && this.viewer.engine && this.viewer.scene) {this.viewer.engine.resize(); if(this.viewer.GetPrimaryCardPreviewMeshes().some(mesh=>/card[._ -]front/i.test(mesh.name))) this.fit();}});
+        this.resizeObserver.observe(host);
+        this.removeObserver=new MutationObserver(()=>{if(!host.isConnected) this.dispose();});
+        this.removeObserver.observe(document.body,{childList:true,subtree:true});
+    }
+    fit() { if(!this.disposed && this.viewer.scene && this.viewer.GetPrimaryCardPreviewMeshes().some(mesh=>/card[._ -]front/i.test(mesh.name))) this.viewer.FitPublicCardPreview(); }
+    async show(url,key) {
+        if(this.disposed) return;
+        this.url=url; this.key=key; const epoch=++this.epoch;
+        this.retry.hidden=true; this.status.textContent='Loading Card…';
+        try {
+            await this.ready;
+            if(this.disposed || epoch!==this.epoch) return;
+            this.status.textContent='Loading Card image…';
+            const source=window.CINTERFORGE_LIVE_HUGO===true && !this.options.localImage ? '/api/universe/public-image?url='+encodeURIComponent(url) : url;
+            const fail=error=>{if(!this.disposed && epoch===this.epoch) {this.status.textContent='Card image unavailable: '+key+' — '+error.message; this.retry.hidden=false;}};
+            const accepted=this.viewer.SetPrimaryCardImageURL(source,{publicCard:true,onLoad:()=>{
+                if(!this.disposed && epoch===this.epoch) {this.status.textContent=''; this.retry.hidden=true; this.fit();}
+            },onError:fail});
+            if(!accepted) fail(new Error('No Card front mesh or image URL'));
+        } catch(error) {if(!this.disposed && epoch===this.epoch) this.status.textContent='3D viewer unavailable: '+error.message;}
+    }
+    dispose() {
+        if(this.disposed) return;
+        this.disposed=true; this.epoch++;
+        this.resizeObserver?.disconnect(); this.removeObserver?.disconnect(); this.viewer?.destroy();
+    }
+}
+
+UniverseWorkspace.prototype.BindUCRegPages = function () {
+    const root = document.querySelector('.universe-workspace');
+    if (!root) return;
+    const nav = root.querySelectorAll('[data-ucreg-tab]');
+    const pages = root.querySelector('[data-ucreg-pages]');
+    const registry = root.querySelector('[data-ucreg-registry]');
+    const searchPanel = root.querySelector('[data-public-registry-search]');
+    let pageEpoch = 0;
+    const show = tab => {
+        if (!root.isConnected) return;
+        nav.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.ucregTab === tab)));
+        root.querySelectorAll('[data-ucreg-page]').forEach(page => { page.hidden = page.dataset.ucregPage !== tab; });
+        pages.hidden = tab === 'registry'; registry.hidden = tab !== 'registry';
+        const page = ++pageEpoch;
+        this.registryCardView?.dispose(); this.registryCardView=null;
+        this.publicRegistryEpoch++;
+        this.gCinter.InitializeStage();
+        const zoomify = document.getElementById('ZoomifyContainerMaster'); if (zoomify) zoomify.style.display = 'none';
+        const splash = document.getElementById('SplashFrame'); if (splash) splash.style.display = 'none';
+        if (tab === 'registry') {
+            this.registryCardView = new RegistryCardView(registry.querySelector('[data-registry-card-stage]'), this.gCinter);
+            PublicRegistrySearch.mount(searchPanel, this.gCinter, {
+                publisher:this.gCinter.GetCurrentUCI()?.publisher || this.publicRegistryPublisher || 'WIZCST',
+                current:()=>page === pageEpoch && root.isConnected && !registry.hidden,
+                select:(publisher,key,data,archive)=>{
+                    if (page !== pageEpoch || !root.isConnected || registry.hidden) return;
+                    this.publicRegistryArchive = archive;
+                    this.publicRegistryData = {[publisher]:data};
+                    this.publicRegistryPublisher = publisher;
+                    this.publicRegistryError = '';
+                    this.gCinter.SetCurrentRegistryCard(key);
+                    this.FillOptions();
+                }
+            });
+        } else {
+            if (this.playTimer !== undefined) { clearInterval(this.playTimer); this.playTimer = undefined; }
+            if (tab === 'login') this.RefreshUCRegAccount(root);
+        }
+    };
+    nav.forEach(button => button.addEventListener('click', () => show(button.dataset.ucregTab)));
+    const form = root.querySelector('[data-ucreg-login]');
+    const signout = root.querySelector('[data-ucreg-logout]');
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const button = form.querySelector('button');
+        button.disabled = true;
+        try {
+            await this.UCRegRequest('/api/login.php', {email: form.elements.email.value, password: form.elements.password.value});
+            form.elements.password.value = '';
+            await this.RefreshUCRegAccount(root);
+        } catch (error) {
+            root.querySelector('[data-ucreg-account-status]').textContent = error.message;
+        } finally { button.disabled = false; }
+    });
+    signout.addEventListener('click', async () => {
+        try {
+            const csrf = this.ucRegSession?.csrf_token;
+            if (!csrf) throw new Error('No current session');
+            await this.UCRegRequest('/api/logout.php', {}, csrf);
+            this.ucRegSession = null;
+            await this.RefreshUCRegAccount(root);
+        } catch (error) { root.querySelector('[data-ucreg-account-status]').textContent = error.message; }
+    });
+    const userForm = root.querySelector('[data-ucreg-create-user]');
+    userForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        const status = root.querySelector('[data-ucreg-user-status]');
+        const button = userForm.querySelector('button');
+        button.disabled = true;
+        try {
+            await this.UCRegRequest('/api/manage_users.php', {action: 'create', email: userForm.elements.email.value,
+                password: userForm.elements.password.value, role: userForm.elements.role.value, is_active: 1}, this.ucRegSession.csrf_token);
+            userForm.reset();
+            status.textContent = 'User created.';
+            await this.RefreshUCRegUsers(root);
+        } catch (error) { status.textContent = error.message; }
+        finally { button.disabled = false; }
+    });
+    root.querySelector('[data-ucreg-refresh-account]').addEventListener('click', () => this.RefreshUCRegAccount(root));
+    const licenseForm = root.querySelector('[data-ucreg-license-form]');
+    licenseForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        const status = root.querySelector('[data-ucreg-license-status]');
+        const action = event.submitter?.value;
+        if (!['grant', 'revoke'].includes(action) || !this.ucRegSession || !this.ucRegLicenseUser) return;
+        const selected = this.ucRegLicenseUser;
+        const session = this.ucRegSession;
+        const buttons = Array.from(licenseForm.querySelectorAll('button'));
+        buttons.forEach(button => { button.disabled = true; });
+        try {
+            const result = await this.UCRegRequest('/api/v1/admin/licenses', {
+                action, id: selected.id, sku: licenseForm.elements.sku.value,
+                reason: licenseForm.elements.reason.value
+            }, session.csrf_token);
+            if (!root.isConnected || this.ucRegSession !== session || this.ucRegLicenseUser !== selected) return;
+            this.RenderUCRegLicenses(root, result);
+            status.textContent = result.changed ? 'License updated.' : 'No change to manual grants.';
+            licenseForm.elements.reason.value = '';
+            if (selected.id === session.id) {
+                const updated = await this.UCRegRequest('/api/me.php');
+                if (this.ucRegSession === session && root.isConnected) this.RenderUCRegOwned(root, updated);
+            }
+        } catch (error) { if (this.ucRegLicenseUser === selected) status.textContent = error.message; }
+        finally { buttons.forEach(button => { button.disabled = false; }); }
+    });
+    show('home');
+};
+
+UniverseWorkspace.prototype.UCRegRequest = async function (path, body, csrf) {
+    const options = {credentials: 'same-origin', cache: 'no-store'};
+    if (body !== undefined) {
+        options.method = 'POST';
+        options.headers = {'Content-Type': 'application/json'};
+        if (csrf) options.headers['X-CSRF-Token'] = csrf;
+        options.body = JSON.stringify(body);
+    }
+    const response = await fetch(path, options);
+    let data;
+    try { data = await response.json(); }
+    catch (_) { throw new Error('UCReg returned an invalid response (HTTP ' + response.status + ')'); }
+    if (!response.ok || data.success === false) {
+        const error = new Error(data.error || 'UCReg request failed (HTTP ' + response.status + ')');
+        error.status = response.status;
+        throw error;
+    }
+    return data;
+};
+
+UniverseWorkspace.prototype.RefreshUCRegAccount = async function (root) {
+    const status = root.querySelector('[data-ucreg-account-status]');
+    const form = root.querySelector('[data-ucreg-login]');
+    const logout = root.querySelector('[data-ucreg-logout]');
+    const users = root.querySelector('[data-ucreg-users]');
+    form.hidden = logout.hidden = users.hidden = true;
+    root.querySelector('[data-ucreg-owned]').hidden = true;
+    root.querySelector('[data-ucreg-license-panel]').hidden = true;
+    this.ucRegLicenseUser = null;
+    // Native credentials must go through the trusted system-browser bridge,
+    // not a password sent to a desktop's private loopback host.
+    if (window.CINTERFORGE_DESKTOP_HOST === true) {
+        status.textContent = 'Native account sign-in is not connected yet.';
+        return;
+    }
+    status.textContent = 'Checking account…';
+    try {
+        this.ucRegSession = await this.UCRegRequest('/api/me.php');
+        if (!root.isConnected) return;
+        status.textContent = this.ucRegSession.email + ' · ' + this.ucRegSession.cinterforge_id + ' · ' + this.ucRegSession.role;
+        logout.hidden = false;
+        this.RenderUCRegOwned(root, this.ucRegSession);
+        if (this.ucRegSession.role === 'admin') {
+            users.hidden = false;
+            try { await this.RefreshUCRegUsers(root); }
+            catch (error) { root.querySelector('[data-ucreg-user-status]').textContent = error.message; }
+        }
+    } catch (error) {
+        this.ucRegSession = null;
+        if (error.status === 401) { status.textContent = 'Sign in to your CinterForge account.'; form.hidden = false; }
+        else status.textContent = error.message;
+    }
+};
+
+UniverseWorkspace.prototype.RefreshUCRegUsers = async function (root) {
+    const result = await this.UCRegRequest('/api/manage_users.php', {action: 'read'}, this.ucRegSession.csrf_token);
+    const rows = root.querySelector('[data-ucreg-user-rows]');
+    rows.replaceChildren();
+    for (const user of result.data) {
+        const row = rows.insertRow();
+        for (const value of [user.cinterforge_id, user.email, user.role, user.is_active ? 'Yes' : 'No']) {
+            row.insertCell().textContent = value || '—';
+        }
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'Manage';
+        button.addEventListener('click', () => this.OpenUCRegLicenses(root, user));
+        row.insertCell().appendChild(button);
+    }
+};
+
+
+// The server, not the browser, expands product bundles and computes ownership.
+UniverseWorkspace.prototype.RenderUCRegOwned = function (root, account) {
+    root.querySelector('[data-ucreg-owned]').hidden = false;
+    root.querySelector('[data-ucreg-owned-skus]').textContent = 'Owned products: ' + ((account.owned_skus || []).join(', ') || 'None');
+    root.querySelector('[data-ucreg-effective]').textContent = 'Paid capabilities: ' + ((account.entitlements || []).join(', ') || 'None');
+};
+
+UniverseWorkspace.prototype.OpenUCRegLicenses = async function (root, user) {
+    const session = this.ucRegSession;
+    if (!session || session.role !== 'admin') return;
+    this.ucRegLicenseUser = user;
+    const panel = root.querySelector('[data-ucreg-license-panel]');
+    const form = panel.querySelector('form');
+    const status = root.querySelector('[data-ucreg-license-status]');
+    panel.hidden = false;
+    form.hidden = true;
+    root.querySelector('[data-ucreg-license-title]').textContent = 'Licenses — ' + user.email + ' · ' + user.cinterforge_id;
+    root.querySelector('[data-ucreg-license-summary]').textContent = '';
+    root.querySelector('[data-ucreg-license-history]').replaceChildren();
+    status.textContent = 'Loading licenses…';
+    try {
+        const result = await this.UCRegRequest('/api/v1/admin/licenses', {action: 'read', id: user.id}, session.csrf_token);
+        if (!root.isConnected || this.ucRegSession !== session || this.ucRegLicenseUser !== user) return;
+        this.RenderUCRegLicenses(root, result);
+        form.hidden = false;
+        status.textContent = '';
+    } catch (error) { if (this.ucRegLicenseUser === user) status.textContent = error.message; }
+};
+
+UniverseWorkspace.prototype.RenderUCRegLicenses = function (root, result) {
+    const labels = {code:'Code', publisher:'Publisher', voxel:'Voxel', media:'Media', identifire:'Identifire', vault:'Vault', developer:'Developer Pack', designer:'Designer Pack', collectors:'Collectors Pack', studio:'Studio Collection'};
+    const label = sku => labels[sku] || sku;
+    const list = values => (values || []).map(label).join(', ') || 'None';
+    root.querySelector('[data-ucreg-license-summary]').textContent = 'Manual grants: ' + list(result.manual_skus) + ' · Paid purchases: ' + list(result.paid_skus) + ' · Effective capabilities: ' + list(result.entitlements);
+    const select = root.querySelector('[data-ucreg-license-form] select');
+    const previous = select.value;
+    select.replaceChildren();
+    for (const sku of Object.keys(labels).filter(key => Object.hasOwn(result.products, key))) {
+        const option = document.createElement('option');
+        option.value = sku;
+        option.textContent = label(sku) + (result.manual_skus.includes(sku) ? ' — manual grant' : '');
+        select.appendChild(option);
+    }
+    if (Object.hasOwn(result.products, previous)) select.value = previous;
+    const body = root.querySelector('[data-ucreg-license-history]');
+    body.replaceChildren();
+    const date = value => new Date(value * 1000).toLocaleString();
+    for (const grant of result.history) {
+        const row = body.insertRow();
+        row.insertCell().textContent = label(grant.sku);
+        row.insertCell().textContent = date(grant.granted_at) + ' · ' + grant.granted_by + ' · ' + grant.grant_reason;
+        row.insertCell().textContent = grant.revoked_at === null ? 'Active' : date(grant.revoked_at) + ' · ' + grant.revoked_by + ' · ' + grant.revoke_reason;
+    }
 };

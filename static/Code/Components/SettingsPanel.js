@@ -182,6 +182,20 @@
 		logMessage('Hover status updates ' + (next ? 'enabled' : 'disabled'));
 	}
 
+    function syncWorkspaceMotion(panel) {
+        var row = panel && panel.querySelector('[data-browser-motion-setting]');
+        if (!row) return;
+        row.hidden = false;
+        var switcher = window.Cinter?.gComponents?.WorkspaceSwitcher;
+        var button = row.querySelector('[data-action="toggle-workspace-motion"]');
+        if (!button) return;
+        button.disabled = !switcher || typeof switcher.SetMotion !== 'function';
+        var animated = switcher ? !switcher.fixed : true;
+        button.setAttribute('aria-pressed', String(animated));
+        button.setAttribute('data-state', animated ? 'on' : 'off');
+        button.textContent = animated ? 'On' : 'Off';
+    }
+
 	function syncTooltipToggleUI(panel) {
 		if (!panel) return;
 		var enabled = readTooltipEnabledCookie();
@@ -561,6 +575,7 @@
 			document.body.setAttribute('data-settings-panel-open', 'true');
 			setActiveSection(panel, getInitialSection(panel));
 			syncTooltipToggleUI(panel);
+            syncWorkspaceMotion(panel);
 			syncDelayedTooltipToggleUI(panel);
 			syncHoverStatusToggleUI(panel);
 			syncFeatureManagerToggleUI(panel);
@@ -615,6 +630,14 @@
 	}
 
 	function handleDocumentClick(event) {
+        var motion = event.target.closest('[data-action="toggle-workspace-motion"]');
+        if (motion) {
+            event.preventDefault();
+            var switcher = window.Cinter?.gComponents?.WorkspaceSwitcher;
+            if (switcher && typeof switcher.SetMotion === 'function') switcher.SetMotion(switcher.fixed);
+            syncWorkspaceMotion(getPanel());
+            return;
+        }
 		var trigger = event.target.closest('[data-action="open-settings"]');
 		if (trigger) {
 			event.preventDefault();

@@ -13,7 +13,7 @@ import zipfile
 from unittest.mock import patch
 from types import SimpleNamespace
 
-from build_integrated_webapps import build as build_components
+from build_integrated_webapps import build as build_components, IDENTIFIRE_RENDERERS
 from web_lifecycle import creative_tools
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'runtime'))
@@ -21,6 +21,38 @@ from package import build as build_webapp
 
 
 class WebAppReleaseContract(unittest.TestCase):
+    def test_terminal_starts_at_prompt_and_launches_only_on_command(self):
+        import subprocess
+        node = shutil.which('node')
+        if not node:
+            self.skipTest('Node unavailable')
+        owner = Path(__file__).resolve().parents[2]/'CinterForgeTerminal/webapp'
+        harness = r"""
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const root=process.argv[1], events=[], output=[];
+const state={browserOnly:true,acceptUI:false,ownerURL:p=>'http://localhost:20380/terminal-games/'+p,
+  setWindowsApplicationMenus(){},async initializeApplicationMenus(){events.push('menus')},
+  initializeMachineMenus(){events.push('machines')},async openSession(id){events.push(id)},
+  notice(s){events.push(s)},async nativeEvent(){},api(){throw Error('native transport forbidden')},
+  macCatalog:new Map(),profiles:[]};
+const catalog={schema:'cinterforge.terminal.browser-games.v1',games:[{id:'lobby',title:'Lobby',url:'projects/STORY-Lobby/index.html'},{id:'other',title:'Other',url:'https://example.test/other/index.html'}]};
+const styles=JSON.parse(fs.readFileSync(path.join(root,'data/terminal_styles.json'),'utf8'));
+const mac=JSON.parse(fs.readFileSync(path.join(root,'data/mac_games.json'),'utf8'));
+const document={documentElement:{setAttribute(){}},visibilityState:'visible'};
+const window={CinterForgeClientState:state,addEventListener(){}};
+const ctx=vm.createContext({window,document,URL,console,location:{origin:'http://localhost:20380'},localStorage:{getItem(){return null}},setInterval(){},fetch:async url=>({ok:true,json:async()=>url.endsWith('terminal_styles.json')?styles:url.endsWith('mac_games.json')?mac:catalog})});
+for(const file of ['client/CinterForgeCommands.js','CinterForgeTerminal.js']) vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx,{filename:file});
+(async()=>{await new Promise(setImmediate);assert.deepEqual(events,['menus','machines','modern']);
+  const tab={browserDraft:'',display:{push(s){output.push(s)},reset(){}}};
+  state.browserCommandInput(tab,'games\r\n');await tab.browserCommands;assert.match(output.join(''),/Other/);
+  state.browserCommandInput(tab,'play other\r');await tab.browserCommands;assert.equal(events.at(-1),'published-other');
+  state.browserCommandInput(tab,'echo secret\r');await tab.browserCommands;assert.match(output.join(''),/Unknown game/);
+  assert.ok(state.macCatalog.size>0);
+})().catch(e=>{console.error(e);process.exitCode=1});
+"""
+        subprocess.run([node,'-e',harness,str(owner)],check=True,timeout=15)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='webapp-bundle-test-')
         self.addCleanup(self.temp.cleanup)
@@ -75,6 +107,12 @@ class WebAppReleaseContract(unittest.TestCase):
         # Use actual Converter-authored frontend source to exercise the owner
         # artifact consumer; the native bridge is never packaged in the site.
         source_root = Path(__file__).resolve().parents[2]
+        for relative in IDENTIFIRE_RENDERERS.values():
+            target = self.root / 'CinterForgePlugins' / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source_root / 'CinterForgePlugins' / relative, target)
+        shutil.copytree(source_root / 'CinterForgeTerminal/webapp', self.root / 'CinterForgeTerminal/webapp',
+                        ignore=shutil.ignore_patterns('__pycache__', '.DS_Store'))
         artifact = self.builds / creative_tools.CONVERTER
         shutil.copytree(source_root / 'CinterForgeConverter/web', artifact / 'frontend')
         (artifact / 'ConverterAPI.py').write_text('# local backend, not browser content')
@@ -104,7 +142,7 @@ class WebAppReleaseContract(unittest.TestCase):
         self.terrain_hugo = terrain_hugo
 
     def build_components(self):
-        with patch.object(creative_tools.subprocess, 'run', side_effect=self.terrain_hugo):
+        with patch.object(creative_tools.subprocess, 'run', side_effect=self.terrain_hugo), patch('build_integrated_webapps.published_lobby_url', return_value=''):
             return build_components(self.repo, self.builds, hugo='/fixture/hugo')
 
     def test_collection_catalog_stages_current_bytes_without_touching_source(self):
@@ -373,7 +411,7 @@ class WebAppReleaseContract(unittest.TestCase):
     def test_web_setup_plugins_use_browser_only_not_full_rag_acquisition(self):
         from web_lifecycle import plugins
         owner = self.root / 'CinterForgePlugins'
-        owner.mkdir()
+        owner.mkdir(exist_ok=True)
         (owner / 'lifecycle.py').write_text('# fixture owner')
         with patch.object(plugins.subprocess, 'run') as run:
             plugins.setup(self.root, self.builds)
@@ -438,7 +476,7 @@ class WebAppReleaseContract(unittest.TestCase):
     def test_web_setup_reuses_existing_sibling_checkout(self):
         from web_setup import ensure_checkout
         checkout = self.root / 'CinterForgePlugins'
-        checkout.mkdir()
+        checkout.mkdir(exist_ok=True)
         with patch('subprocess.run', side_effect=AssertionError('Unexpected git clone')):
             self.assertEqual(ensure_checkout(self.root, self.builds, 'CinterForgePlugins',
                                              'PLUGINS', 'https://example.invalid/git'), checkout)

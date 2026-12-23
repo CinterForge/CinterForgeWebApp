@@ -28,6 +28,32 @@ BUNDLES = {
 }
 
 
+# Existing template render implementations, not a browser Plugin installer.
+IDENTIFIRE_RENDERERS = {
+    'SOURCE-Timestamp': 'Assistants/Cinter Assistant/PluginCode/SOURCE-Timestamp.js',
+    'UCREG-MAGIC': 'Assistants/Identifire/PluginCode/UCREG-SCRY.js',
+    'UCREG-POKEMON': 'Assistants/Identifire/PluginCode/UCREG-PTCG.js',
+    'UCREG-YUGIOH': 'Assistants/Identifire/PluginCode/UCREG-YGDB.js',
+}
+
+
+def identifire_renderer(repo: Path, name: str) -> Path:
+    if name not in IDENTIFIRE_RENDERERS:
+        raise ValueError('Unknown Identifire renderer')
+    owner = (repo.parent / 'CinterForgePlugins').resolve()
+    path = owner / IDENTIFIRE_RENDERERS[name]
+    if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(owner):
+        raise FileNotFoundError('Missing owner renderer: ' + name)
+    return path
+
+
+def bundle_identifire_renderers(repo: Path, destination: Path):
+    sources = {name: identifire_renderer(repo, name) for name in IDENTIFIRE_RENDERERS}
+    destination.mkdir(parents=True, exist_ok=True)
+    for name, source in sources.items():
+        shutil.copyfile(source, destination / (name + '.js'))
+
+
 def digest(path: Path) -> str:
     value = hashlib.sha256()
     with path.open('rb') as stream:
@@ -124,6 +150,158 @@ def bundle_approved_if_games(builds: Path, destination: Path) -> dict:
     manifest = {'schema': 'cinterforge.if.demo.v1', 'games': catalog}
     (destination / 'games.json').write_text(json.dumps(manifest, indent=2, sort_keys=True) + '\n', encoding='utf-8')
     return manifest
+
+
+LOBBY_ID = 'STORY-Lets-All-Go-to-the-Lobby'
+
+
+def lobby_project(repo: Path) -> Path | None:
+    """Resolve the native author's canonical Projects root, not a copied tree."""
+    server = str(repo.parent / 'CinterForgeServer')
+    if server not in sys.path:
+        sys.path.insert(0, server)
+    from cf.ifserver.data.project_paths import story_root
+    project = story_root() / LOBBY_ID
+    if not project.is_dir() or any(p.is_symlink() for p in (project, *project.parents)):
+        return None
+    return project
+
+
+def lobby_game(repo: Path) -> Path | None:
+    project = lobby_project(repo)
+    if project is None:
+        return None
+    game = project / 'Game'
+    manifest = game / 'manifest.json'
+    if not manifest.is_file() or not (game / 'index.html').is_file():
+        return None
+    if any(p.is_symlink() for p in (game, manifest, game / 'index.html')):
+        return None
+    value = json.loads(manifest.read_text(encoding='utf-8'))
+    if value.get('story_id') != LOBBY_ID or value.get('kind') != 'playable-pack' or value.get('entry') != 'index.html':
+        return None
+    return game
+
+
+def published_lobby_url(repo: Path) -> str:
+    """Use the existing Story publisher's public URL convention, not a guessed CDN."""
+    from urllib.parse import urlsplit
+    server = str(repo.parent / 'CinterForgeServer')
+    if server not in sys.path:
+        sys.path.insert(0, server)
+    from cf.build_cinterforge.interactiveFiction import publish_if_story_game as owner
+    explicit = os.environ.get('CINTERFORGE_IF_GAMES_PUBLIC_BASE_URL', '').strip()
+    if explicit:
+        base = explicit.rstrip('/')
+    else:
+        try:
+            config = owner._config_path(None)
+            provider = (os.environ.get('CINTERFORGE_IF_GAME_PUBLISH_PROVIDER') or os.environ.get('CINTERFORGE_ASSETS_CLOUDFLARE_PROVIDER') or owner.DEFAULT_PROVIDER).strip()
+            base = owner._public_base(owner._provider_config(config, provider))
+        except (OSError, ValueError, RuntimeError):
+            return ''
+    url = urlsplit(base)
+    prefix = (os.environ.get('CINTERFORGE_IF_GAME_PUBLISH_PREFIX') or owner.DEFAULT_PREFIX).strip('/')
+    if (url.scheme != 'https' or not url.hostname or url.username or url.password or url.query or url.fragment
+            or not all(re.fullmatch(r'[A-Za-z0-9_.-]+', p) and p not in ('.','..') for p in prefix.split('/'))):
+        raise RuntimeError('Invalid public Story game base or prefix')
+    return f'{base}/{prefix}/{LOBBY_ID}/index.html'
+
+
+def bundle_terminal_games(repo: Path, destination: Path, *, local: bool = False) -> dict:
+    """Mount the complete Terminal client; native host code is never staged."""
+    owner = repo.parent / 'CinterForgeTerminal/webapp'
+    html = (owner / 'index.html').read_text(encoding='utf-8')
+    html = html.replace('data-cph-token="__CPH_TOKEN__"', 'data-cinter-terminal-mode="browser"')
+    html = html.replace('__CPH_PLATFORM__', 'web')
+    html = re.sub(r'((?:src|href)=")/', r'\1', html)
+    destination.mkdir(parents=True, exist_ok=True)
+    (destination / 'index.html').write_text(html, encoding='utf-8')
+    shutil.copy2(owner / 'CinterForgeTerminal.js', destination / 'CinterForgeTerminal.js')
+    for folder in ('client', 'css', 'data', 'ocr', 'joshua'):
+        source = owner / folder
+        if any(p.is_symlink() for p in source.rglob('*')):
+            raise RuntimeError('Terminal browser owner asset contains symlinks: ' + folder)
+        shutil.copytree(source, destination / folder, dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns('.DS_Store', '._*', '__MACOSX', '__pycache__'))
+    (destination / 'codeoss').mkdir(exist_ok=True)
+    shutil.copy2(owner / 'codeoss/CinterForgeCodeOSS.js', destination / 'codeoss/CinterForgeCodeOSS.js')
+    games = [{'id':'joshua', 'title':'JOSHUA', 'url':'joshua/index.html'}]
+    # Published catalogs are explicit reviewed public content. Never guess an R2 key
+    # from the local Projects directory in a hosted build.
+    catalog_file = os.environ.get('CINTERFORGE_IF_PUBLIC_GAMES_CATALOG', '').strip()
+    catalog_url = os.environ.get('CINTERFORGE_IF_PUBLIC_GAMES_CATALOG_URL', '').strip()
+    if catalog_file or catalog_url:
+        from urllib.parse import urlsplit
+        def public_url(value):
+            parts = urlsplit(value)
+            return parts.scheme == 'https' and parts.hostname and not parts.username and not parts.password and parts.port in (None,443) and not parts.fragment
+        try:
+            if catalog_file:
+                raw = Path(catalog_file).read_bytes()
+            else:
+                from urllib.request import build_opener, HTTPRedirectHandler
+                class NoRedirect(HTTPRedirectHandler):
+                    def redirect_request(self,*args,**kwargs): return None
+                if not public_url(catalog_url): raise ValueError('Invalid public catalog URL')
+                with build_opener(NoRedirect).open(catalog_url,timeout=8) as response:
+                    raw = response.read(2*1024*1024+1)
+            if len(raw)>2*1024*1024: raise ValueError('Public game catalog too large')
+            public=json.loads(raw)
+            if public.get('schema') != 'cinterforge.terminal.browser-games.v1' or not isinstance(public.get('games'),list):
+                raise ValueError('Invalid public game catalog schema')
+            seen={'joshua'}; published=[]
+            for item in public['games']:
+                if not re.fullmatch(r'[A-Za-z0-9_-]+',item['id']) or item['id'] in seen or not public_url(item['url']):
+                    raise ValueError('Invalid or duplicate public game entry')
+                seen.add(item['id']);published.append({'id':item['id'],'title':item['title'],'url':item['url']})
+            games.extend(published)
+        except (OSError,ValueError,KeyError,TypeError) as exc:
+            if not local: raise RuntimeError('Public game catalog unavailable: '+str(exc)) from exc
+            print('[WebApp] Public game catalog unavailable: '+str(exc),flush=True)
+    if local:
+        server = str(repo.parent / 'CinterForgeServer')
+        if server not in sys.path: sys.path.insert(0, server)
+        # Developer-only discovery of actual owner-built Game closures; no upload.
+        from cf.ifserver.data.project_paths import story_root
+        for project in sorted(story_root().glob('STORY-*')):
+            game = project / 'Game'
+            try:
+                if any(p.is_symlink() for p in (project, game, game/'manifest.json', game/'index.html')):
+                    continue
+                value = json.loads((game/'manifest.json').read_text(encoding='utf-8'))
+                if value.get('story_id') != project.name or value.get('kind') != 'playable-pack' or value.get('entry') != 'index.html' or not (game/'index.html').is_file():
+                    continue
+                if not re.fullmatch(r'STORY-[A-Za-z0-9_-]+', project.name): continue
+                ident = 'lobby' if project.name == LOBBY_ID else project.name
+                if any(g['id'] == ident for g in games): continue
+                games.append({'id':ident, 'title':value.get('title') or project.name[6:].replace('-', ' '),
+                              'url':f'projects/{project.name}/index.html'})
+            except (OSError, ValueError):
+                continue
+    # Same owner-published 68K distribution used by the native Terminal.
+    media = {'infinitemac': {'configured':True,'url':'https://cinterforge.ucreg.io/CinterForgeTerminal/Distribution/beta/CinterForgeTerminal.68k.img'}}
+    catalog = {'schema':'cinterforge.terminal.browser-games.v1', 'games':games, 'media':media}
+    (destination / 'games.json').write_text(json.dumps(catalog, indent=2) + '\n', encoding='utf-8')
+    return catalog
+
+
+def bundle_browser_dialogue(builds: Path, destination: Path) -> dict:
+    """Stage only the receipt-verified RiveScript JS runtime, not native Plugins or models."""
+    server = str(Path(__file__).resolve().parents[2] / 'CinterForgeServer')
+    if server not in sys.path:
+        sys.path.insert(0, server)
+    from cf.ifserver.maintenance.install import rivescript_install as dialogue
+    root = builds / 'InteractiveFiction/Dialogue/Runtime' / dialogue.VERSION / 'StandardBrain'
+    verified = dialogue.verify_runtime(root)
+    destination.mkdir(parents=True, exist_ok=True)
+    for name in ('rivescript.min.js', 'RiveScript-LICENSE'):
+        source = verified[name]
+        target = destination / name
+        shutil.copy2(source, target)
+        if digest(target) != digest(source):
+            raise RuntimeError(f'Browser dialogue staging digest mismatch: {name}')
+    return {'version': dialogue.VERSION, 'sha256': digest(destination / 'rivescript.min.js')}
 
 
 def bundle_browser_faq(repo: Path, destination: Path) -> dict:
@@ -228,8 +406,13 @@ def build(repo: Path, builds: Path, site_output: Path | None = None, *, hugo: st
         'Blockbench': voxel.build(builds, site, release_dir, zip_tree if archive_components else None,
                                  source=None if archive_components else builds / 'Applications/CinterForgeTerminal/Dependencies/Voxel/Web'),
     }
+    bundle_identifire_renderers(repo, site / 'identifire/renderers')
     if_games = bundle_approved_if_games(builds, site / 'codeoss/if')
+    terminal_games = bundle_terminal_games(repo, site / 'terminal-games')
     faq = bundle_browser_faq(repo, site / 'cinter/faq.json')
+    dialogue_root = builds / 'InteractiveFiction/Dialogue/Runtime/2.2.1/StandardBrain/manifest.json'
+    if dialogue_root.is_file():
+        bundle_browser_dialogue(builds, site / 'cinter/dialogue')
     from web_lifecycle import plugins
     plugin_packs = plugins.embed(builds, site)
     from web_lifecycle import creative_tools
@@ -245,7 +428,7 @@ def build(repo: Path, builds: Path, site_output: Path | None = None, *, hugo: st
         print(f'[WebApp] Removed {removed_maps} unavailable legacy vendor source-map references', flush=True)
     manifest = {'schema': 'cinterforge.webapp.embedded.v1', 'version': VERSION,
                 'launchable': 'CinterForgeWebApp', 'components': products,
-                'if_demo_games': len(if_games['games']), 'faq': faq,
+                'if_demo_games': len(if_games['games']), 'terminal_games': len(terminal_games['games']), 'faq': faq,
                 'plugin_packs': plugin_packs, 'collection_catalog': collection_catalog}
     (site / 'cinterforge-web-components.json').write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + '\n', encoding='utf-8')

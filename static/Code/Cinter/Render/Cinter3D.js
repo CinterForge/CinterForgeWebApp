@@ -207,6 +207,10 @@ Cinter3D.prototype = {
 			}
 
 			this._revokeOnUnload = [];
+			if (this._primaryCardPreviewObjectUrl) URL.revokeObjectURL(this._primaryCardPreviewObjectUrl);
+			this._primaryCardPreviewObjectUrl = null;
+			this._primaryCardPreviewRequestToken = (this._primaryCardPreviewRequestToken || 0) + 1;
+			if (this.camera) this.camera.detachControl();
 
 			if (this.scene) {
 				this.scene.dispose();
@@ -833,7 +837,52 @@ Cinter3D.prototype = {
 		});
 	},
 
-	createScene: function (callback) {
+	// Public finished-card preview: same Cinter3D renderer, Card.gltf and
+	// texture upload path as Collection/Forge, without loading template plugins.
+	InitializePublicCardPreview: async function (canvas) {
+		this.container = this.canvas = canvas;
+		this.engine = new BABYLON.Engine(canvas, true);
+		this.engine.disableUniformBuffers = true;
+		const self = this;
+		const scene = await new Promise((resolve, reject) => {
+			self.scene = self.createScene(resolve, {publicCard:true, onError:reject});
+		});
+		if (this.scene !== scene || !this.engine) throw new Error('Card viewer closed');
+		this.camera.lowerRadiusLimit = .15;
+		this.camera.panningSensibility = 0;
+		this.camera.minZ = .01;
+		// Do not display placeholder artwork as the selected public Card.
+		for (const mesh of this.GetPrimaryCardPreviewMeshes()) {
+			if (/card[._ -]back/i.test(mesh.name)) {
+				const back = new BABYLON.StandardMaterial('public-card-back', scene);
+				back.diffuseColor = new BABYLON.Color3(.16,.16,.18);
+				back.backFaceCulling = true;
+				mesh.material = back;
+			} else mesh.isVisible = false;
+		}
+		this._renderLoopCallback = () => { if (this.scene) this.scene.render(); };
+		this.engine.runRenderLoop(this._renderLoopCallback);
+		this.FitPublicCardPreview();
+	},
+
+	FitPublicCardPreview: function () {
+		if (!this.scene || !this.camera || !this.engine) return;
+		const front = this.GetPrimaryCardPreviewMeshes().find(mesh => /card[._ -]front/i.test(mesh.name));
+		if (!front) throw new Error('Card.gltf front mesh missing');
+		front.computeWorldMatrix(true);
+		const bounds = front.getBoundingInfo().boundingBox;
+		const half = bounds.maximumWorld.subtract(bounds.minimumWorld).scale(.5);
+		const center = bounds.centerWorld;
+		const aspect = Math.max(.05, this.engine.getRenderWidth()/Math.max(1,this.engine.getRenderHeight()));
+		const radius = 1.15 * Math.max(half.y,half.x/aspect) / Math.tan(this.camera.fov/2);
+		this.camera.setTarget(center);
+		// The imported Card.Front world normal faces +Z (verified from Card.gltf).
+		this.camera.alpha = Math.PI/2; this.camera.beta = Math.PI/2;
+		this.camera.upperRadiusLimit = Math.max(30,radius*3); this.camera.radius = radius;
+	},
+
+	createScene: function (callback, options) {
+		var options = options || {};
 		var self = this;
 		var scene = new BABYLON.Scene(this.engine);
 		scene.clearColor = new BABYLON.Color4(0, 0, 0, 0);
@@ -865,7 +914,7 @@ Cinter3D.prototype = {
 		light.intensity = 2.0;
 
 		BABYLON.SceneLoader.ShowLoadingScreen = false;
-		this.installGltfUriResolver(this._sourceGltfUrl || "");
+		if (!options.publicCard) this.installGltfUriResolver(this._sourceGltfUrl || "");
 
 		this.SetOrbitTargetWorld = function (v3) {
 			try {
@@ -957,8 +1006,8 @@ Cinter3D.prototype = {
 		};
 
 		BABYLON.SceneLoader.AppendAsync(
-			"",
-			this.gltfDataURL,
+			options.publicCard ? new URL("./Assets/3D/Card/", document.baseURI).href : "",
+			options.publicCard ? "Card.gltf" : this.gltfDataURL,
 			scene,
 			function (evt) {
 				if (evt && evt.lengthComputable) {
@@ -969,6 +1018,7 @@ Cinter3D.prototype = {
 			},
 			".gltf"
 		).then(function () {
+			if (options.publicCard && self.scene !== scene) throw new Error("Card viewer closed");
 			self.CaptureBaseCardSceneMeshes && self.CaptureBaseCardSceneMeshes("gltf-loaded");
 
 			if (self.autoCenterCamera !== false && !self._cameraExternallyConfigured && self.camera) {
@@ -986,6 +1036,7 @@ Cinter3D.prototype = {
 			}
 		}).catch(function (err) {
 			console.error("AppendAsync rejected:", err);
+			if (options.onError) options.onError(err);
 		});
 
 		return scene;
@@ -1264,7 +1315,7 @@ Cinter3D.prototype = {
 		return meshes.length ? meshes[0] : null;
 	},
 
-	ApplyPrimaryCardTextureToMesh: function (mesh, tex) {
+	ApplyPrimaryCardTextureToMesh: function (mesh, tex, options) {
 		if (!mesh || !tex || !this.scene || mesh.getScene() !== this.scene || tex.getScene() !== this.scene) return false;
 
 		try {
@@ -1273,6 +1324,25 @@ Cinter3D.prototype = {
 		} catch (_) { }
 
 		var material = mesh.material || null;
+		if (options && options.publicCard) {
+			// Use an unlit emissive *texture*, not a white lit plane. The original
+			// Card.gltf front UVs and transforms are preserved.
+			if (!material || material.name !== 'public-card-front') {
+				material = new BABYLON.StandardMaterial('public-card-front', this.scene);
+				mesh.material = material;
+			}
+			material.disableLighting = true;
+			material.diffuseColor = BABYLON.Color3.Black();
+			material.ambientColor = BABYLON.Color3.Black();
+			material.specularColor = BABYLON.Color3.Black();
+			// Babylon StandardMaterial ADDS emissiveColor and texture. White
+			// would saturate every pixel, exactly the reported white rectangle.
+			material.emissiveColor = BABYLON.Color3.Black();
+			material.emissiveTexture = tex;
+			material.backFaceCulling = true;
+			mesh.isVisible = true;
+			return true;
+		}
 		if (!material || material.getScene() !== this.scene) {
 			material = new BABYLON.StandardMaterial("primaryCardPreviewMaterial", this.scene);
 			mesh.material = material;
@@ -1304,6 +1374,7 @@ Cinter3D.prototype = {
 		// Collection direct preview must not destroy plugin ownership used for
 		// properties. It only replaces texture(s) on the original Card.gltf mesh(es).
 		var meshes = this.GetPrimaryCardPreviewMeshes ? this.GetPrimaryCardPreviewMeshes() : [];
+		if (opts.publicCard) meshes = meshes.filter(mesh => /card[._ -]front/i.test(mesh.name));
 		if (!meshes.length) {
 			console.warn("[Cinter3D] no primary card mesh for direct preview");
 			return false;
@@ -1328,11 +1399,12 @@ Cinter3D.prototype = {
 			try { tex.vOffset = shouldFlipV ? 1 : 0; } catch (_) { }
 		}
 
-		if (this._primaryCardPreviewScene === this.scene && this._primaryCardPreviewUrl === url && this._primaryCardPreviewTexture) {
+		if (this._primaryCardPreviewScene === this.scene && this._primaryCardPreviewUrl === url && this._primaryCardPreviewTexture && (!opts.publicCard || this._primaryCardPreviewTexture.isReady())) {
 			applyPrimaryCardTextureOrientation(this._primaryCardPreviewTexture);
 			for (var cachedIndex = 0; cachedIndex < meshes.length; cachedIndex++) {
-				this.ApplyPrimaryCardTextureToMesh(meshes[cachedIndex], this._primaryCardPreviewTexture);
+				this.ApplyPrimaryCardTextureToMesh(meshes[cachedIndex], this._primaryCardPreviewTexture, opts);
 			}
+			if (opts.publicCard && this._primaryCardPreviewTexture.isReady() && opts.onLoad) opts.onLoad(this._primaryCardPreviewTexture);
 			return true;
 		}
 
@@ -1342,7 +1414,7 @@ Cinter3D.prototype = {
 		important: parallel completions otherwise revoke each other's blob URLs
 		while Babylon is still decoding them.
 		*/
-		if (this._primaryCardPreviewScene === this.scene && this._primaryCardPreviewUrl === url && this._primaryCardPreviewPending === true) {
+		if (this._primaryCardPreviewScene === this.scene && this._primaryCardPreviewUrl === url && this._primaryCardPreviewPending === true && !opts.publicCard) {
 			this._primaryCardPreviewPendingOrientation = applyPrimaryCardTextureOrientation;
 			return true;
 		}
@@ -1364,6 +1436,7 @@ Cinter3D.prototype = {
 			in Cinter3DCarousel; the primary/center card must use invertY=false.
 			*/
 			var invertY = false;
+			if (opts.publicCard) meshes.forEach(mesh => {mesh.isVisible = false;});
 			var requestToken = Number(this._primaryCardPreviewRequestToken || 0) + 1;
 			this._primaryCardPreviewRequestToken = requestToken;
 			this._primaryCardPreviewPending = true;
@@ -1377,8 +1450,14 @@ Cinter3D.prototype = {
 				imageRequest = window.CardTransport.readImageBlob(url, { isCard: true });
 			} else {
 				imageRequest = fetch(url, { cache: "no-store" }).then(function (response) {
-					if (!(response.status >= 200 && response.status < 300)) throw new Error("Primary image fetch failed " + response.status);
-					return response.blob();
+					if (!(response.status >= 200 && response.status < 300)) {
+                        if (opts.publicCard) return response.json().catch(()=>({})).then(body=>{throw new Error(body.error || 'Card image HTTP '+response.status);});
+                        throw new Error("Primary image fetch failed " + response.status);
+                    }
+					return response.blob().then(blob => {
+						if (opts.publicCard && !/^image\/(jpeg|png|webp|gif)$/i.test(blob.type)) throw new Error("Not a Card image: " + blob.type);
+						return blob;
+					});
 				});
 			}
 
@@ -1390,22 +1469,31 @@ Cinter3D.prototype = {
 				var objectUrl = URL.createObjectURL(blob);
 				self._primaryCardPreviewObjectUrl = objectUrl;
 				var tex = new BABYLON.Texture(objectUrl, requestScene, false, invertY, BABYLON.Texture.TRILINEAR_SAMPLINGMODE, function () {
-					if (self.scene === requestScene && self._primaryCardPreviewRequestToken === requestToken && typeof opts.onLoad === "function") {
-						try { opts.onLoad(tex); } catch (_) { }
-					}
+					queueMicrotask(() => {
+						if (self.scene !== requestScene || self._primaryCardPreviewRequestToken !== requestToken) return;
+						if (opts.publicCard) meshes.forEach(mesh => self.ApplyPrimaryCardTextureToMesh(mesh, tex, opts));
+						if (typeof opts.onLoad === 'function') { try { opts.onLoad(tex); } catch (_) { } }
+					});
 				}, function (message, exception) {
 					console.warn("[Cinter3D] primary card image failed", url, message || exception || "");
+					if (self.scene === requestScene && self._primaryCardPreviewRequestToken === requestToken) {
+						self._primaryCardPreviewPending = false;
+						self._primaryCardPreviewUrl = '';
+						if (opts.onError) opts.onError(new Error(message || 'Card texture upload failed'));
+					}
 				});
 				var orient = self._primaryCardPreviewPendingOrientation || applyPrimaryCardTextureOrientation;
 				orient(tex);
 				self._primaryCardPreviewTexture = tex;
 				self._primaryCardPreviewPending = false;
 				self._primaryCardPreviewPendingOrientation = null;
-				for (var i = 0; i < meshes.length; i++) self.ApplyPrimaryCardTextureToMesh(meshes[i], tex);
+				if (!opts.publicCard) for (var i = 0; i < meshes.length; i++) self.ApplyPrimaryCardTextureToMesh(meshes[i], tex);
 			}).catch(function (error) {
 				if (self._primaryCardPreviewRequestToken === requestToken) {
 					self._primaryCardPreviewPending = false;
 					self._primaryCardPreviewPendingOrientation = null;
+					self._primaryCardPreviewUrl = "";
+					if (opts.onError) opts.onError(error);
 				}
 				console.warn("[Cinter3D] primary card texture setup failed", error);
 			});

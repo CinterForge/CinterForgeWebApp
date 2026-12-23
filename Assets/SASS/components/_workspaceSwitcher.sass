@@ -486,9 +486,17 @@ $ws-label: map.get($-ws-tokens, 'label')
   [data-workspace-switcher] .workspaceSwitcherButton
     transition: none
 
-// Terminal has a permanent eight-product navigation strip. Keep it usable
-// even with dynamic sessions and a narrow viewport; never hide overflow.
-html[data-cinter-desktop] [data-workspace-switcher][data-workspace-switcher-style="label-group"]
+// Animated native navigation uses the same compact/expanded switcher as WebApp.
+// Center it in the space available before the profile and native menu controls.
+html[data-cinter-desktop] [data-workspace-switcher][data-workspace-switcher-style="label-group"]:not(.is-fixed-navigation)
+  left: calc((100% - 14.5rem) / 2)
+  max-width: max(120px, calc(100vw - 15.5rem))
+  @media (max-width: 600px)
+    left: calc((100% - 3.5rem) / 2)
+    max-width: max(120px, calc(100vw - 4.5rem))
+
+// Keep the permanent, scrollable native strip only when animation is disabled.
+html[data-cinter-desktop] [data-workspace-switcher][data-workspace-switcher-style="label-group"].is-fixed-navigation
   left: .5rem
   right: 15rem
   transform: none
@@ -497,6 +505,8 @@ html[data-cinter-desktop] [data-workspace-switcher][data-workspace-switcher-styl
   padding: .25rem
   border-radius: 1rem
   min-height: 48px
+  @media (max-width: 600px)
+    right: 4rem
   .workspaceSwitcher__viewport
     width: 100%
     overflow-x: auto
@@ -513,5 +523,36 @@ html[data-cinter-desktop] [data-workspace-switcher][data-workspace-switcher-styl
       font-size: .8rem
       margin: 0 .1rem
       height: auto
-  &.is-collapsed:not(.is-closing) .workspaceSwitcherButton:not(.is-active)
-    display: inline-flex
+
+// A stable, scrollable workspace row: hover and selection never move controls.
+[data-workspace-switcher][data-position="top-center"].is-fixed-navigation
+  left: .5rem
+  right: 15rem
+  transform: none
+  width: auto
+  max-width: none
+  min-height: 54px
+  padding: .25rem
+  border-radius: .8rem
+  transition: none
+  .workspaceSwitcher__viewport
+    width: 100%
+    max-width: 100%
+    margin: 0
+    padding: .25rem
+    overflow-x: auto
+    overflow-y: hidden
+  .workspaceSwitcher__track
+    justify-content: flex-start
+    gap: .35rem
+  .workspaceSwitcherButton
+    flex: 0 0 auto
+    transform: none !important
+    transition: none
+    padding: .4rem .65rem
+    &:hover, &:active, &:focus-visible
+      transform: none !important
+  .workspaceSwitcherButton__icon
+    transition: none
+  @media (max-width: 600px)
+    right: 4rem

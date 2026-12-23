@@ -48,6 +48,7 @@ IdentifireWorkspace.prototype = {
 			onChange: (eventInfo) => this.OnIdentifireTemplatePanelChanged(eventInfo),
 			onAction: (eventInfo) => this.OnIdentifireTemplatePanelAction(eventInfo)
 		}) : null;
+		if (cinter.IsHostedBrowser?.()) { callback(); return; }
 		this.EnsureIdentifireRenderPlugins && this.EnsureIdentifireRenderPlugins();
 		if (!this._boundInstalledPluginsChangedHandler) {
 			this._boundInstalledPluginsChangedHandler = (evt) => {
@@ -99,7 +100,7 @@ IdentifireWorkspace.prototype = {
 		bridge for load-order races: it registers constructors that are already loaded
 		and listed by plugin contracts, without naming specific publishers here.
 		*/
-		if (!this.gCinter || typeof this.gCinter.RegisterCinterForgePlugin !== 'function') return;
+		if (!this.gCinter || typeof this.gCinter.RegisterCinterForgePlugin !== 'function' || this.gCinter.IsHostedBrowser?.()) return;
 
 		var cinter = this.gCinter;
 		var global = (function () { return this; }).call();
@@ -330,13 +331,21 @@ IdentifireWorkspace.prototype = {
 			}
 			this.registryTemplateName = registryTemplate;
 			this._activeRegistryViewerTemplate = registryTemplate;
-			this.LoadTemplateCardBundle(registryTemplate).then(function (bundle) {
+			var viewer = this.instacardViewerR;
+			this.LoadTemplateCardBundle(registryTemplate).then(async function (bundle) {
 				if (!bundle) throw new Error('registry template bundle unavailable: ' + registryTemplate);
+				if (self.gCinter.IsHostedBrowser?.()) {
+					if (!await self.EnsureIdentifireTemplatePluginLoaded(registryTemplate)) throw new Error('Missing renderer: '+registryTemplate);
+					if (viewer !== self.instacardViewerR) { if(callback) callback(); return; }
+				}
 				self.ApplyIdentifireViewerTemplateAspect && self.ApplyIdentifireViewerTemplateAspect('right', registryTemplate);
 				self.instacardViewerR.initialize(canvasEl, gltfURL, binURL, registryTemplate, callback);
 			}).catch(function (error) {
 				console.warn('[Identifire] registry viewer template initialization failed', registryTemplate, error);
-				self.instacardViewerR.initialize(canvasEl, gltfURL, binURL, "", callback);
+				if (self.gCinter.IsHostedBrowser?.()) {
+                    if (viewer === self.instacardViewerR) { viewer.destroy?.(); self.instacardViewerR = null; self.gCinter.UpdateStatusBar('Identifire: '+error.message,{state:'error'}); }
+                    if (callback) callback();
+                } else self.instacardViewerR.initialize(canvasEl, gltfURL, binURL, "", callback);
 			});
 			return this.instacardViewerR;
 		}
@@ -351,14 +360,20 @@ IdentifireWorkspace.prototype = {
 			var gltfURL = "./Assets/3D/Card/Card.gltf";
 			var binURL = "./Assets/3D/Card/card.bin";
 			var self = this;
-			this.LoadTemplateCardBundle("SOURCE-Timestamp").then(function (bundle) {
+			var viewer = this.instacardViewerL;
+			this.LoadTemplateCardBundle("SOURCE-Timestamp").then(async function (bundle) {
                 if (!bundle) throw new Error('Missing SOURCE-Timestamp template bundle');
+                if (self.gCinter.IsHostedBrowser?.()) {
+                    if (!await self.EnsureIdentifireTemplatePluginLoaded('SOURCE-Timestamp')) throw new Error('Missing SOURCE-Timestamp renderer');
+                    if (viewer !== self.instacardViewerL) { if(callback) callback(); return; }
+                }
 				self.ApplyIdentifireViewerTemplateAspect && self.ApplyIdentifireViewerTemplateAspect('left', "SOURCE-Timestamp");
 				self.instacardViewerL.initialize(canvasEl, gltfURL, binURL, "SOURCE-Timestamp", callback);
 			}).catch(function (error) {
-                self.instacardViewerL = null;
+                if (self.instacardViewerL === viewer) { viewer.destroy?.(); self.instacardViewerL = null; }
                 console.error('[Identifire] Scan viewer initialization failed', error);
                 self.gCinter.UpdateStatusBar('Identifire initialization failed: ' + error.message, {state: 'error'});
+				if (self.gCinter.IsHostedBrowser?.() && callback) callback();
             });
 			return this.instacardViewerL;
 		}
@@ -398,11 +413,11 @@ IdentifireWorkspace.prototype = {
 
 	EnsureViewersReady: function () {
 		var self = this;
-		if (this.instacardViewerL && this.instacardViewerR) return Promise.resolve(true);
 		if (this._viewerInitPromise) return this._viewerInitPromise;
+		if (this.instacardViewerL && this.instacardViewerR) return Promise.resolve(true);
 		this._viewerInitPromise = new Promise(function (resolve) {
 			try {
-				self.InitializeViewers(function () { resolve(true); });
+				self.InitializeViewers(function () { resolve(!!(self.instacardViewerL && self.instacardViewerR)); });
 			} catch (e) {
 				console.warn('[Identifire] viewer initialization failed', e);
 				resolve(false);
@@ -780,6 +795,7 @@ IdentifireWorkspace.prototype = {
 			var pluginChanged = !!(previousPluginId && nextPluginId && previousPluginId !== nextPluginId);
 			var templateChanged = !!(nextRegistryTemplateName && nextRegistryTemplateName !== this.registryTemplateName);
 
+			if (this.gCinter.IsHostedBrowser?.() && (publisherChanged || pluginChanged || templateChanged)) this._browserScanEpoch = (this._browserScanEpoch || 0) + 1;
 			if (publisherChanged || pluginChanged || templateChanged || options.selectDefault === true) {
 				this.ClearIdentifireModeSelectionState && this.ClearIdentifireModeSelectionState(publisherChanged ? 'publisher-switch' : (pluginChanged ? 'plugin-switch' : (templateChanged ? 'template-switch' : 'select-default')));
 			}
@@ -821,7 +837,7 @@ IdentifireWorkspace.prototype = {
 							Promise.resolve(self.LoadTemplateCardBundle ? self.LoadTemplateCardBundle(templateName) : true)
 								.then(function () { return self.EnsureViewersReady ? self.EnsureViewersReady() : true; })
 								.then(function () {
-									if (switchToken !== self._identifireModeSwitchToken) return;
+									if (switchToken !== self._identifireModeSwitchToken || (self.gCinter.IsHostedBrowser?.() && self.lastImageData)) return;
 									self.SelectRegistryUCIForIdentifire(first, { render: true, updatePanel: true });
 								});
 						} else self.RenderTemplatePropertiesPanel && self.RenderTemplatePropertiesPanel(self.currentRecognitionResult || {});
@@ -872,7 +888,7 @@ IdentifireWorkspace.prototype = {
 		// selected Pokémon or Yu-Gi-Oh immediately before choosing/scanning the file.
 		// Recognition must stay locked to the active Identifire mode.
 		var activePlugin = this.GetCurrentIdentifirePlugin ? this.GetCurrentIdentifirePlugin() : null;
-		this.SetIdentifireMode(activePlugin && activePlugin.plugin_id ? activePlugin.plugin_id : null, { loadRegistry: true });
+		if (!this.gCinter.IsHostedBrowser?.()) this.SetIdentifireMode(activePlugin && activePlugin.plugin_id ? activePlugin.plugin_id : null, { loadRegistry: true });
 
 		var imageData = {
 			file_info: file_info,
@@ -898,7 +914,7 @@ IdentifireWorkspace.prototype = {
 		// first, then run Stage 1 from the SOURCE card's in-memory original-source
 		// asset blob.  Do not re-read from disk and do not use a pre-cropped image
 		// as the SOURCE artwork.
-		self.RenderSourcePreview && self.RenderSourcePreview(imageData);
+		if (!self.gCinter.IsHostedBrowser?.()) self.RenderSourcePreview && self.RenderSourcePreview(imageData);
 
 		function sourceBlobFromSourceCardResult(result) {
 			if (result) {
@@ -920,6 +936,15 @@ IdentifireWorkspace.prototype = {
 		this._activeSourceImportKey = key;
 
 		var originalSourceBlob = imageData.originalFile instanceof Blob ? imageData.originalFile : file;
+		if (this.gCinter.IsHostedBrowser?.()) {
+			// SOURCE Card persistence requires a Collection. Keep original bytes in memory,
+			// but run the SAME cleanup/OCR/recognition entry point and template viewers.
+			this.gCinter.importedImages[file_info.name] = imageData;
+			this.RunBrowserScan(imageData);
+			this._activeSourceImportKey = "";
+			return true;
+		}
+
 		self.gCinter.CreateOrReuseSourceCardFromFile(file_info, originalSourceBlob, {
 			workspace: "Identifire",
 			identifirePlugin: self.GetCurrentIdentifirePlugin(),
@@ -970,10 +995,47 @@ IdentifireWorkspace.prototype = {
 		});
 		return true;
 	},
+	RunBrowserScan: function (imageData) {
+		var self = this;
+		var enterToken = this._workspaceEnterToken;
+		var selection = this._browserScanEpoch = (this._browserScanEpoch || 0) + 1;
+		var current = () => enterToken === self._workspaceEnterToken && selection === self._browserScanEpoch;
+		this.lastImageData = imageData;
+		this.ClearIdentifireModeSelectionState('browser scan');
+		this._panelRenderRequestId++;
+		this.UpdateIdentifireModeUI();
+		this.SetTemplatePropertiesEmpty('Preparing scan…');
+		var run = async function () {
+			if (!current()) return;
+			var plugin = self.GetCurrentIdentifirePlugin();
+			if (!plugin) throw new Error('Choose a supported Card Type');
+			var ready = await self.WaitForIdentifireRegistryReady(plugin.publisher_code, {reason:'Identifire scan'});
+			if (!current()) return;
+			if (!ready || !ready.ok) throw new Error(ready?.error || 'Registry unavailable');
+			await self.RunIdentifireNativePipeline(imageData.originalFile || imageData.file, imageData, {
+				render:true, showWorkspace:false, isCurrent:current,
+				onStage:stage=>{if(current()) self.gCinter.UpdateStatusBar('Identifire — '+stage,{origin:'Identifire.Pipeline',state:'loading'});}
+			});
+		};
+		// Serialize scans and selection changes; stale scans must not replace the active Card.
+		this._browserScanQueue = Promise.resolve(this._browserScanQueue).catch(()=>{}).then(run).catch(error=>{
+			if (!current()) return;
+			self.currentRecognitionResult = null;
+			self.currentRecognitionCandidates = [];
+			self._identifireOCRCandidateUCIs = [];
+			self.SetTemplatePropertiesEmpty('Identifire: '+error.message);
+			self.gCinter.UpdateStatusBar('Identifire: '+error.message,{origin:'Identifire.Pipeline',state:'error'});
+			console.error('[Identifire.Pipeline]',error);
+		});
+		return this._browserScanQueue;
+	},
+
 	ScheduleIdentifireRegistryRefresh: function (reason) {
 		if (this._identifireRegistryRefreshTimer) clearTimeout(this._identifireRegistryRefreshTimer);
+		if (this.gCinter.IsHostedBrowser?.() && this.lastImageData) return;
 		this._identifireRegistryRefreshTimer = setTimeout(() => {
 			this._identifireRegistryRefreshTimer = null;
+			if (this.gCinter.IsHostedBrowser?.() && this.lastImageData) return;
 			var plugin = this.GetCurrentIdentifirePlugin ? (this.GetCurrentIdentifirePlugin() || {}) : {};
 			var publisher = String(plugin.publisher_code || '').toUpperCase();
 			var first = publisher && this.FirstRegistryUCIForPublisher ? this.FirstRegistryUCIForPublisher(publisher) : '';
@@ -1036,6 +1098,7 @@ IdentifireWorkspace.prototype = {
 	},
 
 	GetInstalledIdentifirePlugins: function () {
+		if (this.gCinter.IsHostedBrowser?.()) return this.gCinter.GetAvailableIdentifireRecognizers();
 		return this.gCinter && typeof this.gCinter.GetInstalledIdentifirePlugins === 'function'
 			? this.gCinter.GetInstalledIdentifirePlugins() : [];
 	},
@@ -1065,7 +1128,7 @@ IdentifireWorkspace.prototype = {
 		this.MountTemplatePropertiesPanel();
 		var self = this;
 		var installedService = window.CinterForgeSteam && window.CinterForgeSteam.installedContent;
-		var manifestReady = (installedService && typeof installedService.loadManifest === 'function')
+		var manifestReady = this.gCinter.IsHostedBrowser?.() ? Promise.resolve({ok:true}) : (installedService && typeof installedService.loadManifest === 'function')
 			? installedService.loadManifest(false)
 			: Promise.reject(new Error('Installed-content service is unavailable'));
 		var enterToken = this._workspaceEnterToken;
@@ -1100,7 +1163,7 @@ IdentifireWorkspace.prototype = {
 		if (!publisher) return Promise.resolve(false);
 		var enterToken = this._workspaceEnterToken;
 		return this.WaitForIdentifireRegistryReady(publisher, { reason: options.reason || 'Identifire default load', force: options.forceRegistry === true }).then(function (result) {
-			if (enterToken !== self._workspaceEnterToken || !result || !result.ok || (self.GetCurrentIdentifirePlugin() || {}).publisher_code !== publisher) return false;
+			if (enterToken !== self._workspaceEnterToken || !result || !result.ok || (self.GetCurrentIdentifirePlugin() || {}).publisher_code !== publisher || (self.gCinter.IsHostedBrowser?.() && self.lastImageData)) return false;
 			var currentPub = '';
 			try { currentPub = self.currentRecognitionResult && self.currentRecognitionResult.uci ? String(new UCI(self.currentRecognitionResult.uci).publisher).toUpperCase() : ''; } catch (_) { currentPub = ''; }
 			var selected = (currentPub === publisher && self.currentRecognitionResult && self.currentRecognitionResult.uci) ? self.currentRecognitionResult.uci : (self.FirstRegistryUCIForPublisher ? self.FirstRegistryUCIForPublisher(publisher) : '');
@@ -2448,7 +2511,7 @@ IdentifireWorkspace.prototype = {
 		// Name-primary browsing/search should always select a real registry card so
 		// all dependent popups, rendered labels, QR code, and phone-load URL move
 		// together.  Do this without recursively re-rendering the panel.
-		if (selectorUci && selectorUci !== currentUci && this.BuildRecognitionResultForRegistryUCI) {
+		if (selectorUci && selectorUci !== currentUci && this.BuildRecognitionResultForRegistryUCI && !(this.gCinter.IsHostedBrowser?.() && this.lastImageData && !currentUci)) {
 			var selectedRecognition = this.BuildRecognitionResultForRegistryUCI(selectorUci);
 			if (selectedRecognition && selectedRecognition.uci) {
 				var priorCandidates = Array.isArray(this.currentRecognitionCandidates) ? this.currentRecognitionCandidates.slice() : [];
@@ -2498,7 +2561,7 @@ IdentifireWorkspace.prototype = {
 			return true;
 		}).catch(function (error) {
 			console.warn('[Identifire] template properties render failed', templateName, error);
-			self.SetTemplatePropertiesEmpty('Template properties failed to load.');
+			self.SetTemplatePropertiesEmpty('Template properties failed to load: ' + (error.message || error));
 			return false;
 		});
 	},
@@ -2568,7 +2631,7 @@ IdentifireWorkspace.prototype = {
 		var plugins = this.GetInstalledIdentifirePlugins ? this.GetInstalledIdentifirePlugins() : [];
 		if (!Array.isArray(plugins) || !plugins.length) plugins = [];
 		var selected = (this.GetCurrentIdentifirePlugin() || {}).plugin_id || '';
-		if (selected && this.gCinter && typeof this.gCinter.IsIdentifirePluginInstalled === 'function' && !this.gCinter.IsIdentifirePluginInstalled(selected)) selected = '';
+		if (selected && this.gCinter && typeof this.gCinter.IsIdentifirePluginInstalled === 'function' && !this.gCinter.IsIdentifireRecognizerAvailable(selected)) selected = '';
 		if (!selected && plugins[0] && plugins[0].plugin_id && this.gCinter && typeof this.gCinter.SetCurrentIdentifirePlugin === 'function') {
 			this.currentIdentifirePlugin = this.gCinter.SetCurrentIdentifirePlugin(plugins[0].plugin_id);
 			selected = (this.currentIdentifirePlugin || {}).plugin_id || '';
@@ -2601,18 +2664,39 @@ IdentifireWorkspace.prototype = {
 		if (e == null)
 			return;
 		if (e.type == "enter") {
+			if (this.gCinter.IsHostedBrowser?.()) {
+				const root = document.getElementById('identifire-panel-1');
+				this.lastImageData = null;
+				this.currentRecognitionResult = null;
+				this.currentRecognitionCandidates = [];
+				this._identifireOCRCandidateUCIs = [];
+				const exportArena = root?.querySelector('.export-arena');
+				if (exportArena) { exportArena.inert = true; exportArena.setAttribute('aria-disabled','true'); exportArena.title='Local Collection saves require Terminal'; }
+				this.EnsureIdentifirePanelDOM();
+			}
 			var enterToken = this._workspaceEnterToken = (this._workspaceEnterToken || 0) + 1;
 			this.bindCanvasHandlers();
 			this.gCinter.gUCIMode = "view"
 			this.instacardViewerL = null
 			this.instacardViewerR = null
 			var self = this
-			this.InitializeViewers(() => {
+			const initialize = callback => this.gCinter.IsHostedBrowser?.() ? this.EnsureViewersReady().then(callback) : this.InitializeViewers(callback);
+			initialize(() => {
 				if (self._workspaceEnterToken !== enterToken) return;
-				self.FillOptions();
-				self.UpdateViewers(null, '', self.currentRecognitionResult || null)
+				if (self.gCinter.IsHostedBrowser?.()) {
+					Promise.resolve(self.FillOptions()).then(()=>{
+						if (self._workspaceEnterToken === enterToken && !self.lastImageData) self.UpdateViewers(null, '', self.currentRecognitionResult || null);
+					}).catch(error=>self.gCinter.UpdateStatusBar('Identifire: '+error.message,{state:'error'}));
+				} else {
+					self.FillOptions();
+					self.UpdateViewers(null, '', self.currentRecognitionResult || null);
+				}
 			});
 		} else if (e.type == "exit") {
+			if (this._identifireRegistryRefreshTimer) clearTimeout(this._identifireRegistryRefreshTimer);
+			this._panelRenderRequestId++;
+			this._browserScanEpoch = (this._browserScanEpoch || 0) + 1;
+			this._registryPreviewToken = (this._registryPreviewToken || 0) + 1;
 			this._workspaceEnterToken = (this._workspaceEnterToken || 0) + 1;
 			this._identifireModeSwitchToken = (this._identifireModeSwitchToken || 0) + 1;
 			this.unbindCanvasHandlers();
@@ -2645,7 +2729,7 @@ IdentifireWorkspace.prototype = {
 		var action = commandDict.dataset && commandDict.dataset.action ? String(commandDict.dataset.action) : String(commandDict.action || commandDict.name || "");
 		var actionPlugin = this.GetIdentifirePluginForAction && this.GetIdentifirePluginForAction(action);
 		if (actionPlugin) { this.SetIdentifireMode(actionPlugin.plugin_id || actionPlugin.id, { loadRegistry: true, selectDefault: true }); return false; }
-		if (action === "identifire-identify-card") { if (this.lastImageData) { this.RecognizeCurrentImage(this.lastImageData, { sourceResult: this.lastSourceImportResult, render: true }); } else if (this.gCinter && this.gCinter.UpdateStatusBar) { this.gCinter.UpdateStatusBar('Drop or select a card image first.', { origin: 'Identifire.Recognize', state: 'info' }); } return false; }
+		if (action === "identifire-identify-card") { if (this.lastImageData && this.gCinter.IsHostedBrowser?.()) { this.RunBrowserScan(this.lastImageData); return false; } if (this.lastImageData) { this.RecognizeCurrentImage(this.lastImageData, { sourceResult: this.lastSourceImportResult, render: true }); } else if (this.gCinter && this.gCinter.UpdateStatusBar) { this.gCinter.UpdateStatusBar('Drop or select a card image first.', { origin: 'Identifire.Recognize', state: 'info' }); } return false; }
 		if (action === "identifire-save-source-card") { return this.SaveSourceCardToCollection(); }
 		if (action === "identifire-save-identified-card") { return this.SaveIdentifiedCardToCollection(); }
 		if (action === "identifire-save-both") { this.SaveSourceCardToCollection(); return this.SaveIdentifiedCardToCollection(); }
@@ -2658,6 +2742,7 @@ IdentifireWorkspace.prototype = {
 	},
 
 	SaveSourceCardToCollection: function () {
+		if (this.gCinter.IsHostedBrowser?.()) { this.gCinter.UpdateStatusBar('Local Collection saves require Terminal.'); return false; }
 		if (this.lastSourceImportResult && this.lastSourceImportResult.ok !== false) {
 			var uci = this.lastSourceImportResult.uci || this.lastSourceImportResult.base || '';
 			if (this.gCinter && this.gCinter.UpdateStatusBar) this.gCinter.UpdateStatusBar('Source card is already saved' + (uci ? (': ' + uci) : '') + '.', { origin: 'Identifire.Save', state: 'success' });
@@ -2667,6 +2752,7 @@ IdentifireWorkspace.prototype = {
 		return false;
 	},
 	SaveIdentifiedCardToCollection: function () {
+		if (this.gCinter.IsHostedBrowser?.()) { this.gCinter.UpdateStatusBar('Local Collection saves require Terminal.'); return false; }
 		var self = this;
 		var plugin = this.GetCurrentIdentifirePlugin ? this.GetCurrentIdentifirePlugin() : null;
 		if (!plugin) {
@@ -2978,6 +3064,12 @@ IdentifireWorkspace.prototype = {
 		}
 
 		var self = this;
+		if (this.gCinter.IsHostedBrowser?.()) {
+			if (!event.detail.component?.closest('#identifire-panel-1')) return;
+			imageData.originalFile = imageData.originalFile || imageData.file;
+			this.RunBrowserScan(imageData);
+			return;
+		}
 		var finishLoad = function () {
 			imageData.is_card_back = self.IsLikelyCardBackImageData ? self.IsLikelyCardBackImageData(imageData) : false;
 			self.lastImageData = imageData;
@@ -3744,6 +3836,42 @@ IdentifireWorkspace.prototype = {
 	RunSharedNativeCardNormalizer: function (blob, ocr, options) {
 		options = options || {};
 		if (!(blob instanceof Blob) || !blob.size) return Promise.resolve(null);
+		if (this.gCinter.IsHostedBrowser?.()) {
+			return this.EnsureOpenCVStage1NormalizerLoaded().then(normalizer=>{
+				// The bundled OpenCV runtime may still be initializing. Wait only for its existing module.
+				return new Promise((resolve,reject)=>{
+					const deadline=Date.now()+15000;
+					const ready=()=>{
+						if(window.cv?.Mat && window.cv?.imread && window.cv?.imshow) resolve();
+						else if(Date.now()>=deadline) reject(new Error('OpenCV cleanup runtime did not initialize'));
+						else setTimeout(ready,100);
+					};ready();
+				}).then(async () => {
+					// The existing JS normalizer expects an oriented, OCR-grown work crop.
+					// C++ accepts a full scan instead. Restore that caller contract here,
+					// rather than feeding a full scan into the tighter internal OCR crop.
+					const rect = await this.BuildOCRLooseSeedRectForScan(blob, ocr, options);
+					if (!rect) throw new Error('Identifire preprocessing failed: no usable OCR locator geometry in the oriented scan');
+					const work = await this.CropImageBlobToRect(blob, rect, {maxSide:options.maxSide,fillStyle:this.GetIdentifirePublisherBorderFillStyle()});
+					if (!(work instanceof Blob) || !work.size || !work.__identifireRoughCrop) throw new Error('Identifire preprocessing failed: work crop was not produced');
+					// OCR coordinates must belong to the actual pixels entering OpenCV.
+					// Reacquire geometry after cropping, never use the full-scan boxes here.
+					const workOCR = await this.RunTesseractOCRForBlob(work, 'stage1-precanonical-geometry');
+					const dim = await this.GetImageBlobDimensions(work);
+					if (!this.NormalizeOCRBoxesForBlobImage(workOCR,dim.width,dim.height,options).length) throw new Error('Identifire preprocessing failed: no usable OCR locator geometry in work crop');
+					console.log('[Identifire.Stage1] precanonical work crop', {rect:work.__identifireRoughCrop, geometryWords:workOCR.words?.length || 0, geometryLines:workOCR.lines?.length || 0});
+					const result = await normalizer.normalizeCardBlob(work,workOCR,Object.assign({},options,{
+						inputIsPrecanonicalWorkCrop:true,ocrSourceWidth:dim.width,ocrSourceHeight:dim.height,
+						fillStyle:this.GetIdentifirePublisherBorderFillStyle(),outerBorderPixels:20
+					}));
+					if (result?.__cinterforgeCrop) {
+						result.__cinterforgeCrop.precanonicalWorkCrop = work.__identifireRoughCrop;
+						console.log('[Identifire.Stage1] cleanup complete', result.__cinterforgeCrop);
+					}
+					return result;
+				});
+			});
+		}
 		if (window.CINTERFORGE_HOST_MODE !== 'Terminal' && !(window.CinterBridge && CinterBridge.enabled && typeof CinterBridge.request === 'function')) {
 			return Promise.reject(new Error('Native C++ normalizer is unavailable'));
 		}
@@ -3891,7 +4019,7 @@ IdentifireWorkspace.prototype = {
 	},
 
 	PrepareIdentifireScanForOCRGuidedCrop: function (blob, imageData, options) {
-		// Desktop platform adapter for the shared native card pipeline.
+		// Shared scan entry point; desktop C++ or the existing browser OpenCV adapter.
 		// JavaScript is deliberately limited to image transport and OCR acquisition:
 		// C++ owns the card crop, edge refinement, perspective correction, residual
 		// deskew, trimming and final aspect.  Manual Identifire and Automation both
@@ -3946,7 +4074,7 @@ IdentifireWorkspace.prototype = {
 			if (!results.length) throw new Error('Desktop OCR could not establish source orientation');
 			var best = results[0];
 			var degrees = ((Number(best.rotationDegrees || 0) % 360) + 360) % 360;
-			imageData.orientation_correction = { rotationDegrees: degrees, score: Number(best.score || 0), applied: degrees !== 0, source: 'desktop-platform-ocr' };
+			imageData.orientation_correction = { rotationDegrees: degrees, score: Number(best.score || 0), applied: degrees !== 0, source: self.gCinter.IsHostedBrowser?.() ? 'browser-platform-ocr' : 'desktop-platform-ocr' };
 			imageData.crop_light_orientation_candidates = results.map(function (r) { return { rotationDegrees: r.rotationDegrees, score: r.score }; });
 			console.log('[Identifire.NativePipeline] orientation selected', imageData.orientation_correction);
 
@@ -3960,12 +4088,12 @@ IdentifireWorkspace.prototype = {
 					return self.RunSharedNativeCardNormalizer(orientedBlob, geometryOCR || {}, {
 						maxSide: nativeMaxSide
 					}).then(function (canonicalBlob) {
-						if (!(canonicalBlob instanceof Blob) || !canonicalBlob.size) throw new Error('Shared C++ normalizer returned no canonical image');
+						if (!(canonicalBlob instanceof Blob) || !canonicalBlob.size) throw new Error('Card normalizer returned no canonical image');
 						imageData.stage1_shared_native_blob = canonicalBlob;
 						imageData.stage1_shared_native_meta = canonicalBlob.__sharedNativeAB || null;
 						imageData.croppedFile = canonicalBlob;
 						imageData.canonicalCropFile = canonicalBlob;
-						imageData.crop_rect = canonicalBlob.__sharedNativeAB || null;
+						imageData.crop_rect = canonicalBlob.__sharedNativeAB || canonicalBlob.__cinterforgeCrop || null;
 						imageData._identifireOrientationChecked = true;
 						imageData._identifireStage1CanonicalReady = true;
 						resetFinalOCR();
@@ -4001,7 +4129,10 @@ IdentifireWorkspace.prototype = {
 		imageData.originalFile = imageData.originalFile || sourceBlob;
 		self.lastImageData = imageData;
 		emit('cleanup', { imageData: imageData });
-		return self.PrepareIdentifireScanForOCRGuidedCrop(sourceBlob, imageData, options).then(function (canonicalBlob) {
+		var browser = self.gCinter.IsHostedBrowser?.();
+		var cleanup = browser && options.render !== false ? Promise.resolve(self.RenderSourcePreview(imageData)).catch(error=>{console.error('[Identifire] source preview failed',error);}).then(()=>self.PrepareIdentifireScanForOCRGuidedCrop(sourceBlob, imageData, options)) : self.PrepareIdentifireScanForOCRGuidedCrop(sourceBlob, imageData, options);
+		return cleanup.then(function (canonicalBlob) {
+			if (options.isCurrent && !options.isCurrent()) return null;
 			imageData.croppedFile = canonicalBlob;
 			imageData.canonicalCropFile = canonicalBlob;
 			// The Swift reference computes recognition image signals from the final
@@ -4015,14 +4146,17 @@ IdentifireWorkspace.prototype = {
 			if (options.render !== false && self.RenderRegistryPreview) self.RenderRegistryPreview(self.currentRecognitionResult || null, canonicalBlob);
 			emit('corrected', { imageData: imageData, correctedBlob: canonicalBlob, crop: imageData.crop_rect || null });
 			return Promise.resolve(self.EnsureImageRecognitionSignals ? self.EnsureImageRecognitionSignals(imageData) : imageData).then(function () {
+				if (options.isCurrent && !options.isCurrent()) return null;
 				var sig = imageData.image_signature || null;
 				try { console.log('[Identifire.NativePipeline] canonical image signature ready', { source: sig && sig.source || '', ahash: sig && sig.ahash || '', dhash: sig && sig.dhash || '', avg_rgb: sig && sig.avg_rgb || [] }); } catch (_) { }
 				emit('recognition', { imageData: imageData, correctedBlob: canonicalBlob, imageSignature: sig });
 				return self.RecognizeCurrentImage(imageData, {
 					sourceResult: options.sourceResult || null,
 					render: options.render !== false,
-					skipOrientationCheck: true
+					skipOrientationCheck: true,
+					isCurrent: options.isCurrent
 				}).then(function () {
+					if (options.isCurrent && !options.isCurrent()) return null;
 					var recognition = self.currentRecognitionResult || null;
 					var candidates = Array.isArray(self.currentRecognitionCandidates) ? self.currentRecognitionCandidates.slice() : [];
 					console.log('[Identifire.NativePipeline] complete', { elapsedMs: Date.now() - started, selectedUci: recognition && recognition.uci || '', candidateCount: candidates.length, imageSignature: imageData.image_signature || null });
@@ -5650,12 +5784,12 @@ IdentifireWorkspace.prototype = {
 				var nameQ = String(dataQ.name || dataQ.card_name || dataQ.title || (dataQ.raw && (dataQ.raw.cardname || dataQ.raw.name)) || recQ.name || '').trim();
 				var scoreQ = scoreText(recQ.name || nameQ, recQ.search_text || nameQ, recQ.search_tokens);
 				scoreQ = self.ApplyRecognitionPrintHintScore ? self.ApplyRecognitionPrintHintScore(scoreQ, recQ, dataQ, printHints) : scoreQ;
+				var qm = String(cand.quickMode || '');
 				var candidateNameOCR = self.CandidateNameOCRScore ? self.CandidateNameOCRScore(searchRaw, recQ, dataQ, printHints) : null;
 				if (candidateNameOCR && candidateNameOCR.matched) scoreQ += candidateNameOCR.score;
 				else if (hasStrongNameSignal && qm === 'name-token') scoreQ -= 800;
 				var candidateNumberOCR = self.CandidateCollectorNumberOCRScore ? self.CandidateCollectorNumberOCRScore(searchRaw, recQ, dataQ) : null;
 				if (candidateNumberOCR && candidateNumberOCR.matched) scoreQ += candidateNumberOCR.score;
-				var qm = String(cand.quickMode || '');
 				var base = qm === 'set+year+collector' ? 4500 : (qm === 'set+collector' ? 4200 : (qm === 'name-first' ? 3200 : (qm === 'name-first-fuzzy' ? 3000 : (qm === 'name+year' ? 2400 : 900))));
 				// Match iOS behavior: name hits are scored, not blocked by a desktop-only
 				// subtype/name blacklist. Correctness comes from crop/orientation/OCR and
@@ -5868,6 +6002,9 @@ IdentifireWorkspace.prototype = {
 	RunSharedNativeCardRecognition: function (imageData, plugin, options) {
 		options = options || {};
 		plugin = plugin || this.GetCurrentIdentifirePlugin() || {};
+		if (this.gCinter.IsHostedBrowser?.()) {
+			return Promise.resolve(this.FindRecognitionCandidates(imageData, plugin));
+		}
 		var publisher = String(plugin.publisher_code || '').toUpperCase();
 		if (!publisher) return Promise.reject(new Error('Native C++ card recognition requires publisher_code'));
 		var self = this;
@@ -5970,6 +6107,7 @@ IdentifireWorkspace.prototype = {
 			});
 		}
 
+		if (options.isCurrent && !options.isCurrent()) return Promise.resolve(null);
 		// Clear the prior card before doing any work. A failed/slow recognition can
 		// never leave Sol Ring (or any previous result) displayed for a new scan.
 		this.currentRecognitionResult = null;
@@ -5992,6 +6130,7 @@ IdentifireWorkspace.prototype = {
 			if (!result || result.ok === false) throw new Error((result && result.error) || 'Identifire registry unavailable');
 			return self.RunSharedNativeCardRecognition(imageData, plugin, { limit: 20 });
 		}).then(function (candidates) {
+			if (options.isCurrent && !options.isCurrent()) return null;
 			self.currentRecognitionCandidates = Array.isArray(candidates) ? candidates : [];
 			self._identifireOCRCandidateUCIs = self.currentRecognitionCandidates.map(function (c) { return String(c && c.uci || ''); }).filter(Boolean);
 			self._identifireSelectorMode = self._identifireOCRCandidateUCIs.length ? 'ocr' : 'universe';
@@ -6002,7 +6141,7 @@ IdentifireWorkspace.prototype = {
 			if (self.currentRecognitionResult && self.currentRecognitionResult.uci) {
 				try { self.gCinter.SetCurrentRegistryCard && self.gCinter.SetCurrentRegistryCard(self.currentRecognitionResult.uci); } catch (_) { }
 				if (options.render !== false) self.UpdateViewers(imageData, self.currentRecognitionResult.uci, self.currentRecognitionResult);
-				if (self.gCinter && self.gCinter.UpdateStatusBar) self.gCinter.UpdateStatusBar('Recognized ' + self.currentRecognitionResult.name + '.', { origin: 'Identifire.Recognize', state: 'success' });
+				if (self.gCinter && self.gCinter.UpdateStatusBar) self.gCinter.UpdateStatusBar((self.gCinter.IsHostedBrowser?.() ? 'Suggested match — verify printing: ' : 'Recognized ') + self.currentRecognitionResult.name + '.', { origin: 'Identifire.Recognize', state: 'success' });
 			} else {
 				if (options.render !== false) self.UpdateViewers(imageData, '', null);
 				if (self.gCinter && self.gCinter.UpdateStatusBar) self.gCinter.UpdateStatusBar('Source card loaded. No registry match yet.', { origin: 'Identifire.Recognize', state: 'warning' });

@@ -4,7 +4,7 @@
 
 ### Integrated WebApp and Converter (target and current gap)
 
-`cinterforge_website` owns the combined Hugo lifecycle (`./Cinter setup/build/stage/test/all web` as separate commands), consuming CinterForgeWebApp. Converter owns Conversion Queue and Asset Search; the current frontend producer is `./CC build web` from Converter. The standard `./Cinter` Converter lifecycle and automatic WebApp consumption are planned, not delivered: current tests explicitly exclude the Converter vendor artifact and sibling build. Plugins invokes only Converter `setup-databases`, `databases`, `test-databases`; it does not build the frontend or native engine. Restore integration and acceptance before exposing the workspace. Target loopback Converter service: 20340, shared RuntimeEnv, native job/progress/cancel/error plumbing. Voxel owns Assets Report, Blockify, Assets commands and Terrain Atelier. Reuse local pinned Babylon, not CDN copies. Converter must consume independently installed provider indexes rather than bundle a unified search DB. Legacy CreativeSuite output paths and native packaging still need migration. No installed app writes into developer Builds.
+The integrated release lifecycle historically consumed CinterForgeWebApp through `cinterforge_website`; standalone live Hugo development is now owned by CinterForgeWebApp (see below). Converter owns Conversion Queue and Asset Search; the current frontend producer is `./CC build web` from Converter. The standard `./Cinter` Converter lifecycle and automatic WebApp consumption are planned, not delivered: current tests explicitly exclude the Converter vendor artifact and sibling build. Plugins invokes only Converter `setup-databases`, `databases`, `test-databases`; it does not build the frontend or native engine. Restore integration and acceptance before exposing the workspace. Target loopback Converter service: 20340, shared RuntimeEnv, native job/progress/cancel/error plumbing. Voxel owns Assets Report, Blockify, Assets commands and Terrain Atelier. Reuse local pinned Babylon, not CDN copies. Converter must consume independently installed provider indexes rather than bundle a unified search DB. Legacy CreativeSuite output paths and native packaging still need migration. No installed app writes into developer Builds.
 
 ### Product ownership and packaging (current plan)
 
@@ -22,43 +22,38 @@ Free CinterForge Terminal includes IF/retro games, Computer Museum, Collection, 
 
 Prices, bundle membership and release dates are not approved; the earlier $10 assumptions are financial-model placeholders only. Content Packs and paid Companion are separate. Stable CinterForge IDs, not Steam App IDs, determine product identity. Account/commerce comes after free Terminal acceptance. General-purpose conversion expansion follows Terminal and Companion.
 
-The **CinterForgeWebApp** repository owns the single integrated Hugo WebApp,
-portable Python mini-server, embedded Code/Voxel browser components (Converter integration outstanding),
-and release package builder. The **`cinterforge_website`** repository owns the
-root command that builds and launches **both Hugo sites together**.
+## Standalone live Hugo development
 
-From the sibling workspace:
+CinterForgeWebApp owns the shared Hugo frontend, including the UCReg workspace. The local browser uses the same WebApp source as Terminal. UCReg's Python account and Registry service lives in the sibling CinterForgeServer repository; neither `ucreg_website` nor `cinterforge_website` is needed to launch the live development shell. The legacy UCReg checkout is read-only migration input until its remaining functionality and data are migrated and tested; no changes there are required to run or test this application. The marketing site is a separate product.
 
-```bash
-cd cinterforge_website
-./Cinter setup web
-./Cinter build web
-./Cinter stage web
-./Cinter test web
-```
-
-`./Cinter test web` launches the staged mini-server, verifies same-origin
-`/api/health`, and opens `/products/cinterforge-desktop/`. Ctrl-C stops it.
-For automated acceptance use `./Cinter test web --smoke --no-browser`.
-Generated content stays under sibling `Builds`, including:
-
-- `Builds/websites/dev` — integrated WebApp, Code and Voxel; Converter pending.
-- `Builds/websites/site` — corporate Hugo site and CFOS technology pages.
-- `Builds/WebApps/CinterForgeWebApp/2026` — standalone integrated distribution.
-- `Builds/CreativeSuite/Zipped/CinterForgeWebApp-2026.zip` — versioned release.
-
-`CinterForgeConverter/CC build web` owns the authored Converter frontend and
-portable Python bridge. The current Website lifecycle does not consume that output. Restore and verify the real component integration before documenting it as shipped.
-
-`CinterForgeOS` owns the published versioned CFOS documentation package.
-`cinterforge_website` owns the combined lifecycle entry point and VS Code
-workspace; the WebApp repository does not carry another root `Cinter` command.
-
-For a static preview without the mini-server (WebApp launch disabled):
+From `CinterForgeWebApp` (with sibling `CinterForgeServer` and `CinterForgeConverter`):
 
 ```bash
-hugo server --source ../cinterforge_website --port 1313
+./Cinter setup local
+./Cinter run local
 ```
 
-The product-page launch guard only enables when a valid compatible API
-responds **on the same origin**; raw Hugo serves no API and stays disabled.
+Open **http://localhost:20380/**. Edit the existing `layouts/`, `content/`, `Assets/SASS/`, `Assets/JS/`, or `static/` trees directly. Hugo watches the authored source and sends live reload events through the local host. Ctrl-C stops the launcher and its owned services. Stop any older standalone UCReg service and any Terminal instance using the preview ports before launch. The launcher binds loopback only and refuses port conflicts; it must not be deployed to a public server.
+
+The existing database and hosted Python environment remain in `Builds/Applications/UCReg/Hosted` so no local accounts are lost. If this is a new development machine only, initialize the database once, after setup:
+
+```bash
+./Cinter initialize local --email YOUR_EMAIL
+```
+
+Choose a password of at least 12 characters at the private prompt. Do not initialize an existing database. `./Cinter test local` runs the account and local HTTP gateway suite; actual Hugo/browser acceptance is separate.
+
+| Port | Owner |
+|---:|---|
+| 20380 | WebApp browser entry, same-origin Python API and live reload |
+| 20350 | UCReg API (same service and database) |
+| 20340 | Local Converter owner (started/stopped by launcher) |
+| 20381 | Internal Hugo development server |
+| 20383 | Existing public WebApp runtime adapter |
+
+The launcher discovers installed Hugo via `CINTER_HUGO`, PATH or the native CinterForge Hugo tool on macOS. Dart Sass must be available to Hugo. Live output, caches and resources stay in `Builds/Intermediates/WebApps/Live`. When a verified Builds inventory exists, the runtime uses it; otherwise only existing public catalog metadata is available. Live preview serves Search, Convert and Blockify directly from the sibling CinterForgeConverter web source and starts its owner API. Native conversion requires its existing staged executable. Voxel Assets uses the local owner gallery and shared Builds/Assets. Registry reads Builds/Registry/Output/Upload/Cards.zip (with older layout compatibility), falling back to the published public archive through the same-origin gateway. No legacy website is needed. CodeOSS and Blockbench still use their existing staged products. Browser workspace navigation animates by default. Collection → Settings → General → Animate workspace buttons switches to a fixed row immediately and persists the preference in this browser. `workspaceSwitcherMotion = "animated"` is the authored default. The installed Terminal strip retains its existing native layout. Port 20350 is API-only; page requests redirect to 20380. The raw Hugo port is not the account-enabled browser entry point. Check `/api/live/status` for the current live revision and Code/Blockbench marker availability; if Code is missing, `./Cinter setup local` uses the maintained Code producer when the sibling CinterForgeCode checkout exists. No substitute editor is generated.
+
+The integrated component producer remains `tools/build_integrated_webapps.py` and the portable package builder remains `runtime/package.py`. Keep the release closure and existing build verification intact. Production Worker deployment and Cloudflare database migration are separate from this local development host.
+
+
+Account license testing: sign in on UCReg → Login as the local administrator, create or select a member, and choose Manage in the Licenses column. Grant or revoke a canonical Pack with a reason. Sign out and sign in as the member to inspect My Packs & Licenses. Restart the service and refresh the account to verify persistence. No Stripe credentials, legacy site build, or Terminal rebuild are required. This tests the server authority and browser administration; native authorization and hosted paid-route enforcement remain separate integration work.

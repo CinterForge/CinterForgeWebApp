@@ -28,12 +28,13 @@
                 this.viewport.appendChild(this.track);
                 this.container.appendChild(this.viewport);
             }
-            if (global.CINTERFORGE_DESKTOP_HOST === true) {
-                this.container.classList.add("is-native-navigation");
-                this._state = "expanded";
-            } else {
-                this.container.classList.add("is-collapsed");
+            let preference;
+            try { preference = global.localStorage.getItem("cinter.workspaceSwitcherMotion"); } catch (_) {}
+            if (preference !== "animated" && preference !== "fixed") {
+                preference = this.container.dataset.workspaceSwitcherMotion || "animated";
             }
+            this.container.classList.toggle("is-native-navigation", global.CINTERFORGE_DESKTOP_HOST === true);
+            this._applyMotion(preference !== "fixed");
             this.container.addEventListener("pointerenter", this._expand.bind(this));
             this.container.addEventListener("pointerleave", function () {
                 if (!this.container.classList.contains("is-touch-open")) this._collapse();
@@ -48,7 +49,7 @@
                 if (!this.container.classList.contains("is-pointer-selection")) this._expand();
             }.bind(this));
             this.container.addEventListener("pointerdown", function (event) {
-                if (event.pointerType === "touch") {
+                if (!this.fixed && event.pointerType === "touch") {
                     this.container.classList.add("is-touch-open");
                     this._expand();
                 }
@@ -68,8 +69,28 @@
         return this;
     };
 
+    WorkspaceSwitcher.prototype.SetMotion = function (animated) {
+        if (!this.container) return;
+        try { global.localStorage.setItem("cinter.workspaceSwitcherMotion", animated ? "animated" : "fixed"); } catch (_) {}
+        this._applyMotion(animated);
+    };
+
+    // The preference is shared by the native host and the standalone WebApp.
+    WorkspaceSwitcher.prototype._applyMotion = function (animated) {
+        if (this._activeAnchorFrame) cancelAnimationFrame(this._activeAnchorFrame);
+        this._activeAnchorFrame = null;
+        this.fixed = !animated;
+        this.container.classList.remove("is-touch-open", "is-closing");
+        this.container.classList.toggle("is-fixed-navigation", this.fixed);
+        this.container.classList.toggle("is-expanded", this.fixed);
+        this.container.classList.toggle("is-collapsed", !this.fixed);
+        this.container.style.removeProperty("width");
+        this._state = this.fixed ? "expanded" : "collapsed";
+        this._restoreCollapsedScrollPosition();
+    };
+
     WorkspaceSwitcher.prototype._handleWheel = function (event) {
-        if (!this.viewport || (!this.container.classList.contains("is-expanded") && !this.container.classList.contains("is-native-navigation"))) return;
+        if (!this.viewport || !this.container.classList.contains("is-expanded")) return;
         if (this._activeAnchorFrame) cancelAnimationFrame(this._activeAnchorFrame);
         this._activeAnchorFrame = null;
         var delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
@@ -79,7 +100,7 @@
     };
 
     WorkspaceSwitcher.prototype._expand = function () {
-        if (!this.container || global.CINTERFORGE_DESKTOP_HOST === true) return;
+        if (!this.container || this.fixed) return;
         if (this._state === "opening" || this._state === "expanded" || this._state === "touch-open") return;
         this._state = this.container.classList.contains("is-touch-open") ? "touch-open" : "opening";
         var collapsedWidth = this.container.getBoundingClientRect().width;
@@ -102,7 +123,7 @@
     };
 
     WorkspaceSwitcher.prototype._anchorActiveDuringExpansion = function () {
-        if (!this.container || !this.container.classList.contains("is-expanded")) return;
+        if (!this.container || this.fixed || !this.container.classList.contains("is-expanded")) return;
         var active = (this.track || this.container).querySelector("[data-workspace].is-active");
         if (!active) return;
         if (this._activeAnchorFrame) cancelAnimationFrame(this._activeAnchorFrame);
@@ -110,7 +131,7 @@
         var duration = reduced ? 0 : 400;
         var started = performance.now();
         var holdCenter = function () {
-            if (!this.container || !this.container.classList.contains("is-expanded")) return;
+            if (!this.container || this.fixed || !this.container.classList.contains("is-expanded")) return;
             var target = active.offsetLeft - ((this.viewport.clientWidth - active.offsetWidth) / 2);
             this.viewport.scrollLeft = Math.max(0, Math.min(target, this.viewport.scrollWidth - this.viewport.clientWidth));
             if (performance.now() - started < duration) {
@@ -123,7 +144,7 @@
     };
 
     WorkspaceSwitcher.prototype._collapse = function () {
-        if (!this.container || global.CINTERFORGE_DESKTOP_HOST === true) return;
+        if (!this.container || this.fixed) return;
         if (this._state === "collapsed" || this._state === "closing") return;
         this._state = "closing";
         if (this._activeAnchorFrame) cancelAnimationFrame(this._activeAnchorFrame);
@@ -158,7 +179,7 @@
         var maxWidth = Math.max(120, window.innerWidth - 32);
         if (global.CINTERFORGE_DESKTOP_HOST === true) {
             // Profile and menu controls occupy the right-hand edge.
-            maxWidth = Math.max(120, window.innerWidth - 260);
+            maxWidth = Math.max(120, window.innerWidth - (window.innerWidth <= 600 ? 80 : 260));
         }
         this.container.style.width = maxWidth + "px";
     };
@@ -185,7 +206,7 @@
         if (!this.container || document.getElementById(buttonID)) return;
 
         var style = this._style();
-        var displayName = session ? session.label : (String(workspaceName) === "DS" ? "Design System" : workspaceName);
+        var displayName = session ? session.label : ({DS: "Design System", Universe: "UCReg", Publish: "Publisher"}[workspaceName] || workspaceName);
         var control;
         if (style === "button-group" || style === "label-group") {
             control = document.createElement("button");

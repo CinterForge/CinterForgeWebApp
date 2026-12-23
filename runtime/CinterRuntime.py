@@ -17,6 +17,8 @@ never runs an AI model, mounts a local drive, installs DLC, or accepts writes.
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 from functools import lru_cache
 from http import HTTPStatus
 from http.client import HTTPConnection, HTTPException
@@ -26,9 +28,12 @@ import os
 from pathlib import Path
 import re
 import sys
+import secrets
+import time
+import threading
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, quote, unquote, urlparse
-from urllib.request import Request, urlopen
+from urllib.request import Request, urlopen, build_opener, HTTPRedirectHandler
 
 # Deployment configuration. No credentials are required or accepted.
 MANIFEST_URL = os.environ.get("CINTERFORGE_PUBLIC_MANIFEST_URL", "").strip()
@@ -50,6 +55,15 @@ _LOCAL_SITE: Path | None = None
 _LOCAL_WEBSITE: Path | None = None
 # Only main() may enable Dev. Hosted WSGI always uses Website policy.
 _LOCAL_EXECUTION_MODE = "website"
+_LOCAL_LOBBY_SOURCE: Path | None = None
+_LOCAL_LOBBY_PROJECT: Path | None = None
+LOBBY_PROJECT_MANIFEST_URL = os.environ.get("CINTERFORGE_LOBBY_PROJECT_MANIFEST_URL", "").strip()
+PROJECT_FILE_LIMIT = 64 * 1024 * 1024
+_PROJECT_PREVIEWS = {}
+_PROJECT_LOCK = threading.RLock()
+_PROJECT_MANIFEST_CACHE = {}
+LOBBY_SOURCE_URL = os.environ.get("CINTERFORGE_LOBBY_SOURCE_URL", "").strip()
+LOBBY_SOURCE_LIMIT = 1024 * 1024
 _BUILDS_CATALOG = Path("Intermediates/Reports/Builds/BUILDS_CATALOG.json")
 _LOCAL_ASSET_PREFIX = "/_builds-assets/"
 _PUBLIC_BUILD_KINDS = frozenset({"pack-card", "pack-install-card", "pack-master", "template"})
@@ -279,7 +293,7 @@ def _public_pack(raw: dict, index: int) -> dict:
 
 
 def _public_item(raw: dict, index: int) -> dict:
-    item = {key: raw[key] for key in ("id", "uci", "name", "title", "description", "type", "format", "category")
+    item = {key: raw[key] for key in ("id", "uci", "name", "title", "description", "type", "format", "category", "cardType", "card_type", "kind")
             if isinstance(raw.get(key), str)}
     item.setdefault("id", str(index))
     for field in PUBLIC_ASSET_FIELDS:
@@ -323,7 +337,7 @@ def _web_initialization_config() -> dict:
     must not depend on a second backend install or a source checkout.
     """
     config = {
-        "app_mode": "Web", "default_workspace": "Collection",
+        "app_mode": "Web", "default_workspace": "Universe",
         "execution_mode": "website", "entitlement_policy": "preview",
         "local_preview": False,
         "workspace_buttons": True, "status_bar": True,
@@ -357,7 +371,7 @@ def _web_initialization_config() -> dict:
         for key in ("workspace_buttons", "status_bar", "help_button", "cinter_button", "helper_overlay"):
             if key in authored and isinstance(authored[key], (bool, dict)):
                 config[key] = authored[key]
-    # The website always starts through the existing splash -> Collection path.
+    # The website always starts through the existing splash -> UCReg path.
     # Native Desktop/Photoshop/Mobile initialization is unchanged.
     return config
 
@@ -409,12 +423,267 @@ def _download_required(operation: str) -> dict:
             "download_url": _https_url(DOWNLOAD_URL)}
 
 
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _lobby_source():
+    """Load the one explicitly published Inform source, otherwise local dev only.
+
+    The existing game publisher deliberately excludes original compiler source.
+    A public game URL is not evidence that its Inform source was published.
+    """
+    url = _https_url(LOBBY_SOURCE_URL)
+    if url:
+        try:
+            with build_opener(_NoRedirect).open(Request(url, headers={'Accept':'text/plain,application/octet-stream'}), timeout=4) as response:
+                raw = response.read(LOBBY_SOURCE_LIMIT + 1)
+                if len(raw) > LOBBY_SOURCE_LIMIT or response.headers.get_content_type() == 'text/html':
+                    raise ValueError('Not a bounded Inform source')
+                raw.decode('utf-8-sig')
+                if not raw.strip():
+                    raise ValueError('Empty Inform source')
+                return raw, 'published'
+        except (OSError, ValueError, HTTPError, URLError):
+            pass
+    path = _LOCAL_LOBBY_SOURCE if _LOCAL_EXECUTION_MODE == 'dev' else None
+    if path is not None and path.is_file() and not any(p.is_symlink() for p in (path, *path.parents)):
+        if 0 < path.stat().st_size <= LOBBY_SOURCE_LIMIT:
+            return path.read_bytes(), 'local-dev'
+    raise FileNotFoundError('Lobby Inform source is not published or available to this development host')
+
+
+def project_path(raw):
+    """Native virtual project layout, without host paths or hidden build state."""
+    if not isinstance(raw, str) or not raw.startswith('/') or '\\' in raw or '\x00' in raw:
+        raise FileNotFoundError('Invalid project path')
+    if raw == '/': return raw
+    parts = raw[1:].split('/')
+    if parts[0] not in ('Source','Game','Site') or any(not p or p.startswith('.') or p in ('__MACOSX','__pycache__','Intermediates') for p in parts):
+        raise FileNotFoundError('Not in the published project')
+    return raw
+
+
+def local_project():
+    root = _LOCAL_LOBBY_PROJECT if _LOCAL_EXECUTION_MODE == 'dev' else None
+    if root is None or not root.is_dir() or any(p.is_symlink() for p in (root,*root.parents)):
+        return None
+    return root
+
+
+def read_public_project_manifest():
+    url = _https_url(LOBBY_PROJECT_MANIFEST_URL)
+    if not url: return None
+    with _PROJECT_LOCK:
+        cached = _PROJECT_MANIFEST_CACHE.get(url)
+        if cached and cached[0] > time.monotonic(): return cached[1]
+    with build_opener(_NoRedirect).open(Request(url, headers={'Accept':'application/json'}), timeout=8) as response:
+        raw = response.read(MAX_MANIFEST_BYTES+1)
+    if len(raw) > MAX_MANIFEST_BYTES: raise ValueError('Published project manifest too large')
+    manifest = json.loads(raw)
+    if manifest.get('schema') != 'cinterforge.project.public.v1' or manifest.get('story_id') != 'STORY-Lets-All-Go-to-the-Lobby' or not isinstance(manifest.get('files'),list):
+        raise ValueError('Invalid public Lobby manifest')
+    files = {}
+    for entry in manifest['files']:
+        path = project_path('/'+entry['path'])
+        size = entry['size']; digest = entry['sha256']
+        if path in files or type(size) is not int or not 0 <= size <= PROJECT_FILE_LIMIT or not re.fullmatch('[a-f0-9]{64}',digest):
+            raise ValueError('Invalid public project member')
+        files[path] = entry
+    if not files: raise ValueError('Empty published project')
+    dirs = {'/'}
+    for path in files:
+        parts = path.split('/')
+        dirs.update('/'.join(parts[:i]) for i in range(2,len(parts)))
+    if dirs.intersection(files): raise ValueError('Conflicting project files and folders')
+    result = {'base':url.rsplit('/',1)[0]+'/', 'files':files,'dirs':dirs,
+              'workspace':manifest.get('workspace'), 'revision':hashlib.sha256(raw).hexdigest()}
+    with _PROJECT_LOCK:
+        _PROJECT_MANIFEST_CACHE.clear()
+        _PROJECT_MANIFEST_CACHE[url] = (time.monotonic()+30,result)
+    return result
+
+
+def code_project():
+    # Prefer the explicitly published snapshot. Local authoring is a fallback
+    # only for the loopback development server, never for the hosted handler.
+    try:
+        remote = read_public_project_manifest()
+        if remote is not None: return remote
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        if local_project() is None: raise FileNotFoundError('Published Lobby manifest unavailable') from exc
+    root = local_project()
+    if root is not None: return root
+    raise FileNotFoundError('No published Lobby project manifest configured')
+
+
+def project_member(project, path):
+    path = project_path(path)
+    if isinstance(project,Path):
+        target = project / path.lstrip('/')
+        if not target.exists() or any(p.is_symlink() for p in (target,*target.parents)) or not target.resolve().is_relative_to(project.resolve()):
+            raise FileNotFoundError(path)
+        return target
+    if path in project['files']: return project['files'][path]
+    if path in project['dirs']: return None
+    raise FileNotFoundError(path)
+
+
+def project_stat(project,path):
+    member = project_member(project,path)
+    if isinstance(member,Path):
+        st = member.stat()
+        if not member.is_dir() and not member.is_file(): raise FileNotFoundError(path)
+        return {'type':'directory' if member.is_dir() else 'file','size':0 if member.is_dir() else st.st_size,'mtime':int(st.st_mtime*1000)}
+    return {'type':'directory' if member is None else 'file','size':0 if member is None else member['size'],'mtime':0}
+
+
+def project_directory(project,path):
+    if project_stat(project,path)['type'] != 'directory': raise NotADirectoryError(path)
+    prefix = path.rstrip('/')+'/'
+    if isinstance(project,Path):
+        candidates = [prefix+p.name for p in project_member(project,path).iterdir()]
+    else:
+        candidates = [key for key in (*project['files'],*project['dirs']) if key.startswith(prefix) and '/' not in key[len(prefix):] and key!=path]
+    result = []
+    for key in sorted(set(candidates)):
+        try: result.append({'name':key.rsplit('/',1)[1],'type':project_stat(project,key)['type']})
+        except (OSError,ValueError): continue
+    return result
+
+
+def project_bytes(project,path):
+    member = project_member(project,path)
+    if project_stat(project,path)['type'] != 'file': raise IsADirectoryError(path)
+    if isinstance(member,Path):
+        if member.stat().st_size > PROJECT_FILE_LIMIT: raise ValueError('Project file exceeds 64 MiB')
+        return member.read_bytes()
+    url = project['base']+quote(path.lstrip('/'),safe='/')
+    with build_opener(_NoRedirect).open(Request(url),timeout=12) as response:
+        raw = response.read(member['size']+1)
+    if len(raw) != member['size'] or hashlib.sha256(raw).hexdigest() != member['sha256']:
+        raise ValueError('Published project member verification failed')
+    return raw
+
+
+def project_workspace(project):
+    if isinstance(project,Path):
+        from cf.ifserver.data.story_workspace import workspace_index
+        try: current = workspace_index(project)
+        except ValueError: current = None
+        sources = ['/'+p.relative_to(project).as_posix() for p in sorted((project/'Source').rglob('*.ni'))
+                   if p.is_file() and not any(x in ('Build','Index','Intermediates') or x.startswith('.') for x in p.relative_to(project).parts)]
+        # Browser inspection is read-only. Do not expose attach/reward actions.
+        for rows in (current or {}).get('groups',{}).values():
+            for row in rows: row['can_attach_reward'] = False
+        return {'current':current,'sources':sources}
+    return project.get('workspace') or {'current':None,'sources':[]}
+
+
+def project_preview(project,path,session=None):
+    if project_stat(project,path)['type'] != 'file' or not path.lower().endswith(('.html','.htm')): raise FileNotFoundError(path)
+    # Retain the existing Code preview URL contract and opaque sandbox.
+    with _PROJECT_LOCK:
+        now = time.monotonic()
+        for key in list(_PROJECT_PREVIEWS):
+            if _PROJECT_PREVIEWS[key][2] <= now: _PROJECT_PREVIEWS.pop(key)
+        root = '/'+path.split('/')[1]
+        if root == '/Source': root = path.rsplit('/',1)[0]
+        if session not in _PROJECT_PREVIEWS or _PROJECT_PREVIEWS[session][:2] != (project,root):
+            if len(_PROJECT_PREVIEWS)>=64: _PROJECT_PREVIEWS.pop(next(iter(_PROJECT_PREVIEWS)))
+            session = secrets.token_hex(24)
+        _PROJECT_PREVIEWS[session]=(project,root,now+1800)
+    return {'url':'/code/preview/'+session+quote(path,safe='/'),'session':session}
+
+
+def project_preview_response(environ,start_response,route):
+    match = re.fullmatch(r'/code/preview/([a-f0-9]{48})(/.*)',route)
+    method = environ.get('REQUEST_METHOD','GET')
+    if not match or method not in ('GET','HEAD'): return _respond(environ,start_response,*_json_response(404,{'error':'Preview not found'}))
+    token,path=match.groups()
+    try:
+        with _PROJECT_LOCK: project,root,expires=_PROJECT_PREVIEWS[token]
+        if expires <= time.monotonic() or not path.startswith(root+'/'): raise FileNotFoundError(path)
+        if isinstance(project,Path) and local_project()!=project: raise FileNotFoundError(path)
+        mime=mimetypes.guess_type(path)[0] or 'application/octet-stream'
+        data=project_bytes(project,path)
+        # Same opaque iframe boundary as Terminal's built-in previewer.
+        origin = environ.get('HTTP_HOST','')
+        if not re.fullmatch(r'[A-Za-z0-9.-]+(?::[0-9]+)?',origin): raise ValueError('Invalid host')
+        scheme = environ.get('wsgi.url_scheme','http')
+        scope = scheme+'://'+origin+'/code/preview/'+token+'/'
+        headers=[('Content-Type',mime),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('Referrer-Policy','no-referrer'),('Access-Control-Allow-Origin','null'),('Accept-Ranges','bytes'),('Content-Security-Policy',f"sandbox allow-scripts allow-forms allow-downloads; default-src 'none'; script-src {scope} 'unsafe-inline' 'wasm-unsafe-eval'; style-src {scope} 'unsafe-inline'; img-src {scope} https: data: blob:; font-src {scope} data:; media-src {scope} https: data: blob:; connect-src {scope} https:; worker-src {scope} blob:; frame-src {scope}; form-action {scope}; base-uri 'none'; object-src 'none'; frame-ancestors 'self'")]
+        status=200
+        range_header=environ.get('HTTP_RANGE') if method=='GET' else None
+        if range_header:
+            parsed=re.fullmatch(r'bytes=([0-9]*)-([0-9]*)',range_header)
+            size=len(data)
+            if not parsed or not any(parsed.groups()): raise ValueError('Invalid range')
+            first,last=parsed.groups(); start=int(first) if first else max(0,size-int(last)); end=min(size-1,int(last)) if first and last else size-1
+            if start>=size or end<start: return _respond(environ,start_response,416,headers+[('Content-Range',f'bytes */{size}')],b'')
+            status=206; data=data[start:end+1]; headers.append(('Content-Range',f'bytes {start}-{end}/{size}'))
+        return _respond(environ,start_response,status,headers,data)
+    except (OSError,ValueError,KeyError): return _respond(environ,start_response,*_json_response(404,{'error':'Preview resource unavailable'}))
+
+
+def lobby_code_command(method: str, body: bytes):
+    if method != 'POST': return _json_response(405, {'ok':False, 'error':'Method not allowed'})
+    try:
+        request=json.loads(body)
+        if not isinstance(request,dict): raise ValueError('Expected object')
+    except (ValueError,UnicodeError): return _json_response(400,{'ok':False,'error':'Invalid Code request'})
+    operation=request.get('operation'); path=request.get('path') or '/'
+    allowed=('workspace-state','stat','read-directory','read-file','preview-read','story-state','story-workspace','story-play-entry','story-website-preview','html-preview-open','html-preview-close')
+    if operation not in allowed: return _json_response(403,{'ok':False,'error_code':'permission_denied','error':'Published Code workspace is read-only; build and native operations require Terminal'})
+    try:
+        project=code_project()
+        if operation=='workspace-state':
+            if isinstance(project,Path):
+                revision=hashlib.sha256(str(project.stat().st_mtime_ns).encode()).hexdigest()
+            else: revision=project['revision']
+            return _json_response(200,{'kind':'published-project','revision':revision,'read_only':True,'source':'local-dev' if isinstance(project,Path) else 'published'})
+        if operation=='story-state':
+            return _json_response(200,{'current':{'name':'Lets All Go to the Lobby'},'can_build':False,'can_publish':False,'read_only':True,'folders_ready':True,'recent':[]})
+        if operation=='story-workspace': return _json_response(200,project_workspace(project))
+        if operation=='story-play-entry':
+            path='/Game/index.html';project_member(project,path);return _json_response(200,{'path':path})
+        if operation=='story-website-preview':
+            group=request.get('group') or 'home'; identity=request.get('entity')
+            if group not in ('home','people','places','things'): raise FileNotFoundError('Unknown Site page')
+            if identity is not None and (group=='home' or not re.fullmatch(r'[A-Za-z0-9_-]+',str(identity))): raise FileNotFoundError('Unknown Site entity')
+            path='/Site/'+(group+'/'+str(identity)+'.html' if identity else ('index.html' if group=='home' else group+'.html'))
+            return _json_response(200,project_preview(project,path,request.get('session')))
+        if operation=='html-preview-open': return _json_response(200,project_preview(project,path,request.get('session')))
+        if operation=='html-preview-close':
+            with _PROJECT_LOCK: _PROJECT_PREVIEWS.pop(request.get('session'),None)
+            return _json_response(200,{'ok':True})
+        if operation=='stat': return _json_response(200,project_stat(project,path))
+        if operation=='read-directory': return _json_response(200,{'entries':project_directory(project,path)})
+        data=project_bytes(project,path)
+        if operation=='preview-read':
+            offset=request.get('offset',0)
+            if type(offset) is not int or not 0<=offset<=len(data): raise ValueError('Invalid preview offset')
+            chunk=data[offset:offset+1024*1024]
+            return _json_response(200,{'data':base64.b64encode(chunk).decode('ascii'),'size':len(data),'next':offset+len(chunk)})
+        if len(data)>8*1024*1024: raise ValueError('Use chunked preview reads for large files')
+        return _json_response(200,{'data':base64.b64encode(data).decode('ascii')})
+    except NotADirectoryError: return _json_response(400,{'ok':False,'error_code':'not_directory','error':'Not a directory'})
+    except FileNotFoundError as exc: return _json_response(404,{'ok':False,'error_code':'not_found','error':str(exc)})
+    except (OSError,ValueError,KeyError,TypeError,ImportError) as exc: return _json_response(503,{'ok':False,'error_code':'unavailable','error':'Published project resource unavailable: '+str(exc)})
+
+
 def dispatch(path: str, method: str = "GET", query: dict | None = None, body: bytes = b""):
     """Pure request dispatcher returning (HTTP status, headers, bytes)."""
     query = query or {}
     path = "/" + path.strip("/")
     if method not in ("GET", "HEAD", "POST"):
         return _json_response(405, {"ok": False, "error": "Method not allowed"})
+    if path == "/host/code-workspace" and method in ("GET","HEAD"):
+        return _json_response(200,{"kind":"published-project","read_only":True})
+    if path == "/code/command":
+        status, headers, payload = lobby_code_command(method, body)
+        return status, [(key, value) for key, value in headers if key != "Cache-Control"] + [("Cache-Control", "no-store")], payload
     if path in ("/api/application", "/cinterforge", "/cinterforge/index.html") and method in ("GET", "HEAD"):
         target = _application_url()
         if not target:
@@ -423,9 +692,9 @@ def dispatch(path: str, method: str = "GET", query: dict | None = None, body: by
     if path == "/api/initialize" and method in ("GET", "HEAD"):
         return _json_response(200, _web_initialization())
     if path in ("/api/health", "/api/capabilities") and method in ("GET", "HEAD"):
-        return _json_response(200, {"ok": True, "mode": "web", "execution_mode": "website", "workspaces": ["Collection", "Cinter", "Forge", "Universe", "Code", "Publish", "Media", "Voxel"],
+        return _json_response(200, {"ok": True, "mode": "web", "execution_mode": "website", "workspaces": ["Terminal", "Collection", "Cinter", "Forge", "Universe", "Code", "Publish", "Media", "Voxel"],
                                     "capabilities": {"browseRemoteCards": True, "inspectCards": True,
-                                    "previewTemplates": True, "installPacks": False,
+                                    "previewTemplates": True, "installPacks": False, "plugins": False,
                                     "generateAI": False, "generateMinecraftWorld": False,
                                     "startServer": False, "saveLocally": False},
                                     "download_url": _https_url(DOWNLOAD_URL)})
@@ -605,6 +874,8 @@ def application(environ, start_response):
     except ValueError:
         length = 0
     data = environ.get("wsgi.input").read(length) if length and environ.get("wsgi.input") else b""
+    if route.startswith("/code/preview/"):
+        return project_preview_response(environ,start_response,route)
     # Local asset requests are restricted to the preclassified generated catalog.
     builds = _builds_root()
     if builds is not None and route.startswith(_LOCAL_ASSET_PREFIX):
@@ -783,7 +1054,7 @@ def _local_application(environ, start_response):
         # when previewing Hugo without the desktop dispatcher.
         mapped = dict(environ, PATH_INFO="/api/initialize")
         return application(mapped, start_response)
-    if path == "/api" or path.startswith(("/api/", "/_builds-assets/")) or path == "/CinterRuntime.py":
+    if path == "/api" or path.startswith(("/api/", "/_builds-assets/")) or path.startswith("/code/preview/") or path in ("/CinterRuntime.py", "/code/command"):
         return application(environ, start_response)
     # A combined release serves the corporate Hugo site from this SAME API
     # origin. A plain `hugo server` has no /api/health and leaves its demo

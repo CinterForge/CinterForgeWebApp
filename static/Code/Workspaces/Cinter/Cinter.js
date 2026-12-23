@@ -84,6 +84,7 @@ CinterWorkspace.prototype = {
   init: function (cinter, properties, callback) {
     this.properties = properties || {}
     this.gCinter = cinter
+    if (cinter.Web?.enabled && window.CINTERFORGE_DESKTOP_HOST !== true) { callback(); return; }
     this.bindChatSend()
     this.UpdateInteractiveFictionUi()
     this.LoadInteractiveFictionStateFromCinter();
@@ -1810,6 +1811,38 @@ CinterWorkspace.prototype = {
     return true;
   },
 
+  // Hosted dialogue is a transport for the existing Cinter conversation UI.
+  SendHostedDialogue: async function (text, input) {
+    if (this._hostedDialogueBusy) return;
+    this._hostedDialogueBusy = true;
+    input.value = '';
+    this.AppendMessage('user', this.EscapeHtml(text), {meta:'Just now'});
+    this.RenderMessages();
+    try {
+      if (!this._hostedDialogueBrain) {
+        if (typeof window.RiveScript !== 'function') await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = new URL('cinter/dialogue/rivescript.min.js', document.baseURI).href;
+          script.onload = resolve;
+          script.onerror = () => {script.remove(); reject(new Error('RiveScript runtime is not staged'));};
+          document.head.appendChild(script);
+        });
+        const brain = new window.RiveScript({utf8:true});
+        const response = await fetch(new URL('cinter/cinter.rive', document.baseURI), {cache:'no-store'});
+        if (!response.ok) throw new Error('Cinter dialogue HTTP ' + response.status);
+        brain.stream(await response.text()); brain.sortReplies();
+        this._hostedDialogueBrain = brain;
+      }
+      const answer = await this._hostedDialogueBrain.reply('browser-session', text);
+      this.AppendMessage('assistant', this.EscapeHtml(answer), {speaker:'Cinter', meta:'RiveScript'});
+    } catch (error) {
+      this.AppendMessage('assistant', this.EscapeHtml('Cinter dialogue unavailable: ' + error.message), {speaker:'Cinter', meta:'Unavailable'});
+    } finally {
+      this._hostedDialogueBusy = false;
+      if (this.gCinter.gCurrentWorkspace === 'Cinter') this.RenderMessages();
+    }
+  },
+
   SendMessage: async function () {
     const input = document.getElementById("cinter-input");
     if (!input) {
@@ -1819,6 +1852,7 @@ CinterWorkspace.prototype = {
     const text = (input.value || "").trim();
     if (!text) return;
 
+    if (this.gCinter?.IsHostedBrowser?.()) return this.SendHostedDialogue(text, input);
     if (this.interactiveFiction && this.interactiveFiction.active) {
       input.value = "";
       return this.SendInteractiveFictionCommand(text);
@@ -3909,6 +3943,12 @@ This override keeps the original UI/rendering code and replaces only the old
     if (event_info && event_info.type === "enter") {
       try {
         this.gCinter = cinter || this.gCinter;
+        if (this.gCinter?.IsHostedBrowser?.()) {
+          this.bindDrawerToggles(); this.bindChatSend(); this.syncDrawerAriaFromClasses();
+          this.RenderMessages();
+          this.gCinter.UpdateStatusBar('RiveScript Cinter');
+          return true;
+        }
         this.SetConversationType(this.currentConvType || "CONV-CINTER");
         this.RefreshConversationCards();
         this.RenderActiveConversationThumbnail();

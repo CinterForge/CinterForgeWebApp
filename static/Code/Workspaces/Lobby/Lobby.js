@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
   function LobbyWorkspace() { this.registry = new LobbyGameRegistry(); this.steam = new LobbySteamAdapter(global.CinterSteamInstance); this.loader = new LobbyGameLoader(this.registry); this.catalog = null; }
-  LobbyWorkspace.prototype.init = function (cinter, properties, callback) { this.gCinter = cinter; this.properties = properties || {}; this.steam = new LobbySteamAdapter(global.CinterSteamInstance); this.registerBuiltins(); if (!this._ifplayerCloseHandler) { var self = this; this._ifplayerCloseHandler = function () { self.returnToLibrary(); }; global.addEventListener('cinterforge.ifplayer.close', this._ifplayerCloseHandler); } if (callback) callback(); };
+  LobbyWorkspace.prototype.init = function (cinter, properties, callback) { this.gCinter = cinter; this.properties = properties || {}; this.steam = new LobbySteamAdapter(global.CinterSteamInstance); if (!cinter.IsHostedBrowser?.()) this.registerBuiltins(); if (!this._ifplayerCloseHandler) { var self = this; this._ifplayerCloseHandler = function () { self.returnToLibrary(); }; global.addEventListener('cinterforge.ifplayer.close', this._ifplayerCloseHandler); } if (callback) callback(); };
   LobbyWorkspace.prototype.registerBuiltins = function () {
     this.registry.register({ id: 'story-ifccg', version: '1.0.0', title: 'STORY / IFCCG', description: 'Interactive fiction and card stories.', category: 'story', kind: 'ifccg', availability: 'planned', contentSource: 'steam', entry: { module: 'STORYIFCCG', defaultDisplayProfile: 'modern' }, requiredCapabilities: [] }); this.registry.register({ id: 'colossal-cave-adventure', version: '1.0.0', title: 'Colossal Cave Adventure', description: 'Explore the original cave adventure through the IFCCG story interface.', category: 'ifccg', kind: 'ifccg', availability: 'available', contentSource: 'collection', artwork: { hero: '/Assets/Images/Stories/colossal-cave-adventure-cover.png', game: '/Assets/Images/Stories/colossal-cave-adventure-cover.png', pack: '/Assets/Images/Packs/colossal-cave-adventure-pack.png' }, entry: { interpreter: 'z-machine', storyFile: 'colossal-cave-adventure', defaultDisplayProfile: 'modern' }, requiredCapabilities: [] }); this.registry.register({ id: 'zork-1', version: '1.0.0', title: 'Zork I: The Great Underground Empire', description: 'Enter the Great Underground Empire through the IFCCG story interface.', category: 'ifccg', kind: 'ifccg', availability: 'available', contentSource: 'collection', artwork: { hero: '/Assets/Images/Stories/zork-cover.png', game: '/Assets/Images/Stories/zork-cover.png', pack: '/Assets/Images/Packs/zork-i-the-great-underground-empire-pack.png' }, entry: { interpreter: 'z-machine', storyFile: 'zork-1', defaultDisplayProfile: 'modern' }, requiredCapabilities: [] }); this.registry.register({ id: 'lagomorph', version: '1.0.0', title: 'Lagomorph', description: 'A planned CinterForge game.', category: 'game', kind: 'game', availability: 'planned', contentSource: 'steam', entry: {}, requiredCapabilities: [] });
     [
@@ -40,7 +40,27 @@
   LobbyWorkspace.prototype.CanHandleCommand = function (command) { command = String(command || ''); return command === 'toggle-left-drawer' || command === 'toggle-right-drawer'; };
   LobbyWorkspace.prototype.GetKeybindingContext = function () { return { workspace: 'Lobby', commands: ['toggle-left-drawer', 'toggle-right-drawer'], capabilities: { leftDrawer: true, rightDrawer: true } }; };
   LobbyWorkspace.prototype.HandleEvent = function (cinter, e) { if (!e) return false; if (e.type === 'enter') { this.bindDrawerToggles(); this.bindWorkspaceHotkeys(); this.renderBrowse(); var pending = cinter && cinter.gPendingLobbyLaunch; if (pending && pending.gameId) { cinter.gPendingLobbyLaunch = null; var self = this; setTimeout(function () { self.launch(pending.gameId, pending.options || {}).catch(function (error) { console.warn('[Lobby] pending story launch failed', error); var returnWorkspace = pending.options && String(pending.options.returnWorkspace || '').trim(); if (returnWorkspace && returnWorkspace !== 'Lobby' && cinter && typeof cinter.WorkspaceButtonClicked === 'function') cinter.WorkspaceButtonClicked(returnWorkspace); }); }, 0); } return true; } if (e.type === 'exit') { this.exitGameTakeover(); this.unbindWorkspaceHotkeys(); return true; } return false; };
-  LobbyWorkspace.prototype.renderBrowse = function () { var root = document.querySelector('[data-lobby]'); if (!root) return; root.setAttribute('data-lobby-mode', this.loader.active ? 'play' : 'browse'); var self = this; this.catalog = new LobbyGameCatalog(this.registry, this.steam); this.catalog.load().then(function (games) { self.renderGallery(root, games); }); };
+  LobbyWorkspace.prototype.renderBrowse = function () { var root = document.querySelector('[data-lobby]'); if (!root) return; root.setAttribute('data-lobby-mode', this.loader.active ? 'play' : 'browse'); var self = this; if (this.gCinter.IsHostedBrowser?.()) { this.renderHostedGames(root); return; } this.catalog = new LobbyGameCatalog(this.registry, this.steam); this.catalog.load().then(function (games) { self.renderGallery(root, games); }); };
+  LobbyWorkspace.prototype.renderHostedGames = async function (root) {
+    const hero = root.querySelector('[data-lobby-hero]');
+    const left = root.querySelector('[data-drawer="left"]');
+    const right = root.querySelector('[data-drawer="right"]');
+    // Existing Lobby gallery remains; native Steam/friends/apps controls are disabled.
+    if (left) left.inert = true;
+    if (right) right.inert = true;
+    try {
+      const response = await fetch(new URL('codeoss/if/games.json', document.baseURI), {cache:'no-store'});
+      if (!response.ok) throw new Error('Game catalog HTTP ' + response.status);
+      const data = await response.json();
+      if (data.schema !== 'cinterforge.if.demo.v1' || !Array.isArray(data.games)) throw new Error('Invalid game catalog');
+      if (!root.isConnected) return;
+      const approved = data.games.filter(game => /^STORY-[A-Za-z0-9_-]+$/.test(game.id) && /^(?:z[1-8]|zblorb|zlb)$/.test(game.format || '') && /^games\/STORY-[A-Za-z0-9_-]+\/[A-Za-z0-9_. -]+$/.test(game.story || '') && /^[a-f0-9]{64}$/.test(game.story_sha256 || ''));
+      const escapeTitle = value => String(value || '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+      const games = approved.map(game => this.registry.register({id:game.id, title:escapeTitle(game.title), description:'Interactive Fiction', kind:'game', category:'adventure', contentSource:'approved-catalog', availability:'unavailable', entry:{supportedPlayModes:['text'], approved:game}}));
+      this.renderGallery(root, games);
+      if (!games.length && hero) hero.textContent = 'No approved browser-playable games are published yet.';
+    } catch (error) { if (root.isConnected && hero) hero.textContent = 'Game catalog unavailable: ' + error.message; }
+  };
   LobbyWorkspace.prototype.renderGallery = function (root, games) {
     var self = this;
     var categories = ['All', 'Action', 'Adventure', 'Card', 'Casual', 'IFCCG', 'Indie', 'Puzzle', 'Strategy'];

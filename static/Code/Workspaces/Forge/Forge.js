@@ -5289,6 +5289,23 @@ ForgeWorkspace.prototype = {
 			}
 		}
 
+		if (this.gCinter.IsHostedBrowser?.()) {
+			if (e.type === 'enter') {
+				this.gCinter.ShowHTML();
+				this.bindDrawerToggles(); this.syncDrawerAriaFromClasses();
+				const prompt = document.querySelector('[data-gen-prompt]');
+				if (prompt) prompt.hidden = true;
+				const root = document.getElementById('forge-wrapper');
+				// Keep the authored Forge panels and canvas. Until the shared
+				// Experience Card data path is available, don't offer native actions.
+				root?.querySelectorAll('button:not([data-toggle]), select, input, textarea, details[data-forge-save-menu]').forEach(control => { control.inert = true; });
+				const title = root?.querySelector('.forge-drawer__header .panel-label');
+				if (title) title.textContent = 'Forge · Experience Cards';
+				this.gCinter.UpdateStatusBar('Experience Card access requires the synchronized Collection; not connected yet.');
+				return true;
+			}
+			return false;
+		}
 		if (e.type == "enter") {
 			this._forgeWorkspaceActive = true;
 			this.instacardViewer = null

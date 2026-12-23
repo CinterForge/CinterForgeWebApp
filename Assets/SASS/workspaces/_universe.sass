@@ -4,6 +4,11 @@
 // #mainBody[data-workspace="Universe"]
 
 .universe-workspace
+  position: absolute
+  inset: 64px 0 0
+  display: flex
+  flex-direction: column
+  min-height: 0
   // Mirrors collection layout; panel chrome pulls from mixin helpers
   #universe-panel-1
     @include mixins.glass()
@@ -154,32 +159,216 @@
 
 
 
-  #universe-panel-2
-    @include mixins.glass()
+  // Use the same dark title, mark and filter chips as Media and Voxel.
+  // Keep this second navigation row clear of the primary workspace bar.
+  #universe-panel-2.ucreg-navigation
+    position: relative
+    flex: 0 0 auto
+    top: auto
     left: 0
     right: 0
-    top: 0
     bottom: auto
-    height: auto
-    height: 71px // 64px
-    // max-height: 64px
-    width: 100dvw
-    border-radius: 0 0 #{mixins.r('xl')} #{mixins.r('xl')}
-    transition: top 162ms ease-in-out, bottom 162ms ease-in-out, right 162ms ease-in-out, left 162ms ease-in-out, width 162ms ease-in-out, height 162ms ease-in-out, transform 162ms ease
+    min-height: 56px
+    z-index: 2
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: .5rem
+    padding: .5rem 1rem
+    pointer-events: auto
+    color: #f7f3ff
+    h2
+      margin: 0
+      display: flex
+      align-items: center
+      gap: .65rem
+    nav
+      display: flex
+      gap: .25rem
+      overflow-x: auto
+      min-width: 0
+      button
+        white-space: nowrap
 
-    // &.closed
-    //   transform: translateY(100%)
+  [hidden]
+    display: none !important
+  .ucreg-pages
+    position: relative
+    flex: 1 1 auto
+    min-height: 0
+    overflow: auto
+    pointer-events: auto
+    color: #f7f3ff
+    background: radial-gradient(ellipse at 42% 46%, #770080 0%, #280e54 43%, #080c20 100%)
+    padding: clamp(1rem, 2vw, 2rem) 1rem
+  .ucreg-glass-card
+    max-width: min(90%, 1200px)
+    border: 1px solid rgba(255, 255, 255, .17)
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, .09)
+    margin: 0 auto 1.5rem
+    padding: clamp(1rem, 3vw, 2rem)
+    border-radius: 1rem
+    background: rgba(22, 12, 70, .58)
+    h1
+      font-size: clamp(1.4rem, 3vw, 2rem)
+      margin: 0 0 1rem
+    h2
+      font-size: 1.4rem
+      margin: 1rem 0 .6rem
+    p
+      line-height: 1.6
+      margin: .6rem 0
+      padding: .8rem
+      background: rgba(255, 255, 255, .08)
+      border: 1px solid rgba(255, 255, 255, .16)
+      border-radius: .5rem
+    form
+      display: grid
+      gap: .8rem
+      max-width: 30rem
+      margin: 1rem 0
+      label
+        display: grid
+        gap: .35rem
+      input, select, button
+        color: inherit
+        background: rgba(255, 255, 255, .12)
+        border: 1px solid rgba(255, 255, 255, .3)
+        border-radius: .4rem
+        padding: .6rem
+      select option
+        color: #171327
+    table
+      width: 100%
+      text-align: left
+      th, td
+        padding: .5rem
+        overflow-wrap: anywhere
+        border-bottom: 1px solid rgba(255, 255, 255, .14)
 
-    // @include mixins.respond('tablet')
-    //   width: 435px
-    //   min-width: 435px
-    //   max-width: 435px
-    //   max-height: 45dvh
-    //   margin: 0 0 0 auto
-    //   padding: 2rem
-    //   overflow: clip
-    //   transition: top 162ms ease-in-out, bottom 162ms ease-in-out, right 162ms ease-in-out, left 162ms ease-in-out, width 162ms ease-in-out, height 162ms ease-in-out
-      // &.closed
-      //   right: -435px
-      // .panel.open
-      //   width: 280px // max-width minus handle width (300px – 12px)
+  .ucreg-license-actions
+    display: flex
+    flex-wrap: wrap
+    gap: .5rem
+  [data-ucreg-user-rows] button, [data-ucreg-refresh-account], [data-ucreg-logout]
+    color: inherit
+    background: rgba(255, 255, 255, .12)
+    border: 1px solid rgba(255, 255, 255, .3)
+    border-radius: .4rem
+    padding: .45rem .75rem
+  [data-ucreg-license-panel]
+    margin-top: 1.5rem
+
+  .footer-disclaimer
+    border-top: 1px solid rgba(255, 255, 255, .15)
+    margin-top: 1rem
+    p
+      background: none
+      border: none
+      padding: .25rem 0
+      font-size: .85rem
+      font-weight: 400
+
+// Registry and browser Identifire use the same bounded stage and properties
+// controls. No global canvas/Zoomify sizing or overlay over the Card.
+.registry-card-layout
+  display: grid
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 320px)
+  grid-template-rows: minmax(0, 1fr)
+  gap: .5rem
+  padding: .5rem
+  min-width: 0
+  min-height: 0
+  overflow: hidden
+  pointer-events: auto
+  box-sizing: border-box
+
+.registry-card-layout
+  position: relative
+  flex: 1 1 auto
+
+.registry-card-stage
+  position: relative
+  min-width: 0
+  min-height: 0
+  overflow: hidden
+  border-radius: .5rem
+  background: #13141e
+  canvas
+    display: block
+    width: 100%
+    height: 100%
+    touch-action: none
+    outline: none
+  .registry-card-status
+    position: absolute
+    left: .75rem
+    right: .75rem
+    top: .5rem
+    color: #ddd
+    margin: 0
+    overflow-wrap: anywhere
+    pointer-events: none
+  .registry-card-retry
+    position: absolute
+    left: .75rem
+    bottom: .75rem
+  .registry-card-fit
+    position: absolute
+    right: .75rem
+    bottom: .75rem
+
+.public-registry-search
+  color: #f7f3ff
+  background: rgba(24, 31, 43, .96)
+  border: 1px solid rgba(255, 255, 255, .14)
+  border-radius: .5rem
+  padding: .8rem
+  min-width: 0
+  min-height: 0
+  overflow-y: auto
+  .panel-group-label
+    font-weight: 600
+    margin-bottom: .75rem
+  form
+    display: grid
+    gap: .75rem
+    margin: 0
+  .panel-item-select, .pi-label
+    display: block
+  .pi-label
+    margin-bottom: .3rem
+    font-size: .85rem
+  .pi-select-row
+    display: flex
+    gap: .35rem
+  select, input, button
+    max-width: 100%
+    min-width: 0
+    color: inherit
+    background: rgba(15, 19, 29, .85)
+    border: 1px solid rgba(255, 255, 255, .2)
+    border-radius: .35rem
+    padding: .45rem
+  select, input
+    flex: 1 1 auto
+    width: 100%
+  .registry-properties-identity
+    margin-top: 1rem
+    padding-top: .75rem
+    border-top: 1px solid rgba(255,255,255,.15)
+    overflow-wrap: anywhere
+    p
+      margin: .4rem 0
+  .registry-properties-status
+    font-size: .85rem
+    overflow-wrap: anywhere
+
+@media (max-width: 620px)
+  .registry-card-layout
+    grid-template-columns: minmax(0, 1fr)
+    grid-template-rows: minmax(0, 1fr) minmax(0, 40%)
+
+[data-viewer-ucregcard].registry-card-stage
+  height: 100%
+  min-height: 0

@@ -1,0 +1,28 @@
+! version = 2.0
+
++ hello
+- Hello! I am Cinter, your CinterForge guide.
+
++ hi
+@ hello
+
++ who are you
+- I am Cinter, the scripted CinterForge guide. I use RiveScript here, not an AI model.
+
++ how do i play a game
+- Open Terminal and choose an approved game to play.
+
++ what is collection
+- Collection shows your Packs and ownership. Your personal Cards require remote Collection synchronization.
+
++ what is forge
+- Forge is for Experience Cards in the browser edition.
+
++ what is ucreg
+- UCReg is the Universal Card Registry, where you can search and explore published Cards and manage your account.
+
++ can you generate images
+- Not here. Native AI tools require the installed CinterForge application.
+
++ *
+- I do not have an authored answer for that yet. Try asking who I am, how to play a game, or about Collection, Forge, or UCReg.

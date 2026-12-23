@@ -56,17 +56,33 @@
 	{{- partial "overlays/splash.html" . -}}
 
 
-	{{/* // Main Controller - Workspace Switcher */}}
-	{{/* // Note: The data-workspace-switcher component's contents are set by CinterForge.js */}}
-	{{/* // Note: data-workspace-switcher-style; "resizing-icons" (default), "button-group", "label-group" */}}
-	<div data-workspace-switcher data-workspace-switcher-style="label-group" data-position="top-center" data-workspace-switcher-motion="{{ site.Params.workspaceswitchermotion | default "animated" }}"></div>
-
-			{{/* // Note: Help System - Button, Overlay */}}
+	<header id="appHeader" data-app-header>
+		<a class="appHeader__brand" href="/" aria-label="CinterForge home">
+			<span class="appHeader__mark" aria-hidden="true">C</span>
+			<span class="appHeader__company">CinterForge</span>
+		</a>
+		<nav class="appHeader__page-navigation" aria-label="Page navigation">
+			<div class="appHeader__workspace-picker" data-contextual-workspace-picker>
+				<button class="appHeader__workspace-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="contextual-workspace-panel">
+					<span data-current-workspace>UCReg</span><span class="appHeader__workspace-chevron" aria-hidden="true">⌄</span>
+				</button>
+				<section class="appHeader__workspace-panel" id="contextual-workspace-panel" role="dialog" aria-label="Workspace switcher" hidden></section>
+			</div>
+		</nav>
+		<div class="appHeader__page-actions" data-page-actions hidden aria-label="Page actions"></div>
+		<div class="appHeader__global-actions" aria-label="Global actions">
 			{{ partial "components/cinter_button.html" . }}
 			{{ partial "components/profile_identity.html" . }}
 			{{ partial "components/profile_button.html" . }}
 			{{ partial "components/help_button.html" . }}
+		</div>
+	</header>
 
+	{{/* Legacy WorkspaceSwitcher stays in place until contextual-switcher parity is complete. */}}
+	{{/* Note: CinterForge.js populates this mount. */}}
+	<div data-workspace-switcher data-workspace-switcher-style="label-group" data-position="top-center" data-workspace-switcher-motion="{{ site.Params.workspaceswitchermotion | default "animated" }}"></div>
+
+	<script>window.CinterContextualWorkspaceSwitcher && window.CinterContextualWorkspaceSwitcher.init();</script>
 
 	{{/* // Viewers/Renderers */}}
 	{{/* // Note: Zoomify Container - Used for Mosaic */}}

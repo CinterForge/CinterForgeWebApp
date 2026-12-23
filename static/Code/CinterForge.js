@@ -2522,12 +2522,14 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
     const container = document.getElementById("workspace");
     const panel = document.createElement("section");
     panel.className = "shared-product-workspace";
+    panel.setAttribute("aria-label", entry.name + " workspace");
     const header = document.createElement("header");
     const heading = document.createElement("h2");
     heading.textContent = entry.name;
     header.appendChild(heading);
     const actions = document.createElement("nav");
     actions.setAttribute("aria-label", entry.name + " tools");
+    actions.dataset.pageWorkspace = entry.name;
     header.appendChild(actions);
     const body = document.createElement("div");
     body.className = "shared-product-workspace__body";
@@ -2590,9 +2592,7 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
         identity.className = "media-workspace__identity";
         const title = document.createElement("span");
         title.textContent = "Media";
-        const subtitle = document.createElement("span");
-        subtitle.className = "media-workspace__subtitle";
-        identity.append(title, subtitle);
+        identity.append(title);
         heading.textContent = "";
         heading.append(mark, identity);
         const modes = entry.tools || [];
@@ -2606,7 +2606,6 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
             const tool = modes.find(item => item.mode === mode);
             if (!tool) throw new Error("Unknown Media mode: " + mode);
             this._lastMediaMode = mode;
-            subtitle.textContent = {suite: "Creative Suite", search: "Asset Search", convert: "FFmpeg · ImageMagick · Assimp"}[mode];
             if (mode === "suite") {
                 const suite = document.createElement("section");
                 suite.className = "media-suite";
@@ -3005,20 +3004,18 @@ Cinter.WorkspaceButtonClicked = function (buttonName) {
     this.gCurrentWorkspace = buttonName;
     desktop?.recordWorkspace(buttonName);
 
-    if (this.gWorkspaceButtonsVisible == false && workspaceSwitcherEl) {
-        workspaceSwitcherEl.style.display = 'none';
-    } else if (workspaceSwitcherEl) {
-        workspaceSwitcherEl.style.display = '';
+    if (workspaceSwitcherEl) {
+        var deprecatedSwitcher = this.gComponents && this.gComponents.WorkspaceSwitcher;
+        var deprecatedSwitcherVisible = !deprecatedSwitcher || deprecatedSwitcher.visible !== false;
+        workspaceSwitcherEl.style.display = this.gWorkspaceButtonsVisible == false || !deprecatedSwitcherVisible ? 'none' : '';
     }
     if (this.gStatusBarVisible == false) {
         document.getElementById("status").style.display = 'none';
     }
-    if (this.gHelpButtonVisible == false) {
-        document.getElementById("HelpButton").style.display = 'none';
-    }
-    if (this.gCinterButtonVisible == false) {
-        document.getElementById("CinterButton").style.display = 'none';
-    }
+    var helpButtonEl = document.getElementById("HelpButton");
+    if (helpButtonEl) helpButtonEl.style.display = this.gHelpButtonVisible == false ? "none" : "";
+    var cinterButtonEl = document.getElementById("CinterButton");
+    if (cinterButtonEl) cinterButtonEl.style.display = this.gCinterButtonVisible == false ? "none" : "";
 
     if (desktop) desktop.setVisible(Boolean(nativeWorkspace));
     if (nativeWorkspace) {

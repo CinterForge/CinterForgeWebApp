@@ -42,7 +42,29 @@
           <div data-settings-group>
             <div data-settings-group-heading>Preferences</div>
             <div data-settings-actions>
+              <div data-settings-action-row data-settings-action-static>
+                <span data-slot="leading" aria-hidden="true">
+                  {{ partial "sprite.html" (dict "name" "questionmarkDiamond" "title" "Show Deprecated Workspace Switcher") }}
+                </span>
+                <span data-slot="center">
+                  <span data-slot="title">Show Deprecated Workspace Switcher</span>
+                  <span data-slot="info">Show the old workspace switcher.</span>
+                </span>
+                <span data-slot="trailing">
+                  <button
+                    type="button"
+                    data-action="toggle-deprecated-workspace-switcher"
+                    data-settings-toggle
+                    data-settings-deprecated-workspace-switcher-toggle
+                    aria-pressed="false"
+                    data-state="off"
+                  >Off</button>
+                </span>
+              </div>
               <div data-settings-action-row data-settings-action-static data-browser-motion-setting>
+                <span data-slot="leading" aria-hidden="true">
+                  {{ partial "sprite.html" (dict "name" "questionmarkDiamond" "title" "Animate workspace buttons") }}
+                </span>
                 <span data-slot="center"><span data-slot="title">Animate workspace buttons</span><span data-slot="info">Turn off to keep the workspace bar stationary in Terminal or the browser.</span></span>
                 <span data-slot="trailing"><button type="button" data-action="toggle-workspace-motion" data-settings-toggle aria-pressed="true">On</button></span>
               </div>

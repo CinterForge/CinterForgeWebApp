@@ -4,11 +4,13 @@
 
 :root
   --app-frame-offset-fallback: #{map.get(f.$app-layout, 'frame-offset')}
-  --app-client-bottom-trim: #{map.get(f.$app-layout, 'client-bottom-trim')}
+  --app-client-bottom-trim: 0px
   --app-top-offset: var(--app-frame-offset-fallback)
-  // bottom inset: prefer the UA safe-area inset, but fall back to a
-  // platform-aware Steam/native offset to avoid clipping inside CEF/Steam
-  --app-bottom-offset: max(env(safe-area-inset-bottom, 0px), #{f.$steam-bottom-offset})
+  // Ordinary browsers use only their actual safe-area inset. The Steam host
+  // enables its legacy bottom clearance after the native bridge is detected.
+  --app-bottom-offset: env(safe-area-inset-bottom, 0px)
+  --app-steam-bottom-offset: #{f.$steam-bottom-offset}
+  --app-steam-client-bottom-trim: #{map.get(f.$app-layout, 'client-bottom-trim')}
   --app-titlebar-height: var(--app-top-offset)
   --app-status-height: #{map.get(f.$app-layout, 'status-height')}
   --app-viewport-height: 100vh
@@ -19,6 +21,10 @@
   --app-workspace-bottom-clearance: calc(var(--app-status-height) + var(--app-bottom-offset))
   
   font-family: 'Inter', sans-serif
+
+:root[data-cinter-host="Steam"]
+  --app-bottom-offset: max(env(safe-area-inset-bottom, 0px), var(--app-steam-bottom-offset))
+  --app-client-bottom-trim: var(--app-steam-client-bottom-trim)
 
 @supports (font-variation-settings: normal)
   :root
@@ -561,3 +567,626 @@ $tt-offset: 8px
 .pEvents
   pointer-events: all
 
+
+
+// New app header proof of concept. The legacy workspace switcher remains a separate mount.
+#appHeader[data-app-header]
+  position: relative
+  z-index: 6000
+  display: flex
+  align-items: center
+  gap: .5rem
+  width: 100%
+  height: 64px
+  min-height: 64px
+  margin: 0
+  padding: 0 8px
+  border-bottom: 1px solid rgba(255, 255, 255, .12)
+  background: transparent
+
+  .appHeader__brand
+    display: flex
+    flex: 0 0 auto
+    align-items: center
+    gap: .6rem
+    min-width: 0
+    color: inherit
+    text-decoration: none
+
+  .appHeader__mark
+    display: grid
+    flex: 0 0 36px
+    place-items: center
+    width: 36px
+    height: 36px
+    border-radius: 9px
+    background: #267dfa
+    color: #fff
+    font-size: 15px
+    font-weight: 700
+
+  .appHeader__company
+    font-size: 16px
+    font-weight: 600
+    line-height: 1
+    white-space: nowrap
+
+  .appHeader__page-navigation
+    display: flex
+    flex: 1 1 auto
+    align-items: center
+    min-width: 0
+
+  .appHeader__workspace-picker
+    position: relative
+    display: inline-flex
+    min-width: 0
+
+  .appHeader__workspace-trigger
+    display: inline-flex
+    align-items: center
+    gap: .55rem
+    min-height: 40px
+    padding: 0 .75rem 0 0
+    border: 1px solid transparent
+    border-radius: 8px
+    background: transparent
+    color: inherit
+    font: inherit
+    font-size: 16px
+    font-weight: 600
+    cursor: pointer
+    transition: background-color .14s ease, border-color .14s ease
+
+  .appHeader__workspace-chevron
+    margin-left: -.2rem
+    font-size: 14px
+    opacity: .8
+
+    &:hover, &:focus-visible, &[aria-expanded="true"]
+      border-color: rgba(255, 255, 255, .2)
+      background: rgba(255, 255, 255, .06)
+
+    &:focus-visible
+      outline: 2px solid #267dfa
+      outline-offset: 2px
+
+  .appHeader__workspace-panel
+    position: absolute
+    z-index: 7100
+    top: calc(100% + 0px)
+    left: -16px
+    display: flex
+    flex-direction: column
+    width: min(420px, calc(100vw - 32px))
+    max-height: min(78vh, 620px)
+    overflow: hidden
+    border: 1px solid #38424f
+    border-radius: 12px
+    background: #171c25
+    color: #ebf0f7
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .48)
+
+  .appHeader__workspace-panel[hidden]
+    display: none
+
+  .appHeader__switcher-heading
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: 1rem
+    padding: 1rem 1rem .7rem
+
+  .appHeader__switcher-title-wrap
+    display: grid
+    gap: .25rem
+
+  .appHeader__switcher-title
+    font-size: 16px
+    font-weight: 650
+
+  .appHeader__switcher-description,
+  .appHeader__workspace-meta,
+  .appHeader__workspace-status,
+  .appHeader__order-hint,
+  .appHeader__catalog-copy > span,
+  .appHeader__catalog-state
+    color: #8f9eb0
+    font-size: 11px
+
+  .appHeader__switcher-close
+    display: grid
+    flex: 0 0 32px
+    place-items: center
+    width: 32px
+    height: 32px
+    border: 1px solid transparent
+    border-radius: 7px
+    background: transparent
+    color: #8f9eb0
+    font-size: 22px
+    line-height: 1
+    transform: translateY(-2px)
+    cursor: pointer
+
+  .appHeader__switcher-close:hover,
+  .appHeader__switcher-close:focus-visible
+    border-color: #38424f
+    background: #202833
+    color: #ebf0f7
+
+  .appHeader__switcher-tools
+    display: grid
+    grid-template-columns: repeat(4, minmax(0, 1fr))
+    gap: .25rem
+    padding: .15rem .55rem .6rem
+    border-bottom: 1px solid #38424f
+
+  .appHeader__switcher-tool
+    min-width: 0
+    min-height: 30px
+    padding: .3rem .2rem
+    border: 1px solid transparent
+    border-radius: 6px
+    background: transparent
+    color: #8f9eb0
+    font: inherit
+    font-size: 10px
+    white-space: nowrap
+    cursor: pointer
+
+  .appHeader__switcher-tool[aria-pressed="true"]
+    border-color: rgba(38, 125, 250, .48)
+    background: rgba(38, 125, 250, .16)
+    color: #ebf0f7
+
+  .appHeader__switcher-tool:hover,
+  .appHeader__switcher-tool:focus-visible,
+  .appHeader__workspace-destination:hover,
+  .appHeader__workspace-destination:focus-visible,
+  .appHeader__preset:hover,
+  .appHeader__preset:focus-visible,
+  .appHeader__catalog-action:hover,
+  .appHeader__catalog-action:focus-visible
+    border-color: #267dfa
+    color: #ebf0f7
+
+  .appHeader__switcher-content
+    display: grid
+    gap: .7rem
+    min-height: 0
+    padding: .8rem
+    overflow: auto
+
+  .appHeader__switcher-search
+    display: flex
+    align-items: center
+    gap: .5rem
+    min-height: 40px
+    padding: 0 .75rem
+    border: 1px solid #38424f
+    border-radius: 8px
+    background: #0e1219
+    color: #8f9eb0
+
+  .appHeader__switcher-search:focus-within
+    border-color: #267dfa
+    box-shadow: 0 0 0 2px rgba(38, 125, 250, .2)
+
+  .appHeader__switcher-search-icon
+    font-size: 18px
+
+  .appHeader__switcher-search-input,
+  .appHeader__preset-input
+    min-width: 0
+    width: 100%
+    border: 0
+    outline: 0
+    background: transparent
+    color: #ebf0f7
+    font: inherit
+    font-size: 13px
+
+  .appHeader__switcher-search-input,
+  .appHeader__switcher-search-input:focus,
+  .appHeader__switcher-search-input:focus-visible
+    border: 0
+    outline: 0
+    box-shadow: none
+
+  .appHeader__workspace-list,
+  .appHeader__catalog-list,
+  .appHeader__preset-list
+    display: grid
+    gap: .25rem
+    min-width: 0
+    max-height: min(52vh, 390px)
+    padding: 0 .3rem .5rem 0
+    overflow: auto
+    scrollbar-width: thin
+    scrollbar-color: #566171 transparent
+
+  .appHeader__workspace-list::-webkit-scrollbar,
+  .appHeader__catalog-list::-webkit-scrollbar,
+  .appHeader__preset-list::-webkit-scrollbar
+    width: 7px
+    height: 7px
+
+  .appHeader__workspace-list::-webkit-scrollbar-track,
+  .appHeader__catalog-list::-webkit-scrollbar-track,
+  .appHeader__preset-list::-webkit-scrollbar-track
+    background: transparent
+
+  .appHeader__workspace-list::-webkit-scrollbar-thumb,
+  .appHeader__catalog-list::-webkit-scrollbar-thumb,
+  .appHeader__preset-list::-webkit-scrollbar-thumb
+    border: 1px solid #171c25
+    border-radius: 8px
+    background: #566171
+
+  .appHeader__workspace-list::-webkit-scrollbar-thumb:hover,
+  .appHeader__catalog-list::-webkit-scrollbar-thumb:hover,
+  .appHeader__preset-list::-webkit-scrollbar-thumb:hover
+    background: #718198
+
+  .appHeader__workspace-destination
+    display: flex
+    align-items: center
+    gap: .7rem
+    width: 100%
+    min-width: 0
+    min-height: 52px
+    padding: .45rem .55rem
+    border: 1px solid transparent
+    border-radius: 8px
+    background: transparent
+    color: inherit
+    font: inherit
+    text-align: left
+    cursor: pointer
+
+  .appHeader__workspace-copy
+    min-width: 0
+
+  .appHeader__workspace-shortcut
+    flex: 0 0 auto
+    min-width: 2.25rem
+    color: #8f9eb0
+    font-size: 10px
+    font-variant-numeric: tabular-nums
+    text-align: right
+
+  .appHeader__workspace-destination[aria-current="true"]
+    border-color: #267dfa
+    background: rgba(31, 74, 166, .34)
+
+  .appHeader__workspace-glyph
+    display: grid
+    flex: 0 0 32px
+    place-items: center
+    width: 32px
+    height: 32px
+    border: 1px solid #38424f
+    border-radius: 7px
+    background: #202833
+    color: #8f9eb0
+    font-size: 10px
+    font-weight: 700
+
+  .appHeader__workspace-destination[aria-current="true"] .appHeader__workspace-glyph
+    border-color: #267dfa
+    background: #144aa6
+    color: #fff
+
+  .appHeader__workspace-copy
+    display: grid
+    flex: 1 1 auto
+    gap: .2rem
+    min-width: 0
+
+  .appHeader__workspace-name
+    font-size: 13px
+    font-weight: 600
+
+  .appHeader__workspace-status
+    font-size: 10px
+
+  .appHeader__switcher-empty
+    margin: 0
+    padding: .8rem
+    color: #8f9eb0
+    font-size: 12px
+
+  .appHeader__switcher-footnote,
+  .appHeader__switcher-actions
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: .75rem
+    padding-top: .6rem
+    border-top: 1px solid #38424f
+    color: #8f9eb0
+    font-size: 11px
+
+  .appHeader__switcher-link
+    padding: .35rem .5rem
+    border: 1px solid transparent
+    border-radius: 6px
+    background: transparent
+    color: #267dfa
+    font: inherit
+    font-size: 11px
+    cursor: pointer
+
+  .appHeader__switcher-link:hover,
+  .appHeader__switcher-link:focus-visible
+    border-color: rgba(38, 125, 250, .5)
+    background: rgba(38, 125, 250, .12)
+
+  .appHeader__workspace-list--editing
+    gap: .2rem
+
+  .appHeader__order-row
+    display: grid
+    grid-template-columns: 32px minmax(0, 1fr) auto
+    align-items: center
+    gap: .45rem
+    min-height: 34px
+    padding: 0 .4rem
+    border: 1px solid transparent
+    border-radius: 6px
+    background: #1b222c
+    transition: background-color .14s ease, border-color .14s ease
+
+  .appHeader__order-row.is-dragging
+    height: 0
+    min-height: 0
+    margin: 0
+    padding: 0
+    overflow: hidden
+    opacity: 0
+    border-width: 0
+
+  .appHeader__order-dropzone
+    min-height: 36px
+    border: 1px dashed rgba(38, 125, 250, .75)
+    border-radius: 6px
+    background: rgba(38, 125, 250, .12)
+
+  .appHeader__order-handle
+    padding: .1rem .3rem
+    border: 0
+    background: transparent
+    color: #8f9eb0
+    font-size: 17px
+    cursor: grab
+    touch-action: none
+    user-select: none
+
+  .appHeader__order-name
+    font-size: 12px
+
+  .appHeader__order-hint
+    font-size: 10px
+
+  .appHeader__order-shortcut
+    min-width: 2.25rem
+    color: #8f9eb0
+    font-size: 10px
+    font-variant-numeric: tabular-nums
+    text-align: right
+
+@media (prefers-reduced-motion: reduce)
+  ::view-transition-group(*)
+    animation-duration: .01ms
+    animation-iteration-count: 1
+
+#appHeader[data-app-header]
+  .appHeader__switcher-primary,
+  .appHeader__switcher-save,
+  .appHeader__catalog-action
+    min-height: 30px
+    padding: .35rem .65rem
+    border: 1px solid #267dfa
+    border-radius: 6px
+    background: #267dfa
+    color: #fff
+    font: inherit
+    font-size: 11px
+    font-weight: 600
+    cursor: pointer
+
+  .appHeader__switcher-save
+    border-color: #566171
+    background: transparent
+    color: #c5ced9
+    box-shadow: none
+
+  .appHeader__switcher-save:hover,
+  .appHeader__switcher-save:focus-visible
+    border-color: #267dfa
+    background: rgba(38, 125, 250, .1)
+    color: #ebf0f7
+
+  .appHeader__preset
+    display: flex
+    align-items: center
+    gap: .6rem
+    min-height: 38px
+    padding: .45rem .6rem
+    border: 1px solid transparent
+    border-radius: 7px
+    background: transparent
+    color: #8f9eb0
+    font: inherit
+    font-size: 12px
+    text-align: left
+    cursor: pointer
+
+  .appHeader__preset[aria-pressed="true"]
+    border-color: #267dfa
+    background: #1f2630
+    color: #ebf0f7
+
+  .appHeader__preset-name
+    flex: 1 1 auto
+
+  .appHeader__preset-current
+    color: #267dfa
+    font-size: 10px
+
+  .appHeader__save-preset-form
+    display: flex
+    align-items: center
+    gap: .45rem
+    padding-top: .45rem
+    border-top: 1px solid #38424f
+
+  .appHeader__preset-input
+    display: none
+    min-height: 32px
+    padding: 0 .5rem
+    border: 1px solid #38424f
+    border-radius: 6px
+    background: #0e1219
+
+  .appHeader__save-preset-form.is-saving .appHeader__preset-input
+    display: block
+
+  .appHeader__catalog-row
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: 1rem
+    min-height: 48px
+    padding: .35rem .5rem
+    border-radius: 7px
+
+  .appHeader__catalog-row:hover
+    background: rgba(255, 255, 255, .035)
+
+  .appHeader__catalog-copy
+    display: grid
+    gap: .15rem
+
+  .appHeader__catalog-copy > strong
+    font-size: 12px
+
+  .appHeader__catalog-copy > span
+    font-size: 10px
+
+  .appHeader__catalog-state
+    white-space: nowrap
+
+  .appHeader__workspace-panel :focus-visible:not(.appHeader__switcher-search-input)
+    outline: 2px solid #267dfa
+    outline-offset: 2px
+
+  .appHeader__page-actions
+    display: flex
+    flex: 0 0 auto
+    align-items: center
+    gap: .5rem
+    min-width: 0
+
+  .appHeader__page-actions[hidden]
+    display: none
+
+  #appHeader .appHeader__page-actions .media-workspace__modes
+    display: flex
+    flex: 0 1 auto
+    align-items: center
+    justify-content: flex-end
+    gap: .5rem
+    min-width: 0
+    margin: 0
+    padding: 0
+    border: 0
+    background: transparent
+
+  #appHeader .appHeader__page-actions .media-workspace__mode
+    flex: 0 0 auto
+
+  .appHeader__global-actions
+    display: flex
+    flex: 0 0 auto
+    align-items: center
+    gap: 1rem
+
+  #CinterButton, [data-component="cinter-button"],
+  #ProfileIdentity, [data-component="profile-identity"],
+  #ProfileButton, [data-component="profile-button"],
+  #HelpButton, [data-component="help-button"]
+    position: relative
+    inset: auto
+    z-index: auto
+    margin: 0
+
+  #ProfileIdentity, [data-component="profile-identity"]
+    min-block-size: 0
+    max-inline-size: min(12rem, 24vw)
+    align-items: flex-end
+
+@media (max-width: 720px)
+  #appHeader[data-app-header]
+    gap: .5rem
+    padding-inline: 8px
+
+    .appHeader__workspace-panel
+      position: fixed
+      top: 72px
+      right: 8px
+      left: 8px
+      width: auto
+      max-height: calc(100vh - 88px)
+
+    .appHeader__switcher-tools
+      grid-template-columns: repeat(2, minmax(0, 1fr))
+
+    #ProfileIdentity, [data-component="profile-identity"]
+      display: none
+
+    .appHeader__page-actions
+      max-width: 42vw
+      overflow-x: auto
+      scrollbar-width: none
+
+      &::-webkit-scrollbar
+        display: none
+
+// Keep the legacy workspace switcher interactive above the new header during migration.
+#mainBody [data-workspace-switcher]
+  z-index: 7001
+
+#appHeader[data-app-header] .appHeader__global-actions
+  display: flex
+  flex: 0 0 auto
+  flex-direction: row
+  align-items: center
+  justify-content: flex-end
+  gap: 1rem
+  min-width: 0
+  margin-left: auto
+
+#appHeader[data-app-header] .appHeader__page-actions
+  margin-right: 2rem
+
+// Keep the workspace headers in source while we review the appHeader migration.
+// Their page navigation is moved into appHeader__page-actions by the controller.
+#workspace[data-workspace-container] .shared-product-workspace > header.media-workspace__header,
+#workspace .universe-workspace #universe-panel-2.ucreg-navigation
+  display: none
+
+#appHeader[data-app-header] .appHeader__global-actions > #CinterButton,
+#appHeader[data-app-header] .appHeader__global-actions > #ProfileIdentity,
+#appHeader[data-app-header] .appHeader__global-actions > #ProfileButton,
+#appHeader[data-app-header] .appHeader__global-actions > #HelpButton
+  position: static
+  inset: auto
+  flex: 0 0 auto
+  margin: 0
+  z-index: auto
+
+#appHeader[data-app-header] .appHeader__global-actions > #ProfileIdentity
+  flex: 0 1 auto
+  max-width: min(12rem, 24vw)

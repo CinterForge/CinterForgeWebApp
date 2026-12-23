@@ -10,6 +10,7 @@
         this.track = null;
         this._state = "collapsed";
         this._initialized = false;
+        this.visible = false;
     }
 
     WorkspaceSwitcher.prototype.Initialize = function () {
@@ -35,6 +36,7 @@
             }
             this.container.classList.toggle("is-native-navigation", global.CINTERFORGE_DESKTOP_HOST === true);
             this._applyMotion(preference !== "fixed");
+            this.SetVisible(this._readVisiblePreference());
             this.container.addEventListener("pointerenter", this._expand.bind(this));
             this.container.addEventListener("pointerleave", function () {
                 if (!this.container.classList.contains("is-touch-open")) this._collapse();
@@ -73,6 +75,18 @@
         if (!this.container) return;
         try { global.localStorage.setItem("cinter.workspaceSwitcherMotion", animated ? "animated" : "fixed"); } catch (_) {}
         this._applyMotion(animated);
+    };
+
+    WorkspaceSwitcher.prototype._readVisiblePreference = function () {
+        try { return global.localStorage.getItem("cinter.deprecatedWorkspaceSwitcherVisible") === "true"; }
+        catch (_) { return false; }
+    };
+
+    WorkspaceSwitcher.prototype.SetVisible = function (visible) {
+        this.visible = Boolean(visible);
+        try { global.localStorage.setItem("cinter.deprecatedWorkspaceSwitcherVisible", this.visible ? "true" : "false"); } catch (_) {}
+        if (this.container) this.container.style.display = this.visible ? "" : "none";
+        return this.visible;
     };
 
     // The preference is shared by the native host and the standalone WebApp.

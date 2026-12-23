@@ -460,6 +460,7 @@
 			// The Terminal WebView has its own explicit native host contract.
 			if (window.CINTERFORGE_HOST_MODE === "Terminal") return;
 			window.CINTERFORGE_HOST_MODE = "Steam";
+			if (document.documentElement) document.documentElement.dataset.cinterHost = "Steam";
 			hasBridge = true
 			console.log("CinterBridge Enabled!")
 

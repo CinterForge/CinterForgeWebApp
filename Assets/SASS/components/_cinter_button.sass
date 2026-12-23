@@ -4,16 +4,15 @@
   initial-value: #f84200
 
 #CinterButton, [data-component="cinter-button"]
-  position: absolute
-  top: 0.5rem
-  left: 1.5rem
-  margin-right: auto
-  margin-bottom: auto
-  z-index: 5000
+  position: static
+  inset: auto
+  flex: 0 0 auto
+  margin: 0
+  z-index: auto
   display: inline-grid
   place-items: center
   color: inherit
-  transition: left 220ms cubic-bezier(.22, .61, .36, 1)
+  transition: none
 
   .icon
     display: block
@@ -36,9 +35,6 @@
       &:nth-of-type(4)
         animation-duration: 1490ms
         animation-delay: -260ms
-
-  @media (max-width: 768px)
-    left: 1rem
 
 @keyframes cinter-flame-color
   0%

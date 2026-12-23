@@ -1,14 +1,13 @@
 /* Help Button Overlay */
 #HelpButton, [data-component="help-button"]
   display: block
-  position: absolute
-  top: 1rem
-  bottom: auto
-  left: auto
-  right: 1.5rem
+  position: static
+  inset: auto
+  flex: 0 0 auto
+  margin: 0
   height: auto
   width: auto
-  z-index: 5000
+  z-index: auto
 
   button
     appearance: none
@@ -41,8 +40,6 @@
     height: 32px
 
   @media (max-width: 768px)
-    right: 1rem
-
     button
       inline-size: 32px
       block-size: 32px

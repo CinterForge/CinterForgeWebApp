@@ -4,6 +4,7 @@
 	var HELPER_TOOLTIP_COOKIE_KEY = 'Cinter.HelperOverlay.TooltipsEnabled';
 	var HELPER_DELAYED_TOOLTIP_COOKIE_KEY = 'Cinter.HelperOverlay.DelayedTooltipsEnabled';
 	var STATUS_BAR_HOVER_COOKIE_KEY = 'Cinter.StatusBar.HoverStatusEnabled';
+	var DEPRECATED_WORKSPACE_SWITCHER_KEY = 'cinter.deprecatedWorkspaceSwitcherVisible';
 
 	function getPanel() {
 		return document.querySelector('[data-settings-panel]');
@@ -194,6 +195,28 @@
         button.setAttribute('aria-pressed', String(animated));
         button.setAttribute('data-state', animated ? 'on' : 'off');
         button.textContent = animated ? 'On' : 'Off';
+    }
+
+    function readDeprecatedWorkspaceSwitcherVisible() {
+        try { return window.localStorage.getItem(DEPRECATED_WORKSPACE_SWITCHER_KEY) === 'true'; }
+        catch (_) { return false; }
+    }
+
+    function syncDeprecatedWorkspaceSwitcherUI(panel) {
+        if (!panel) return;
+        var visible = readDeprecatedWorkspaceSwitcherVisible();
+        panel.querySelectorAll('[data-settings-deprecated-workspace-switcher-toggle]').forEach(function (toggle) {
+            toggle.setAttribute('aria-pressed', visible ? 'true' : 'false');
+            toggle.setAttribute('data-state', visible ? 'on' : 'off');
+            toggle.textContent = visible ? 'On' : 'Off';
+        });
+    }
+
+    function setDeprecatedWorkspaceSwitcherVisible(visible) {
+        try { window.localStorage.setItem(DEPRECATED_WORKSPACE_SWITCHER_KEY, visible ? 'true' : 'false'); } catch (_) {}
+        var switcher = window.Cinter?.gComponents?.WorkspaceSwitcher;
+        if (switcher && typeof switcher.SetVisible === 'function') switcher.SetVisible(visible);
+        syncDeprecatedWorkspaceSwitcherUI(getPanel());
     }
 
 	function syncTooltipToggleUI(panel) {
@@ -575,6 +598,7 @@
 			document.body.setAttribute('data-settings-panel-open', 'true');
 			setActiveSection(panel, getInitialSection(panel));
 			syncTooltipToggleUI(panel);
+            syncDeprecatedWorkspaceSwitcherUI(panel);
             syncWorkspaceMotion(panel);
 			syncDelayedTooltipToggleUI(panel);
 			syncHoverStatusToggleUI(panel);
@@ -636,6 +660,12 @@
             var switcher = window.Cinter?.gComponents?.WorkspaceSwitcher;
             if (switcher && typeof switcher.SetMotion === 'function') switcher.SetMotion(switcher.fixed);
             syncWorkspaceMotion(getPanel());
+            return;
+        }
+        var deprecatedSwitcherToggle = event.target.closest('[data-action="toggle-deprecated-workspace-switcher"]');
+        if (deprecatedSwitcherToggle) {
+            event.preventDefault();
+            setDeprecatedWorkspaceSwitcherVisible(!readDeprecatedWorkspaceSwitcherVisible());
             return;
         }
 		var trigger = event.target.closest('[data-action="open-settings"]');

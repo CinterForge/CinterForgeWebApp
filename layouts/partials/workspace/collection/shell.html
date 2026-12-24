@@ -1,4 +1,5 @@
-<div id="WorkspaceUI">
+<div id="WorkspaceUI" class="has-app-nav-rail">
+  {{ partial "components/app_nav_rail.html" . }}
   <div id="collection-workspace" class="app-shell app-shell-compact" data-ui="mac"
     data-collection-debug-label="{{ hugo.Data.components.collection_debug_menu.debug_label }}"
     data-collection-debug-ifplayer-all-label="{{ hugo.Data.components.collection_debug_menu.ifplayer_all_label }}"

@@ -16,7 +16,8 @@
 <script>
   Cinter.ShowHTML();
 </script>
-<div id="WorkspaceUI" class="app-shell app-shell-compact" onload="">
+<div id="WorkspaceUI" class="app-shell app-shell-compact has-app-nav-rail" onload="">
+  {{ partial "components/app_nav_rail.html" . }}
   <div class="identifire-workspace">
     <div id="identifire-panel-1" class="ws" data-ui="mac">
 

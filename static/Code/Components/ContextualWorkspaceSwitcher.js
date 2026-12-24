@@ -11,15 +11,17 @@
     ];
 
     function readPreferences() {
+        var validRailModes = ["closed", "icon", "label", "icon-label"];
         try {
             var value = JSON.parse(global.localStorage.getItem(STORAGE_KEY) || "{}");
             return {
                 order: Array.isArray(value.order) ? value.order : [],
                 preset: value.preset || "Default",
-                customPresets: value.customPresets && typeof value.customPresets === "object" ? value.customPresets : {}
+                customPresets: value.customPresets && typeof value.customPresets === "object" ? value.customPresets : {},
+                railMode: validRailModes.indexOf(value.railMode) !== -1 ? value.railMode : "icon"
             };
         } catch (_) {
-            return { order: [], preset: "Default", customPresets: {} };
+            return { order: [], preset: "Default", customPresets: {}, railMode: "icon" };
         }
     }
 
@@ -27,6 +29,7 @@
         this.picker = document.querySelector("[data-contextual-workspace-picker]");
         this.trigger = this.picker && this.picker.querySelector(".appHeader__workspace-trigger");
         this.label = this.picker && this.picker.querySelector("[data-current-workspace]");
+        this.brandIcon = document.querySelector("[data-current-workspace-icon]");
         this.panel = this.picker && this.picker.querySelector(".appHeader__workspace-panel");
         this.legacy = document.querySelector("[data-workspace-switcher]");
         this.body = document.getElementById("mainBody");
@@ -36,6 +39,7 @@
         this.view = "workspaces";
         this.orderDraft = null;
         this.draggedName = "";
+        this.lastTrigger = null;
         this.initialized = false;
     }
 
@@ -45,6 +49,7 @@
         this.picker = document.querySelector("[data-contextual-workspace-picker]");
         this.trigger = this.picker && this.picker.querySelector(".appHeader__workspace-trigger");
         this.label = this.picker && this.picker.querySelector("[data-current-workspace]");
+        this.brandIcon = document.querySelector("[data-current-workspace-icon]");
         this.panel = this.picker && this.picker.querySelector(".appHeader__workspace-panel");
         this.legacy = document.querySelector("[data-workspace-switcher]");
         this.body = document.getElementById("mainBody");
@@ -52,27 +57,47 @@
         this.workspace = document.getElementById("workspace");
         if (this.initialized || !this.picker || !this.trigger || !this.panel || !this.legacy || !this.body) return;
         this.initialized = true;
-        this.trigger.addEventListener("click", this.toggle.bind(this));
+        document.addEventListener("click", function (event) {
+            var trigger = event.target.closest && event.target.closest("[data-contextual-workspace-trigger]");
+            if (trigger) {
+                this.lastTrigger = trigger;
+                this.toggle();
+                return;
+            }
+            var railItem = event.target.closest && event.target.closest(".appNavRail__workspace[data-workspace]");
+            if (railItem) this.selectWorkspace(railItem.dataset.workspace);
+        }.bind(this));
         this.trigger.addEventListener("keydown", function (event) {
             if (event.key === "ArrowDown" && this.panel.hidden) { event.preventDefault(); this.open(); }
         }.bind(this));
         this.panel.addEventListener("click", this.handleClick.bind(this));
         this.panel.addEventListener("input", this.handleInput.bind(this));
+        this.panel.addEventListener("change", this.handleChange.bind(this));
         this.panel.addEventListener("keydown", this.handleKeydown.bind(this));
+        document.addEventListener("keydown", function (event) {
+            if (event.key !== "Escape" || this.panel.hidden) return;
+            event.preventDefault();
+            event.stopPropagation();
+            this.close(true);
+        }.bind(this), true);
         document.addEventListener("keydown", this.handleWorkspaceShortcut.bind(this));
         document.addEventListener("pointerdown", function (event) {
-            if (!this.picker.contains(event.target)) this.close(false);
+            var trigger = event.target.closest && event.target.closest("[data-contextual-workspace-trigger]");
+            if (!this.picker.contains(event.target) && !trigger) this.close(false);
         }.bind(this));
-        new MutationObserver(function () { this.sync(); this.syncPageSwitcher(); }.bind(this)).observe(this.body, {
+        new MutationObserver(function () { this.sync(); this.syncPageSwitcher(); this.syncBrandIcon(); }.bind(this)).observe(this.body, {
             attributes: true, attributeFilter: ["data-workspace"]
         });
-        new MutationObserver(this.syncPageSwitcher.bind(this)).observe(this.body, { childList: true, subtree: true });
+        new MutationObserver(function () { this.syncPageSwitcher(); this.syncBrandIcon(); this.renderWorkspaceRail(); }.bind(this)).observe(this.body, {
+            attributes: true, attributeFilter: ["aria-pressed"], childList: true, subtree: true
+        });
         new MutationObserver(this.sync.bind(this)).observe(this.legacy, {
             childList: true, subtree: true, attributes: true,
             attributeFilter: ["aria-pressed", "data-current-workspace"]
         });
         this.sync();
         this.syncPageSwitcher();
+        this.syncBrandIcon();
     };
 
     ContextualWorkspaceSwitcher.prototype.displayName = function (name) {
@@ -90,12 +115,30 @@
         return this.preferences.preset === "Default" ? "Default Set" : this.preferences.preset;
     };
 
+    ContextualWorkspaceSwitcher.prototype.presetEntries = function () {
+        var entries = [
+            { name: "Default Set", key: "Default", order: this.defaultNames() },
+            { name: "Creator setup", order: ["Cinter", "Forge", "Voxel", "Media", "Code", "Collection", "Universe", "Publish", "Identifire", "Vault", "Terminal"] },
+            { name: "Play & build", order: ["Collection", "Universe", "Voxel", "Brewery", "Forge", "Media", "Publish", "Cinter", "Code", "Identifire", "Vault", "Terminal"] }
+        ];
+        Object.keys(this.preferences.customPresets).forEach(function (name) {
+            if (Array.isArray(this.preferences.customPresets[name])) entries.push({ name: name, order: this.preferences.customPresets[name], custom: true });
+        }, this);
+        return entries;
+    };
+
     ContextualWorkspaceSwitcher.prototype.controls = function () {
-        return Array.prototype.slice.call(this.legacy.querySelectorAll(".workspaceSwitcherButton[data-workspace], [data-workspace].workspaceBtn"));
+        return this.legacy
+            ? Array.prototype.slice.call(this.legacy.querySelectorAll(".workspaceSwitcherButton[data-workspace], [data-workspace].workspaceBtn"))
+            : [];
     };
 
     ContextualWorkspaceSwitcher.prototype.controlName = function (control) {
         return control.dataset.workspace || "";
+    };
+
+    ContextualWorkspaceSwitcher.prototype.iconText = function (name) {
+        return this.displayName(name).slice(0, 2).toUpperCase();
     };
 
     ContextualWorkspaceSwitcher.prototype.names = function () {
@@ -116,7 +159,84 @@
 
     ContextualWorkspaceSwitcher.prototype.sync = function () {
         this.label.textContent = this.currentName();
+        this.syncBrandIcon();
+        this.renderWorkspaceRail();
         if (!this.panel.hidden) this.render();
+    };
+
+    ContextualWorkspaceSwitcher.prototype.syncBrandIcon = function () {
+        this.brandIcon = document.querySelector("[data-current-workspace-icon]");
+        if (!this.brandIcon) return;
+        var workspaceName = this.body && (this.body.getAttribute("data-workspace-label") || this.body.getAttribute("data-workspace")) || "Universe";
+        var icon = this.iconText(workspaceName);
+        if (this.brandIcon.textContent !== icon) this.brandIcon.textContent = icon;
+    };
+
+    ContextualWorkspaceSwitcher.prototype.renderWorkspaceRail = function () {
+        // The workspace mount can be replaced while the application switches
+        // templates. Resolve it on every render so the rail never targets a
+        // detached #workspace node.
+        this.workspace = document.getElementById("workspace") || this.workspace;
+        var list = this.workspace && this.workspace.querySelector("[data-app-workspace-rail-list]");
+        this.applyRailMode();
+        if (!list) return;
+        var names = this.names();
+        var buttons = Array.prototype.slice.call(list.children);
+        var needsRender = buttons.length !== names.length || buttons.some(function (button, index) {
+            return button.dataset.workspace !== names[index];
+        }, this);
+        if (needsRender) list.replaceChildren();
+        names.forEach(function (name, index) {
+            var display = this.displayName(name);
+            var button = needsRender ? this.button("appNavRail__workspace", "", "select-workspace") : buttons[index];
+            if (needsRender) {
+                button.dataset.workspace = name;
+                button.append(
+                    this.element("span", "appNavRail__workspace-icon", this.iconText(name)),
+                    this.element("span", "appNavRail__workspace-label", display)
+                );
+                button.addEventListener("mouseenter", function () { this.playWorkspaceSound("workspace-hover-in"); }.bind(this));
+                list.appendChild(button);
+            }
+            button.setAttribute("aria-label", display);
+            button.setAttribute("aria-current", this.isActive(name) ? "page" : "false");
+            button.removeAttribute("title");
+        }, this);
+        if (needsRender) {
+            var helper = global.Cinter && global.Cinter.gComponents && global.Cinter.gComponents.HelperOverlay;
+            if (helper && typeof helper.RefreshTooltips === "function") helper.RefreshTooltips();
+        }
+    };
+
+    ContextualWorkspaceSwitcher.prototype.applyRailMode = function (animateWorkspace) {
+        var mode = this.preferences.railMode || "icon";
+        var workspaceUI = this.workspace && this.workspace.querySelector("#WorkspaceUI.has-app-nav-rail");
+        if (!workspaceUI) return;
+        if (animateWorkspace) workspaceUI.setAttribute("data-nav-rail-transition-enabled", "true");
+        else workspaceUI.removeAttribute("data-nav-rail-transition-enabled");
+        workspaceUI.setAttribute("data-nav-rail-mode", mode);
+        var rail = workspaceUI.querySelector(".appNavRail");
+        if (!rail) return;
+        var closed = mode === "closed";
+        rail.setAttribute("aria-hidden", String(closed));
+        rail.inert = closed;
+    };
+
+    ContextualWorkspaceSwitcher.prototype.setRailMode = function (mode) {
+        if (["closed", "icon", "label", "icon-label"].indexOf(mode) === -1) return;
+        if (mode === this.preferences.railMode) return;
+        this.preferences.railMode = mode;
+        this.persist();
+        var select = this.panel.querySelector("[data-rail-mode]");
+        if (select) select.value = mode;
+        // Mode changes transition the persistent row, icon, label, and shell
+        // directly. A whole-rail view snapshot makes these parts crossfade
+        // together instead of reacting to the new mode independently.
+        this.applyRailMode(true);
+        var workspaceUI = this.workspace && this.workspace.querySelector("#WorkspaceUI.has-app-nav-rail");
+        global.setTimeout(function () {
+            if (workspaceUI) workspaceUI.removeAttribute("data-nav-rail-transition-enabled");
+        }, 300);
     };
 
     ContextualWorkspaceSwitcher.prototype.syncPageSwitcher = function () {
@@ -150,7 +270,7 @@
         this.view = "workspaces";
         this.render();
         this.panel.hidden = false;
-        this.trigger.setAttribute("aria-expanded", "true");
+        this.syncTriggerState(true);
         var input = this.panel.querySelector("[data-workspace-search]");
         if (input) input.focus();
         requestAnimationFrame(this.revealCurrentWorkspace.bind(this));
@@ -170,8 +290,14 @@
     ContextualWorkspaceSwitcher.prototype.close = function (returnFocus) {
         if (this.panel.hidden) return;
         this.panel.hidden = true;
-        this.trigger.setAttribute("aria-expanded", "false");
-        if (returnFocus) this.trigger.focus();
+        this.syncTriggerState(false);
+        if (returnFocus) (this.lastTrigger && this.lastTrigger.isConnected ? this.lastTrigger : this.trigger).focus();
+    };
+
+    ContextualWorkspaceSwitcher.prototype.syncTriggerState = function (expanded) {
+        document.querySelectorAll("[data-contextual-workspace-trigger]").forEach(function (trigger) {
+            trigger.setAttribute("aria-expanded", String(Boolean(expanded)));
+        });
     };
 
     ContextualWorkspaceSwitcher.prototype.element = function (tag, className, text) {
@@ -191,29 +317,34 @@
         return button;
     };
 
+    ContextualWorkspaceSwitcher.prototype.playWorkspaceSound = function (soundName) {
+        var soundManager = global.SoundManagerInstance;
+        if (soundManager && typeof soundManager.play === "function") {
+            soundManager.play(soundName, { scope: "contextual-workspace-switcher", bus: "ui" });
+        }
+    };
+
     ContextualWorkspaceSwitcher.prototype.render = function () {
         this.panel.replaceChildren();
         var header = this.element("div", "appHeader__switcher-heading");
         var titleWrap = this.element("div", "appHeader__switcher-title-wrap");
-        titleWrap.append(this.element("strong", "appHeader__switcher-title", "Workspaces - " + this.presetDisplayName()));
-        header.append(titleWrap, this.button("appHeader__switcher-close", "×", "close", { "aria-label": "Close workspace switcher" }));
-        this.panel.appendChild(header);
-
-        var tools = this.element("nav", "appHeader__switcher-tools");
-        tools.setAttribute("aria-label", "Workspace switcher tools");
-        [
-            ["workspaces", "Workspaces"],
-            ["order", "Edit order"],
-            ["presets", "Presets"],
-            ["more", "More workspaces"]
-        ].forEach(function (item) {
-            var action = item[0] === "workspaces" ? "show-workspaces" : "show-" + item[0];
-            tools.appendChild(this.button("appHeader__switcher-tool", item[1], action, {
-                "aria-pressed": String(this.view === item[0]),
-                "aria-current": this.view === item[0] ? "page" : "false"
+        if (this.view === "workspaces") {
+            titleWrap.appendChild(this.element("strong", "appHeader__switcher-title", "Workspaces"));
+        } else {
+            titleWrap.appendChild(this.button("appHeader__switcher-title appHeader__switcher-title-button", "Workspaces", "show-workspaces", {
+                "aria-label": "Back to workspaces"
             }));
-        }, this);
-        this.panel.appendChild(tools);
+        }
+        titleWrap.appendChild(this.button("appHeader__preset-trigger", this.presetDisplayName(), "show-presets", {
+            "aria-label": "Preset: " + this.presetDisplayName()
+        }));
+        var headerActions = this.element("div", "appHeader__switcher-heading-actions");
+        if (this.view === "workspaces") {
+            headerActions.appendChild(this.button("appHeader__switcher-link", "Manage order", "show-order"));
+        }
+        headerActions.appendChild(this.button("appHeader__switcher-close", "×", "close", { "aria-label": "Close workspace switcher" }));
+        header.append(titleWrap, headerActions);
+        this.panel.appendChild(header);
 
         var content = this.element("div", "appHeader__switcher-content");
         if (this.view === "workspaces") this.renderWorkspaces(content);
@@ -254,8 +385,10 @@
             var item = this.element("div", "appHeader__workspace-item");
             var button = this.button("appHeader__workspace-destination", "", "select-workspace");
             button.dataset.workspace = name;
+            button.addEventListener("mouseenter", function () { this.playWorkspaceSound("workspace-hover-in"); }.bind(this));
+            button.addEventListener("mouseleave", function () { this.playWorkspaceSound("workspace-hover-out"); }.bind(this));
             button.setAttribute("aria-current", String(this.isActive(name)));
-            var glyph = this.element("span", "appHeader__workspace-glyph", display.slice(0, 2).toUpperCase());
+            var glyph = this.element("span", "appHeader__workspace-glyph", this.iconText(name));
             glyph.setAttribute("aria-hidden", "true");
             var copy = this.element("span", "appHeader__workspace-copy");
             copy.append(
@@ -264,9 +397,9 @@
             );
             button.append(glyph, copy);
             if (index < 9) {
-                var shortcut = this.element("span", "appHeader__workspace-shortcut", "⌘ " + (index + 1));
+                var shortcut = this.element("span", "appHeader__workspace-shortcut", "Ctrl+" + (index + 1));
                 shortcut.setAttribute("aria-hidden", "true");
-                button.setAttribute("aria-keyshortcuts", "Meta+" + (index + 1) + " Control+" + (index + 1));
+                button.setAttribute("aria-keyshortcuts", "Control+" + (index + 1));
                 button.appendChild(shortcut);
             }
             item.appendChild(button);
@@ -277,10 +410,28 @@
 
     ContextualWorkspaceSwitcher.prototype.renderWorkspaceFooter = function (content) {
         var footer = this.element("div", "appHeader__switcher-footnote");
-        footer.append(
-            this.element("span", "", "Choose a workspace. Page tools appear in the app header when available."),
-            this.button("appHeader__switcher-link", "Manage order", "show-order")
-        );
+        var railControl = this.element("label", "appHeader__rail-control");
+        railControl.appendChild(this.element("span", "appHeader__rail-control-label", "App Rail"));
+        var select = this.element("select", "appHeader__rail-select");
+        select.setAttribute("aria-label", "App Rail presentation");
+        select.setAttribute("aria-keyshortcuts", "Alt+Control+1 Alt+Control+2 Alt+Control+3 Alt+Control+4");
+        select.dataset.railMode = "";
+        [
+            ["closed", "Closed · ⌥⌃1"],
+            ["icon", "Icon · ⌥⌃2"],
+            ["label", "Label · ⌥⌃3"],
+            ["icon-label", "Icon + Label · ⌥⌃4"]
+        ].forEach(function (option) {
+            var item = this.element("option", "", option[1]);
+            item.value = option[0];
+            select.appendChild(item);
+        }, this);
+        select.value = this.preferences.railMode || "icon";
+        railControl.appendChild(select);
+        var navigation = this.element("div", "appHeader__switcher-footer-nav");
+        navigation.setAttribute("aria-label", "Workspace switcher views");
+        navigation.appendChild(this.button("appHeader__switcher-link", "More workspaces", "show-more"));
+        footer.append(railControl, navigation);
         content.appendChild(footer);
     };
 
@@ -299,11 +450,11 @@
             });
             handle.dataset.orderIndex = String(index);
             var label = this.element("span", "appHeader__order-name", this.displayName(name));
-            var shortcut = this.element("span", "appHeader__order-shortcut", "⌘ " + (index < 9 ? index + 1 : "—"));
+            var shortcut = this.element("span", "appHeader__order-shortcut", "Ctrl+" + (index < 9 ? index + 1 : "—"));
             shortcut.setAttribute("aria-hidden", "true");
             row.dataset.order = String(index + 1);
             row.style.viewTransitionName = "workspace-order-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-            if (index < 9) handle.setAttribute("aria-keyshortcuts", "Meta+" + (index + 1) + " Control+" + (index + 1));
+            if (index < 9) handle.setAttribute("aria-keyshortcuts", "Control+" + (index + 1));
             row.append(handle, label, shortcut);
             handle.addEventListener("pointerdown", function (event) {
                 this.beginOrderPointerDrag(list, row, name, handle, event);
@@ -393,15 +544,8 @@
     };
 
     ContextualWorkspaceSwitcher.prototype.renderPresets = function (content) {
-        content.appendChild(this.element("p", "appHeader__switcher-description", "Presets recall a personal destination order."));
-        var entries = [
-            { name: "Default Set", key: "Default", order: this.defaultNames() },
-            { name: "Creator setup", order: ["Cinter", "Forge", "Voxel", "Media", "Code", "Collection", "Universe", "Publish", "Identifire", "Vault", "Terminal"] },
-            { name: "Play & build", order: ["Collection", "Universe", "Voxel", "Brewery", "Forge", "Media", "Publish", "Cinter", "Code", "Identifire", "Vault", "Terminal"] }
-        ];
-        Object.keys(this.preferences.customPresets).forEach(function (name) {
-            if (Array.isArray(this.preferences.customPresets[name])) entries.push({ name: name, order: this.preferences.customPresets[name], custom: true });
-        }, this);
+        content.appendChild(this.element("p", "appHeader__switcher-description", "Manage saved workspace orders."));
+        var entries = this.presetEntries();
         var group = this.element("div", "appHeader__preset-list");
         entries.forEach(function (entry) {
             var presetKey = entry.key || entry.name;
@@ -432,9 +576,29 @@
     };
 
     ContextualWorkspaceSwitcher.prototype.renderMore = function (content) {
+        var label = this.element("label", "appHeader__switcher-search");
+        label.appendChild(this.element("span", "appHeader__switcher-search-icon", "⌕"));
+        var input = this.element("input", "appHeader__switcher-search-input");
+        input.type = "search";
+        input.placeholder = "Find a workspace or view";
+        input.setAttribute("aria-label", "Find a workspace or view");
+        input.dataset.catalogSearch = "";
+        label.appendChild(input);
+        content.appendChild(label);
         content.appendChild(this.element("p", "appHeader__switcher-description", "Discover optional destinations and add available workspaces to the switcher."));
         var list = this.element("div", "appHeader__catalog-list");
+        list.setAttribute("aria-label", "More workspaces");
+        list.dataset.catalogList = "";
+        content.appendChild(list);
+        this.renderCatalogRows(list, "");
+    };
+
+    ContextualWorkspaceSwitcher.prototype.renderCatalogRows = function (list, query) {
+        list.replaceChildren();
+        var normalized = String(query || "").trim().toLowerCase();
         CATALOG.forEach(function (item) {
+            var searchable = [item.label, item.workspace, item.description].join(" ").toLowerCase();
+            if (normalized && searchable.indexOf(normalized) === -1) return;
             var row = this.element("div", "appHeader__catalog-row");
             var copy = this.element("div", "appHeader__catalog-copy");
             copy.append(
@@ -449,7 +613,7 @@
             row.append(copy, action);
             list.appendChild(row);
         }, this);
-        content.appendChild(list);
+        if (!list.children.length) list.appendChild(this.element("p", "appHeader__switcher-empty", "No matching workspace or view."));
     };
 
     ContextualWorkspaceSwitcher.prototype.catalogStatus = function (name) {
@@ -474,6 +638,7 @@
         }, this);
         this.preferences.preset = preset;
         this.persist();
+        this.renderWorkspaceRail();
     };
 
     ContextualWorkspaceSwitcher.prototype.persist = function () {
@@ -514,11 +679,17 @@
     };
 
     ContextualWorkspaceSwitcher.prototype.handleWorkspaceShortcut = function (event) {
-        if (this.panel.hidden || (!event.metaKey && !event.ctrlKey) || !/^[1-9]$/.test(event.key)) return;
+        if (event.defaultPrevented) return;
+        if (event.ctrlKey && event.altKey && !event.metaKey && /^[1-4]$/.test(event.key) &&
+            !event.target.matches("input, textarea, [contenteditable='true']")) {
+            event.preventDefault();
+            this.setRailMode(["closed", "icon", "label", "icon-label"][Number(event.key) - 1]);
+            return;
+        }
+        if (!event.ctrlKey || event.altKey || event.metaKey || !/^[1-9]$/.test(event.key)) return;
         if (event.target.matches("input, textarea, select, [contenteditable='true']") &&
             !event.target.matches("[data-workspace-search]")) return;
-        var order = this.view === "order" && this.orderDraft ? this.orderDraft : this.names();
-        var name = order[Number(event.key) - 1];
+        var name = this.names()[Number(event.key) - 1];
         if (!name) return;
         event.preventDefault();
         this.selectWorkspace(name);
@@ -556,6 +727,14 @@
             var list = this.panel.querySelector("[data-workspace-list]");
             this.renderWorkspaceRows(list, event.target.value);
         }
+        if (event.target.matches("[data-catalog-search]")) {
+            var catalog = this.panel.querySelector("[data-catalog-list]");
+            this.renderCatalogRows(catalog, event.target.value);
+        }
+    };
+
+    ContextualWorkspaceSwitcher.prototype.handleChange = function (event) {
+        if (event.target.matches("[data-rail-mode]")) this.setRailMode(event.target.value);
     };
 
     ContextualWorkspaceSwitcher.prototype.handleClick = function (event) {
@@ -567,8 +746,8 @@
             case "show-workspaces": this.view = "workspaces"; this.orderDraft = null; this.render(); this.panel.querySelector("[data-workspace-search]")?.focus(); break;
             case "show-order":
                 this.view = "order"; this.orderDraft = this.names().slice(); this.orderOriginal = this.orderDraft.slice(); this.render(); break;
+            case "show-more": this.view = "more"; this.render(); this.panel.querySelector("[data-catalog-search]")?.focus(); break;
             case "show-presets": this.view = "presets"; this.render(); break;
-            case "show-more": this.view = "more"; this.render(); break;
             case "select-workspace": this.selectWorkspace(name); break;
             case "cancel-order": this.orderDraft = null; this.orderOriginal = null; this.view = "workspaces"; this.render(); break;
             case "save-order":
@@ -641,6 +820,7 @@
         this.preferences.customPresets[name] = this.names().slice();
         this.preferences.preset = name;
         this.persist();
+        this.view = "workspaces";
         this.render();
     };
 

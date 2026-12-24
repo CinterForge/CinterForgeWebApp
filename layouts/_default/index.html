@@ -60,13 +60,13 @@
 
 
 	<header id="appHeader" data-app-header>
-		<a class="appHeader__brand" href="/" aria-label="CinterForge home">
-			<span class="appHeader__mark" aria-hidden="true">C</span>
+		<button class="appHeader__brand" type="button" data-contextual-workspace-trigger aria-label="Open application switcher" aria-haspopup="dialog" aria-expanded="false" aria-controls="contextual-workspace-panel">
+			<span class="appHeader__mark" data-current-workspace-icon aria-hidden="true">UC</span>
 			<span class="appHeader__company">CinterForge</span>
-		</a>
+		</button>
 		<nav class="appHeader__page-navigation" aria-label="Page navigation">
 			<div class="appHeader__workspace-picker" data-contextual-workspace-picker>
-				<button class="appHeader__workspace-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="contextual-workspace-panel">
+				<button class="appHeader__workspace-trigger" type="button" data-contextual-workspace-trigger aria-haspopup="dialog" aria-expanded="false" aria-controls="contextual-workspace-panel">
 					<span data-current-workspace>UCReg</span><span class="appHeader__workspace-chevron" aria-hidden="true">⌄</span>
 				</button>
 				<section class="appHeader__workspace-panel" id="contextual-workspace-panel" role="dialog" aria-label="Workspace switcher" hidden></section>

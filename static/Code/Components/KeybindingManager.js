@@ -6,91 +6,15 @@
 	var INPUT_BUFFER_LIMIT = 12;
 
 	var MANAGED_BINDINGS = [
-		{
-			id: "global.workspace.collection",
-			title: "Switch to Collection",
-			info: "Open the Collection workspace.",
-			input: {
-				type: "stroke",
-				keys: ["Ctrl+1"]
-			},
-			scope: "Global",
-			when: {
-				notTextEntry: false
-			},
-			command: "switch-workspace",
-			targetWorkspace: "Collection",
-			editable: false,
-			managed: true
-		},
-		{
-			id: "global.workspace.cinter",
-			title: "Switch to Cinter",
-			info: "Open the Cinter workspace.",
-			input: {
-				type: "stroke",
-				keys: ["Ctrl+2"]
-			},
-			scope: "Global",
-			when: {
-				notTextEntry: false
-			},
-			command: "switch-workspace",
-			targetWorkspace: "Cinter",
-			editable: false,
-			managed: true
-		},
-		{
-			id: "global.workspace.forge",
-			title: "Switch to Forge",
-			info: "Open the Forge workspace.",
-			input: {
-				type: "stroke",
-				keys: ["Ctrl+3"]
-			},
-			scope: "Global",
-			when: {
-				notTextEntry: false
-			},
-			command: "switch-workspace",
-			targetWorkspace: "Forge",
-			editable: false,
-			managed: true
-		},
-		{
-			id: "global.workspace.identifire",
-			title: "Switch to Identifire",
-			info: "Open the Identifire workspace.",
-			input: {
-				type: "stroke",
-				keys: ["Ctrl+4"]
-			},
-			scope: "Global",
-			when: {
-				notTextEntry: false
-			},
-			command: "switch-workspace",
-			targetWorkspace: "Identifire",
-			editable: false,
-			managed: true
-		},
-		{
-			id: "global.workspace.brewery",
-			title: "Switch to Brewery",
-			info: "Open the Brewery workspace.",
-			input: {
-				type: "stroke",
-				keys: ["Ctrl+5"]
-			},
-			scope: "Global",
-			when: {
-				notTextEntry: false
-			},
-			command: "switch-workspace",
-			targetWorkspace: "Brewery",
-			editable: false,
-			managed: true
-		},
+		{ id: "global.workspace.position.1", title: "Switch to workspace 1", info: "Open the first workspace in the current switcher order.", input: { type: "stroke", keys: ["Ctrl+1"] }, scope: "Global", when: { notTextEntry: false }, command: "switch-workspace", workspaceOrderIndex: 0, editable: false, managed: true },
+		{ id: "global.workspace.position.2", title: "Switch to workspace 2", info: "Open the second workspace in the current switcher order.", input: { type: "stroke", keys: ["Ctrl+2"] }, scope: "Global", when: { notTextEntry: false }, command: "switch-workspace", workspaceOrderIndex: 1, editable: false, managed: true },
+		{ id: "global.workspace.position.3", title: "Switch to workspace 3", info: "Open the third workspace in the current switcher order.", input: { type: "stroke", keys: ["Ctrl+3"] }, scope: "Global", when: { notTextEntry: false }, command: "switch-workspace", workspaceOrderIndex: 2, editable: false, managed: true },
+		{ id: "global.workspace.position.4", title: "Switch to workspace 4", info: "Open the fourth workspace in the current switcher order.", input: { type: "stroke", keys: ["Ctrl+4"] }, scope: "Global", when: { notTextEntry: false }, command: "switch-workspace", workspaceOrderIndex: 3, editable: false, managed: true },
+		{ id: "global.workspace.position.5", title: "Switch to workspace 5", info: "Open the fifth workspace in the current switcher order.", input: { type: "stroke", keys: ["Ctrl+5"] }, scope: "Global", when: { notTextEntry: false }, command: "switch-workspace", workspaceOrderIndex: 4, editable: false, managed: true },
+		{ id: "global.workspace.position.6", title: "Switch to workspace 6", info: "Open the sixth workspace in the current switcher order.", input: { type: "stroke", keys: ["Ctrl+6"] }, scope: "Global", when: { notTextEntry: false }, command: "switch-workspace", workspaceOrderIndex: 5, editable: false, managed: true },
+		{ id: "global.workspace.position.7", title: "Switch to workspace 7", info: "Open the seventh workspace in the current switcher order.", input: { type: "stroke", keys: ["Ctrl+7"] }, scope: "Global", when: { notTextEntry: false }, command: "switch-workspace", workspaceOrderIndex: 6, editable: false, managed: true },
+		{ id: "global.workspace.position.8", title: "Switch to workspace 8", info: "Open the eighth workspace in the current switcher order.", input: { type: "stroke", keys: ["Ctrl+8"] }, scope: "Global", when: { notTextEntry: false }, command: "switch-workspace", workspaceOrderIndex: 7, editable: false, managed: true },
+		{ id: "global.workspace.position.9", title: "Switch to workspace 9", info: "Open the ninth workspace in the current switcher order.", input: { type: "stroke", keys: ["Ctrl+9"] }, scope: "Global", when: { notTextEntry: false }, command: "switch-workspace", workspaceOrderIndex: 8, editable: false, managed: true },
 		{
 			id: "global.settings.open",
 			title: "Open Settings",
@@ -716,6 +640,10 @@
 	}
 
 	function commandDictFor(binding, stroke, phase) {
+		var targetWorkspace = binding.targetWorkspace || "";
+		if (typeof binding.workspaceOrderIndex === "number") {
+			targetWorkspace = workspaceShortcutTarget(binding.workspaceOrderIndex);
+		}
 		return {
 			name: binding.command,
 			action: binding.command,
@@ -724,9 +652,23 @@
 			keybindingId: binding.id,
 			key: stroke ? stroke.token : formatInput(binding.input),
 			input: binding.input || null,
-			targetWorkspace: binding.targetWorkspace || "",
+			targetWorkspace: targetWorkspace,
 			phase: phase || "trigger"
 		};
+	}
+
+	function workspaceShortcutTarget(index) {
+		var switcher = window.CinterContextualWorkspaceSwitcher;
+		if (!switcher || typeof switcher.names !== "function") return "";
+		var names = switcher.view === "order" && Array.isArray(switcher.orderDraft)
+			? switcher.orderDraft
+			: switcher.names();
+		return Array.isArray(names) ? (names[index] || "") : "";
+	}
+
+	function workspaceDisplayName(name) {
+		var switcher = window.CinterContextualWorkspaceSwitcher;
+		return switcher && typeof switcher.displayName === "function" ? switcher.displayName(name) : name;
 	}
 
 	function dispatchBinding(binding, event, stroke, phase) {
@@ -751,6 +693,7 @@
 		var bindings = managedBindings();
 		for (var i = 0; i < bindings.length; i++) {
 			var binding = bindings[i];
+			if (typeof binding.workspaceOrderIndex === "number" && !workspaceShortcutTarget(binding.workspaceOrderIndex)) continue;
 			if (!whenMatches(binding, event)) continue;
 			if (!activeWorkspaceCanHandle(binding)) continue;
 
@@ -945,7 +888,17 @@
 		var i;
 
 		for (i = 0; i < MANAGED_BINDINGS.length; i++) {
-			rows.push(cloneBinding(MANAGED_BINDINGS[i], "Managed"));
+			var managed = MANAGED_BINDINGS[i];
+			var row = cloneBinding(managed, "Managed");
+			if (typeof managed.workspaceOrderIndex === "number") {
+				var workspaceName = workspaceShortcutTarget(managed.workspaceOrderIndex);
+				if (!workspaceName) continue;
+				var displayName = workspaceDisplayName(workspaceName);
+				row.title = "Switch to " + displayName;
+				row.info = "Open the " + displayName + " workspace at position " + (managed.workspaceOrderIndex + 1) + " in the switcher order.";
+				row.targetWorkspace = workspaceName;
+			}
+			rows.push(row);
 		}
 		for (i = 0; i < registeredBindings.length; i++) {
 			rows.push(cloneBinding(registeredBindings[i], "Registered"));

@@ -16,8 +16,10 @@ fan-offset values.
 ## Sound vocabulary
 
 Components should call the canonical SoundManager through semantic sound IDs.
-WorkspaceSwitcher uses `workspace-hover-in`, `workspace-hover-out`, and
-`workspace-select`.
+WorkspaceSwitcher and ContextualWorkspaceSwitcher use `workspace-hover-in`,
+`workspace-hover-out`, and `workspace-select` for workspace item feedback. The
+contextual switcher applies the hover pair to both its workspace list and
+Navigation Rail.
 
 
 ## Store overlay

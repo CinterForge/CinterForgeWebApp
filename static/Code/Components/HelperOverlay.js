@@ -237,10 +237,13 @@ HelperOverlay.prototype = {
 			return;
 		}
 		this.ensureAttached();
-		var self = this
+		var self = this;
 		var workspaceConfig = this.resolveWorkspaceHelperConfig(workspaceName);
 		if (workspaceConfig) {
 			this.applyWorkspaceConfig(workspaceName, workspaceConfig);
+			this.ensureDataLoaded().then(function (helperData) {
+				self.mergeGlobalTooltips(workspaceName, helperData);
+			});
 			return;
 		}
 
@@ -251,14 +254,33 @@ HelperOverlay.prototype = {
 				self.teardownTooltipHandlers();
 				return;
 			}
-			var fallbackConfig = helperData.workspaces[workspaceName];
-			if (!fallbackConfig) {
+			var fallbackConfig = helperData.workspaces && helperData.workspaces[workspaceName];
+			var globalTooltips = Array.isArray(helperData.globalTooltips) ? helperData.globalTooltips : [];
+			if (!fallbackConfig && globalTooltips.length === 0) {
 				self.hideOverlay();
 				self.teardownTooltipHandlers();
 				return;
 			}
-			self.applyWorkspaceConfig(workspaceName, fallbackConfig);
+			var effectiveConfig = Object.assign({}, fallbackConfig || {});
+			effectiveConfig.tooltips = globalTooltips.concat(Array.isArray(effectiveConfig.tooltips) ? effectiveConfig.tooltips : []);
+			self.applyWorkspaceConfig(workspaceName, effectiveConfig);
 		});
+	},
+
+	// Add global helper definitions to the active workspace config without
+	// replacing workspace-specific onboarding or tooltip behavior.
+	mergeGlobalTooltips: function (workspaceName, helperData) {
+		if (!helperData || this.gHelperState.currentWorkspace !== workspaceName) return;
+		var globalTooltips = Array.isArray(helperData.globalTooltips) ? helperData.globalTooltips : [];
+		if (!globalTooltips.length || !this.gHelperState.currentWorkspaceConfig) return;
+		var config = Object.assign({}, this.gHelperState.currentWorkspaceConfig);
+		var workspaceTooltips = Array.isArray(config.tooltips) ? config.tooltips : [];
+		var existingIds = workspaceTooltips.map(function (tooltip) { return tooltip && tooltip.id; });
+		config.tooltips = globalTooltips.filter(function (tooltip) {
+			return tooltip && existingIds.indexOf(tooltip.id) === -1;
+		}).concat(workspaceTooltips);
+		this.gHelperState.currentWorkspaceConfig = config;
+		this.RefreshTooltips();
 	},
 
 	resolveWorkspaceHelperConfig: function (workspaceName) {
@@ -523,6 +545,13 @@ HelperOverlay.prototype = {
 		if (!next && this.gHelperState.mode === "tooltip") {
 			this.hideOverlay();
 		}
+	},
+
+	// Rebind metadata-driven tooltips after a component replaces dynamic controls.
+	RefreshTooltips: function () {
+		if (!this.gHelperState.currentWorkspaceConfig) return;
+		this.teardownTooltipHandlers();
+		this.bindTooltipHandlers(this.gHelperState.currentWorkspaceConfig);
 	},
 
 	IsDelayedTooltipsEnabled: function () {

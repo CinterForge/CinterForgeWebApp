@@ -1,5 +1,15 @@
 {
   "version": "2025.03",
+  "globalTooltips": [
+    {
+      "id": "navigation_rail_workspace",
+      "title": "Open workspace",
+      "body": "Select this workspace from the Navigation Rail.",
+      "targetSelector": ".appNavRail__workspace",
+      "placement": "right",
+      "templateStyle": "tooltip"
+    }
+  ],
   "workspaces": {
     "Collection": {
       "onboarding": {

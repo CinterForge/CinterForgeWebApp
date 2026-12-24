@@ -2648,7 +2648,24 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
     const body = document.createElement("div");
     body.className = "shared-product-workspace__body";
     panel.append(header, body);
-    container.replaceChildren(panel);
+    const hasAppRail = ["Terminal", "Code", "Publish", "Media", "Voxel"].includes(entry.name);
+    if (hasAppRail) {
+        const workspaceUI = document.createElement("div");
+        workspaceUI.id = "WorkspaceUI";
+        workspaceUI.className = "has-app-nav-rail";
+        const rail = document.createElement("nav");
+        rail.id = "NavRail";
+        rail.className = "appNavRail";
+        rail.setAttribute("aria-label", "Workspaces");
+        const railList = document.createElement("div");
+        railList.className = "appNavRail__workspace-list";
+        railList.dataset.appWorkspaceRailList = "";
+        rail.appendChild(railList);
+        workspaceUI.append(rail, panel);
+        container.replaceChildren(workspaceUI);
+    } else {
+        container.replaceChildren(panel);
+    }
     const message = (text) => {
         const paragraph = document.createElement("p");
         paragraph.textContent = text;

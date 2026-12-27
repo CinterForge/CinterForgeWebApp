@@ -8,6 +8,7 @@ import argparse
 import asyncio
 import errno
 import importlib
+from http.client import HTTPException
 import json
 import os
 import secrets
@@ -31,6 +32,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 SERVER = ROOT.parent / 'CinterForgeServer'
 sys.path.insert(0, str(SERVER))
 from cf.hosted.ucreg import LocalAPI, Registry, RegistryError, session, account_snapshot, PORT as UCREG_PORT
+from cf.hosted import cloudflare_runtime
 
 WEBAPP_PORT = 20380
 HUGO_PORT = 20381
@@ -38,7 +40,7 @@ RUNTIME_PORT = 20383
 CONVERTER_PORT = 20340
 CRAFTMASTER_PORT = 20330
 CRAFTMASTER = ROOT.parent / 'cinterforge-craftmaster'
-REVISION = 'Accounts-Federation-Return-01'
+REVISION = 'Cloudflare-Local-Integration-03'
 CONVERTER = ROOT.parent / 'CinterForgeConverter'
 CONVERTER_PREFIX = '/creative-suite/media-encoder/'
 ASSET_PREFIX = '/assets-library/SVG/Assets/'
@@ -95,11 +97,14 @@ class LiveAPI(LocalAPI):
     def __init__(self, registry, *, hugo_origin=f'http://127.0.0.1:{HUGO_PORT}',
                  runtime_origin=f'http://127.0.0.1:{RUNTIME_PORT}',
                  builds=None, converter_frontend=None, converter_grant=None,
-                 converter_origin=f'http://127.0.0.1:{CONVERTER_PORT}', browser_assets=None, lobby_game=None, account_policy=False, restricted_site=None, origin=None):
+                 converter_origin=f'http://127.0.0.1:{CONVERTER_PORT}', browser_assets=None, lobby_game=None, account_policy=False, restricted_site=None, origin=None, worker_token=None):
         super().__init__(registry, None, origin=origin, strict_origin=restricted_site is not None)
         self.restricted_site = Path(restricted_site).resolve() if restricted_site else None
         if self.restricted_site is not None and (not account_policy or not origin or not (self.restricted_site/'index.html').is_file()):
             raise RuntimeError('Restricted local preview requires built site, explicit origin and real account policy')
+        self.worker_token = worker_token
+        if worker_token is not None and registry is not None:
+            raise RuntimeError("Local Workers accounts cannot use a native account database")
         self.account_policy = account_policy
         self.runtime_owner = secrets.token_urlsafe(48) if account_policy else None
         self.hugo_origin = hugo_origin
@@ -119,6 +124,45 @@ class LiveAPI(LocalAPI):
         if self.account_policy and not response.prepared:
             response.headers['Cache-Control'] = 'no-store'
         return response
+
+    async def worker_account(self, request, path=None):
+        headers = {name: request.headers[name] for name in ('Authorization','Cookie','Content-Type','X-CSRF-Token') if name in request.headers}
+        if request.path == '/api/bulk_upload.php' and request.method == 'POST':
+            if request.content_type != 'multipart/form-data':
+                raise RegistryError('CSV upload required', 415)
+            form = await request.post()
+            upload = form.get('csv')
+            if not isinstance(upload, web.FileField):
+                raise RegistryError('CSV upload failed')
+            try:
+                content = upload.file.read(1024*1024+1)
+                if len(content) > 1024*1024: raise RegistryError('CSV too large', 413)
+                body = json.dumps({'type': form.get('type', 'cards'), 'csv': content.decode('utf-8-sig')}, ensure_ascii=False).encode()
+            except UnicodeError as exc:
+                raise RegistryError('Invalid CSV encoding or format') from exc
+            finally:
+                upload.file.close()
+            headers['Content-Type'] = 'application/json'
+        else:
+            body = await request.read() if request.can_read_body else None
+        try:
+            status, payload, cookie = await asyncio.to_thread(cloudflare_runtime.account_request,
+                request.method, path or request.rel_url.raw_path_qs, self.worker_token, body, headers, port=cloudflare_runtime.ACCOUNT_PORT)
+        except (OSError, RuntimeError, ValueError, HTTPException) as exc:
+            raise RegistryError('Local Workers account service unavailable', 503) from exc
+        response = web.Response(body=payload, status=status, content_type='application/json')
+        if cookie:
+            response.headers['Set-Cookie'] = cookie
+        return response
+
+    @web.middleware
+    async def worker_account_routes(self, request, handler):
+        # Intercept every legacy account route, including unavailable provider
+        # and upload methods. Never fall back to the native account database.
+        if self.worker_token and (request.path.endswith('.php') and request.path.startswith('/api/')
+                or request.path.startswith(('/api/v1/auth/', '/api/v1/accounts/', '/api/v1/admin/'))):
+            return await self.worker_account(request)
+        return await handler(request)
 
     async def upstreams(self, app):
         # Do not store upstream cookies or follow redirects on behalf of the caller.
@@ -269,7 +313,7 @@ class LiveAPI(LocalAPI):
             # This owner has access to the local author's library and native
             # conversion jobs. A paid license is not permission to that data.
             capability = 'voxel' if request.path.removeprefix('/websites/dev').startswith(ASSET_PREFIX) else 'media'
-            self.require_paid(request, capability)
+            await self.require_paid(request, capability)
             raise RegistryError('Local Converter operations are not available in hosted account policy', 403)
         if not self.converter_grant:
             raise RegistryError('Local Converter service is not running', 503)
@@ -322,7 +366,7 @@ class LiveAPI(LocalAPI):
                 or request.headers.get('Sec-Fetch-Site') == 'cross-site'):
             raise RegistryError('Same-origin local Publisher POST required', 403)
         if self.account_policy:
-            self.require_paid(request, 'publisher')
+            await self.require_paid(request, 'publisher')
             raise RegistryError('Local CraftMaster administration is not available in hosted account policy', 403)
         async with self.craftmaster_lock:
             if not await self.craftmaster_ready():
@@ -364,18 +408,35 @@ class LiveAPI(LocalAPI):
             except asyncio.TimeoutError:
                 print('[WebApp] CraftMaster is finishing its graceful shutdown.', flush=True)
 
-    def require_paid(self, request, capability):
+    async def require_paid(self, request, capability):
         if not self.account_policy:
             return
-        with self.registry.transaction() as db:
-            user = session(db, request)
-            if capability not in account_snapshot(db, user['id'])['entitlements']:
-                raise RegistryError('Account entitlement required: ' + capability, 403)
+        if self.worker_token:
+            # Recheck the real Worker session for every protected owner request.
+            try:
+                status, payload, _ = await asyncio.to_thread(cloudflare_runtime.account_request,
+                    'GET', '/api/v1/accounts/me', self.worker_token, None,
+                    {'Cookie': request.headers.get('Cookie', '')}, port=cloudflare_runtime.ACCOUNT_PORT)
+                if status == 401:
+                    raise RegistryError('Not logged in', 401)
+                if status != 200:
+                    raise RegistryError('Local Workers account service unavailable', 503)
+                rights = json.loads(payload)['entitlements']
+                if not isinstance(rights, list):
+                    raise ValueError('Invalid Worker account snapshot')
+            except (OSError, RuntimeError, ValueError, KeyError, TypeError, HTTPException) as exc:
+                raise RegistryError('Local Workers account service unavailable', 503) from exc
+        else:
+            with self.registry.transaction() as db:
+                user = session(db, request)
+                rights = account_snapshot(db, user['id'])['entitlements']
+        if capability not in rights:
+            raise RegistryError('Account entitlement required: ' + capability, 403)
 
     async def code_command(self, request):
         if request.method != 'POST' or request.headers.get('Sec-Fetch-Site') == 'cross-site':
             raise RegistryError('Unsupported Code request', 403)
-        self.require_paid(request, 'code')
+        await self.require_paid(request, 'code')
         return await self.proxy(request, self.runtime_origin, path='/code/command', runtime_api=True)
 
     async def unknown_api(self, request):
@@ -394,7 +455,7 @@ class LiveAPI(LocalAPI):
             result.update(execution_mode='website', entitlement_policy='account', local_preview=False)
             return web.json_response(result,status=status)
         if self.restricted_site and path == '/api/live/identifire-template':
-            self.require_paid(request, 'identifire')
+            await self.require_paid(request, 'identifire')
             name = request.query.get('name', '')
             from build_integrated_webapps import IDENTIFIRE_RENDERERS
             if request.method not in ('GET','HEAD') or name not in IDENTIFIRE_RENDERERS or len(request.query)!=1:
@@ -403,9 +464,11 @@ class LiveAPI(LocalAPI):
         if path == '/api/live/status':
             if self.restricted_site:
                 return web.json_response({'revision':REVISION,'mode':'local-restricted','entitlement_policy':'account','local_preview':True,
+                    'account_backend':'workerd' if self.worker_token else 'reference',
                     'code':(self.restricted_site/'codeoss/out/vs/code/browser/workbench/workbench.html').is_file(),
                     'components':json.loads((self.restricted_site/'cinterforge-restricted-components.json').read_text()) if (self.restricted_site/'cinterforge-restricted-components.json').is_file() else {}})
             return web.json_response({'revision':REVISION, 'webapp_port': WEBAPP_PORT,
+                'account_backend': 'workerd' if self.worker_token else 'reference',
                 'terminal_games': bool(self.browser_assets and (self.browser_assets / 'terminal-games/index.html').is_file()),
                 'local_lobby_game': self.lobby_game is not None,
                 'identifire_templates': {name: bool(self.builds and any((self.builds / folder / (name+'.jpg')).is_file() for folder in ('Templates/Output','Catalog/Templates'))) for name in ('SOURCE-Timestamp','UCREG-MAGIC','UCREG-POKEMON','UCREG-YUGIOH')},
@@ -413,7 +476,7 @@ class LiveAPI(LocalAPI):
                 'code': bool(self.builds and (self.builds / 'InteractiveFiction/CodeOSS/Web/out/vs/code/browser/workbench/workbench.html').is_file()),
                 'blockbench': bool(self.builds and (self.builds / 'InteractiveFiction/Blockbench/Web/index.html').is_file())})
         if path == '/api/live/identifire-template':
-            self.require_paid(request, 'identifire')
+            await self.require_paid(request, 'identifire')
             from build_integrated_webapps import IDENTIFIRE_RENDERERS
             name = request.query.get('name', '')
             if request.method not in ('GET', 'HEAD') or name not in IDENTIFIRE_RENDERERS or len(request.query) != 1:
@@ -467,13 +530,13 @@ class LiveAPI(LocalAPI):
         if path.startswith('/codeoss/') and not path.startswith('/codeoss/if/'):
             # IF game assets are public; the editor, extension and workbench
             # routes are not. Gate both canonical and /websites/dev mounts.
-            self.require_paid(request, 'code')
+            await self.require_paid(request, 'code')
         if path.startswith(('/blockbench/', '/terrain-atelier/')):
-            self.require_paid(request, 'voxel')
+            await self.require_paid(request, 'voxel')
         if path.startswith('/creative-suite/media-encoder/') or path == '/formats.html':
-            self.require_paid(request, 'media')
+            await self.require_paid(request, 'media')
         if path.startswith('/Blockify/'):
-            self.require_paid(request, 'voxel')
+            await self.require_paid(request, 'voxel')
         if path.startswith('/identifire/renderers/'):
             from build_integrated_webapps import identifire_renderer
             name = path.removeprefix('/identifire/renderers/').removesuffix('.js')
@@ -485,10 +548,10 @@ class LiveAPI(LocalAPI):
                 raise RegistryError(str(exc), 404) from exc
             return web.FileResponse(source, headers={'Cache-Control':'no-store','Content-Type':'application/javascript'})
         if path == '/host/code-workspace':
-            self.require_paid(request, 'code')
+            await self.require_paid(request, 'code')
             return web.json_response({'kind':'published-project','read_only':True},headers={'Cache-Control':'no-store'})
         if path.startswith('/code/preview/'):
-            self.require_paid(request, 'code')
+            await self.require_paid(request, 'code')
             return await self.proxy(request, self.runtime_origin, path=quote(path, safe='/') + ('?' + request.rel_url.raw_query_string if request.rel_url.raw_query_string else ''), runtime_api=True)
         if path.startswith('/terminal-games/projects/'):
             relative = path[len('/terminal-games/projects/'):]
@@ -517,8 +580,13 @@ class LiveAPI(LocalAPI):
         if self.browser_assets is not None and path.startswith('/codeoss/extensions/cinterforge-if/'):
             relative = path[len('/codeoss/extensions/cinterforge-if/'): ]
             target = self.browser_assets / 'codeoss-owner/extensions/cinterforge-if'
+            # Native preview libraries are provided by the existing Code Web
+            # dependency product. Every authored member, including the worker
+            # and its manifest, must come from the same fresh owner stage.
+            if not relative.startswith('vendor/'):
+                return self.browser_file(target, relative)
             if (target / relative).is_file():
-                return self.browser_file(target,relative)
+                return self.browser_file(target, relative)
         if self.builds is not None:
             for prefix, folder in (('/codeoss/', 'InteractiveFiction/CodeOSS/Web'),
                                    ('/blockbench/', 'InteractiveFiction/Blockbench/Web')):
@@ -563,23 +631,23 @@ class LiveAPI(LocalAPI):
             result.update(execution_mode='website',entitlement_policy='account',local_preview=False)
             return web.json_response(result,status=status)
         if low == '/host/code-workspace':
-            self.require_paid(request,'code')
+            await self.require_paid(request,'code')
             return web.json_response({'kind':'published-project','read_only':True})
         if low.startswith('/code/preview/'):
-            self.require_paid(request,'code')
+            await self.require_paid(request,'code')
             if any(key in request.query for key in ('route','resource')):
                 raise RegistryError('Unsupported preview route',404)
             return await self.proxy(request,self.runtime_origin,path=quote(path,safe='/'),runtime_api=True)
         if (low == '/codeoss' or low.startswith('/codeoss/')) and not low.startswith('/codeoss/if/'):
-            self.require_paid(request,'code')
+            await self.require_paid(request,'code')
         if low in ('/blockbench','/terrain-atelier','/blockify') or low.startswith(('/blockbench/','/terrain-atelier/','/blockify/')):
-            self.require_paid(request,'voxel')
+            await self.require_paid(request,'voxel')
         if low.startswith('/creative-suite/media-encoder/api/'):
             raise RegistryError('Native conversion unavailable in restricted local preview',403)
         if low.startswith('/creative-suite/media-encoder/') or low in ('/formats.html','/creative-suite/media-encoder'):
-            self.require_paid(request,'media')
+            await self.require_paid(request,'media')
         if low == '/identifire' or low.startswith('/identifire/'):
-            self.require_paid(request,'identifire')
+            await self.require_paid(request,'identifire')
         if low.startswith(('/_builds-assets/','/assets-library/','/terminal-games/projects/','/livereload','/api/','/host/','/code/command')):
             raise RegistryError('Unavailable in restricted local preview',404)
         relative = path.lstrip('/') or 'index.html'
@@ -597,6 +665,8 @@ class LiveAPI(LocalAPI):
 
     def app(self):
         app = super().app()
+        if self.worker_token:
+            app.middlewares.append(self.worker_account_routes)
         app.router.add_post('/code/command', self.code_command)
         app.router.add_post(CONVERTER_PREFIX + 'api/{path:.*}', self.static)
         app.router.add_post('/websites/dev' + CONVERTER_PREFIX + 'api/{path:.*}', self.static)
@@ -622,7 +692,7 @@ def port_conflict(port, owner, exc):
 def require_free_ports(*, account_policy=False):
     # Check before opening/migrating the database or launching any child process.
     # The actual listeners still handle bind races after this check.
-    ports = [(UCREG_PORT, 'UCReg API'), (WEBAPP_PORT, 'WebApp gateway'),
+    ports = [(WEBAPP_PORT, 'WebApp gateway'),
              (HUGO_PORT, 'Hugo'), (RUNTIME_PORT, 'WebApp runtime')]
     if not account_policy:
         ports.append((CONVERTER_PORT, 'Converter'))
@@ -695,9 +765,10 @@ def live_asset_root(builds):
     return root if root.is_dir() or not fallback.is_dir() else fallback
 
 
-async def run_live(args):
+async def run_live(args, worker_token=None):
     require_free_ports(account_policy=getattr(args, 'account_policy', False))
-    registry = Registry(args.database)
+    if worker_token is None:
+        raise RuntimeError('Local UCReg account authority required')
     browser_assets = stage_live_browser_assets(args)
     local_lobby_game = None
     runtime._LOCAL_LOBBY_SOURCE = None
@@ -727,10 +798,10 @@ async def run_live(args):
     if not args.account_policy and (not script.is_file() or not (frontend / 'index.html').is_file()):
         raise RuntimeError(f'Current sibling Converter source required: {CONVERTER}')
     grant = None if args.account_policy else secrets.token_urlsafe(36)
-    gateway = LiveAPI(registry, builds=args.builds, converter_frontend=frontend,
+    gateway = LiveAPI(None, builds=args.builds, converter_frontend=frontend,
                       converter_grant=grant, browser_assets=browser_assets,
                       lobby_game=local_lobby_game, account_policy=args.account_policy,
-                      origin=f'http://localhost:{WEBAPP_PORT}')
+                      origin=f'http://localhost:{WEBAPP_PORT}', worker_token=worker_token)
     runtime._LOCAL_ACCOUNT_OWNER = gateway.runtime_owner
     runner = web.AppRunner(gateway.app(), access_log_class=LiveAccessLogger,
                            access_log_format='%a %t "%r" %s %b')
@@ -740,7 +811,7 @@ async def run_live(args):
     httpd = None
     thread = None
     try:
-        for port, owner in ((WEBAPP_PORT, 'WebApp gateway'), (UCREG_PORT, 'UCReg API')):
+        for port, owner in ((WEBAPP_PORT, 'WebApp gateway'),):
             try:
                 await web.TCPSite(runner, '127.0.0.1', port).start()
             except OSError as exc:
@@ -803,14 +874,15 @@ async def run_live(args):
             httpd.server_close()
 
 
-async def run_restricted(args):
+async def run_restricted(args, worker_token=None):
     if os.environ.get('CINTERFORGE_LOCAL_BUILDS'):
         raise RuntimeError('Remove CINTERFORGE_LOCAL_BUILDS before restricted preview; private Builds are not hosted')
     if not args.site or args.origin != f'http://localhost:{WEBAPP_PORT}':
         raise RuntimeError('Restricted local preview requires a built site and http://localhost:20380; Cloudflare staging is a separate deployment')
     require_free_ports(account_policy=True)
-    registry = Registry(args.database)
-    gateway = LiveAPI(registry, account_policy=True, restricted_site=args.site, origin=args.origin)
+    if worker_token is None:
+        raise RuntimeError('Local UCReg account authority required')
+    gateway = LiveAPI(None, account_policy=True, restricted_site=args.site, origin=args.origin, worker_token=worker_token)
     runtime._LOCAL_EXECUTION_MODE = 'website'
     runtime._LOCAL_ACCOUNT_POLICY = True
     runtime._LOCAL_ACCOUNT_OWNER = gateway.runtime_owner
@@ -827,7 +899,7 @@ async def run_restricted(args):
         thread = Thread(target=httpd.serve_forever,daemon=True)
         thread.start()
         await web.TCPSite(runner,'127.0.0.1',WEBAPP_PORT).start()
-        print('[WebApp] Restricted local origin: '+args.origin+' (loopback listener 20380)',flush=True)
+        print('[WebApp] Restricted local origin: '+args.origin+' (loopback listener 20380; account owner: workerd)',flush=True)
         await asyncio.Event().wait()
     finally:
         await runner.cleanup()
@@ -840,7 +912,6 @@ async def run_restricted(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--database', type=Path, required=True)
     parser.add_argument('--builds', type=Path, required=True)
     parser.add_argument('--account-policy', action='store_true')
     parser.add_argument('--restricted', action='store_true')
@@ -853,7 +924,24 @@ def main():
     if not args.restricted and not args.hugo_command:
         parser.error('Hugo command required')
     try:
-        asyncio.run(run_restricted(args) if args.restricted else run_live(args))
+        # Check frontend ports before opening or migrating any account data.
+        require_free_ports(account_policy=args.account_policy or args.restricted)
+        with cloudflare_runtime.local_application(args.builds) as (token, process):
+            async def serve():
+                async def monitor():
+                    while True:
+                        if process is not None and process.poll() is not None:
+                            raise RuntimeError('Local UCReg service exited unexpectedly')
+                        await asyncio.sleep(0.5)
+                application = run_restricted(args, token) if args.restricted else run_live(args, token)
+                tasks = [asyncio.create_task(application), asyncio.create_task(monitor())]
+                try:
+                    done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+                    for task in done: task.result()
+                finally:
+                    for task in tasks: task.cancel()
+                    await asyncio.gather(*tasks, return_exceptions=True)
+            asyncio.run(serve())
     except KeyboardInterrupt:
         pass
     except (OSError, RuntimeError) as exc:

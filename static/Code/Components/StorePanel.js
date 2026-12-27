@@ -38,6 +38,7 @@
 
     let panel, catalog, cart, backend = null, previousFocus, busy = false;
     let currentView = 'home';
+    let detailSKU = null;
     const money = value => value === 0 ? 'Free' : '$' + value;
     const esc = value => String(value).replace(/[&<>"']/g, character =>
         ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[character]));
@@ -82,8 +83,10 @@
             if (previousFocus?.isConnected) previousFocus.focus();
             previousFocus = null;
         });
+        window.addEventListener('cinterforge-account-changed', updateOwnership);
         updateCart();
         updateMode();
+        updateOwnership();
         return true;
     }
 
@@ -100,6 +103,42 @@
             : 'Store preview · no payment or entitlement changes';
     }
 
+    // The account authority already expands bundle ownership. Do not infer
+    // licenses from prices, the cart, installation state or developer access.
+    function isOwned(sku) {
+        const state = window.Cinter?.Accounts?.state;
+        return !testMode() && state?.status === 'authenticated' &&
+            state.account?.owned_skus?.includes(sku) === true;
+    }
+
+    function updateOwnership() {
+        if (!panel) return;
+        for (const button of panel.querySelectorAll('[data-store-home] [data-store-product]')) {
+            const owned = isOwned(button.dataset.storeProduct);
+            const indicator = button.querySelector('[data-store-ownership]');
+            const unowned = button.querySelector('[data-store-unowned]');
+            if (indicator) indicator.hidden = !owned;
+            if (unowned) unowned.hidden = owned;
+        }
+        if (busy) return;
+        let removed = false;
+        for (const sku of cart.items()) {
+            if (isOwned(sku)) { cart.remove(sku); removed = true; }
+        }
+        if (removed) {
+            updateCart();
+            notify('Already-owned products removed from cart.');
+        }
+        if (panel.open && currentView === 'cart' && removed) showCart();
+        if (currentView === 'detail' && detailSKU) {
+            const button = find('[data-store-add]');
+            if (button && catalog.products[detailSKU].price > 0) {
+                button.disabled = isOwned(detailSKU);
+                button.textContent = isOwned(detailSKU) ? 'Owned' : cart.has(detailSKU) ? 'View cart' : 'Add to cart';
+            }
+        }
+    }
+
     function updateCart() {
         const count = cart.items().length;
         find('[data-store-count]').textContent = '(' + count + ')';
@@ -111,6 +150,8 @@
     function open(trigger) {
         if (!initialize()) return false;
         if (panel.open) return true;
+        updateOwnership();
+        void window.Cinter?.Accounts?.refresh();
         const active = trigger?.nodeType === 1 ? trigger : document.activeElement;
         // A menu item becomes hidden when its popover closes. Return to the
         // actual profile trigger instead of leaving focus on a hidden item.
@@ -131,6 +172,7 @@
 
     function showHome(focus = true) {
         currentView = 'home';
+        detailSKU = null;
         find('[data-store-home]').hidden = false;
         find('[data-store-view]').hidden = true;
         find('[data-store-action="home"]').hidden = true;
@@ -152,6 +194,7 @@
     function detail(sku) {
         const p = catalog.products[sku];
         if (!Object.hasOwn(catalog.products, sku)) return;
+        detailSKU = sku;
         const features = p.includes
             ? p.includes.filter(id => sku !== 'studio' || catalog.families.includes(id)).map(id => catalog.products[id].name)
             : (p.features || []);
@@ -165,7 +208,7 @@
             </div>
             <div data-store-view-actions>
                 <button type="button" data-store-action="home">Continue browsing</button>
-                <button type="button" data-store-add="${esc(sku)}" ${busy ? 'disabled' : ''}>${p.price === 0 ? (backend?.getTerminal ? 'Get Terminal' : 'Preview Terminal acquisition') : cart.has(sku) ? 'View cart' : 'Add to cart'}</button>
+                <button type="button" data-store-add="${esc(sku)}" ${busy || isOwned(sku) ? 'disabled' : ''}>${p.price === 0 ? (backend?.getTerminal ? 'Get Terminal' : 'Preview Terminal acquisition') : isOwned(sku) ? 'Owned' : cart.has(sku) ? 'View cart' : 'Add to cart'}</button>
             </div>`);
     }
 
@@ -218,12 +261,13 @@
         } finally {
             busy = false;
             for (const button of panel.querySelectorAll('[data-store-add], [data-store-remove], [data-store-action="checkout"]')) button.disabled = false;
+            updateOwnership();
             if (panel.open && currentView === 'cart') showCart();
         }
     }
 
     function add(sku) {
-        if (busy || !Object.hasOwn(catalog.products, sku)) return;
+        if (busy || !Object.hasOwn(catalog.products, sku) || isOwned(sku)) return;
         if (catalog.products[sku].price === 0) {
             if (backend?.getTerminal) return invokeBackend('getTerminal', {sku});
             demoEvent({action: 'get', sku, demo: true});
@@ -240,7 +284,9 @@
     }
 
     async function checkout() {
-        if (busy || !cart.items().length) return;
+        if (busy) return;
+        updateOwnership();
+        if (!cart.items().length) return;
         if (testMode()) {
             busy = true;
             showCart();
@@ -311,6 +357,7 @@
         close,
         refreshTestMode() {
             updateMode();
+            updateOwnership();
             if (!busy && panel?.open && currentView === 'cart') showCart();
         },
         setBackend(adapter) {

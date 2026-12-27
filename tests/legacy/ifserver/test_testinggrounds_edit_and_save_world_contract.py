@@ -1,10 +1,12 @@
 from pathlib import Path
+from cf.ifserver.maintenance.extension_bundle import authored_extension
+EXTENSION = authored_extension()
 
 ROOT=Path(__file__).resolve().parents[3]
 
 
 def test_code_does_not_force_story_back_open_when_selecting_gltf():
-    extension=(ROOT/'Authoring/codeoss_extension/extension.js').read_text()
+    extension=(EXTENSION/'extension.js').read_text()
     assert "onDidChangeActiveTextEditor(editor=>{if(!editor)setTimeout(()=>void ensureStoryEditor(),0);})" not in extension
     assert "void ensureStoryEditor();" in extension
     assert "TestingGrounds/testing_grounds.gltf" in extension

@@ -1,9 +1,11 @@
 from pathlib import Path
+from cf.ifserver.maintenance.extension_bundle import authored_extension
+EXTENSION = authored_extension()
 
 ROOT = Path(__file__).resolve().parents[3]
 
 def test_cinterforge_logo_menu_is_activity_bar_owned():
-    ui=(ROOT/'Authoring/codeoss_extension/workbench_ui.js').read_text(encoding='utf-8')
+    ui=(EXTENSION/'workbench_ui.js').read_text(encoding='utf-8')
     assert "button.id = 'cinterforge-activity-menu'" in ui
     assert "var activity = document.querySelector('.part.activitybar .content')" in ui
     assert "img.src = cinterForgeLogoData" in ui
@@ -11,7 +13,7 @@ def test_cinterforge_logo_menu_is_activity_bar_owned():
     assert "cinterforge-top-menu" not in ui
 
 def test_activity_menu_keeps_required_commands():
-    ui=(ROOT/'Authoring/codeoss_extension/workbench_ui.js').read_text(encoding='utf-8')
+    ui=(EXTENSION/'workbench_ui.js').read_text(encoding='utf-8')
     for action in ['save-world','sync','build-story','test','play','pretty-print','quit']:
         assert action in ui
 

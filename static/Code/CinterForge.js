@@ -39,8 +39,8 @@ Cinter.Accounts = {
         window.dispatchEvent(new Event("cinterforge-account-changed"));
         return this.state;
     },
-    async request(path, body, csrf) {
-        const options = {credentials: "same-origin", cache: "no-store"};
+    async request(path, body, csrf, signal) {
+        const options = {credentials: "same-origin", cache: "no-store", signal};
         if (body !== undefined) {
             options.method = "POST";
             options.headers = {"Content-Type": "application/json"};
@@ -58,14 +58,19 @@ Cinter.Accounts = {
         }
         return data;
     },
-    refresh() {
+    refresh({fresh = false} = {}) {
         if (this.changing) return Promise.resolve(this.state);
-        if (this.pending) return this.pending;
+        if (this.pending && !fresh) return this.pending;
+        // A completed mutation must not reuse a GET that began before it.
+        // Invalidate first so even a late response cannot publish stale grants.
         const epoch = ++this.epoch;
+        this.refreshController?.abort();
+        const controller = this.refreshController = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 12000);
         const previous = this.state.status;
         const task = (async () => {
             try {
-                const account = await this.request("/api/me.php");
+                const account = await this.request("/api/me.php", undefined, undefined, controller.signal);
                 if (!account.cinterforge_id || !account.csrf_token || !Array.isArray(account.owned_skus) || !Array.isArray(account.entitlements))
                     throw new Error("Invalid account snapshot");
                 if (epoch === this.epoch) this.publish("authenticated", account);
@@ -73,9 +78,10 @@ Cinter.Accounts = {
                 if (epoch === this.epoch) {
                     const expired = previous === "authenticated" || previous === "expired" || previous === "offline";
                     if (error.status === 401) this.publish(expired ? "expired" : "anonymous");
-                    else this.publish("offline", null, error.message);
+                    else this.publish("offline", null, controller.signal.aborted ? "Account refresh timed out" : error.message);
                 }
             }
+            finally { clearTimeout(timeout); }
             return this.state;
         })();
         this.pending = task;
@@ -86,6 +92,7 @@ Cinter.Accounts = {
         if (this.changing) throw new Error("An account change is already in progress.");
         this.changing = true;
         ++this.epoch;
+        this.refreshController?.abort();
         this.pending = null;
         this.publish("loading");
         try {
@@ -108,8 +115,11 @@ Cinter.Accounts = {
         if (this.started) return;
         this.started = true;
         this.refresh();
-        window.addEventListener("focus", () => this.refresh());
-        window.setInterval(() => { if (!document.hidden) this.refresh(); }, 15000);
+        const refreshVisible = () => { if (!document.hidden) this.refresh(); };
+        window.addEventListener("focus", refreshVisible);
+        window.addEventListener("pageshow", refreshVisible);
+        document.addEventListener("visibilitychange", refreshVisible);
+        window.setInterval(refreshVisible, 15000);
     }
 };
 
@@ -1908,6 +1918,9 @@ Cinter.InitializeApplication = function () {
                 self.UpdateProfileIdentityUI();
                 if ((self.Web.enabled && !self.gWebFullAccess) || self.gDesktopAccountPolicy) self.ReconcileWorkspaceAccess();
             });
+            // Account state can already have been loaded during workspace setup.
+            self.UpdateProfileIdentityUI();
+            if ((self.Web.enabled && !self.gWebFullAccess) || self.gDesktopAccountPolicy) self.ReconcileWorkspaceAccess();
             self.Accounts.start();
         }
         var self2 = self

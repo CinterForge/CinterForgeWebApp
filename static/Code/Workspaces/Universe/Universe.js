@@ -1211,7 +1211,7 @@ UniverseWorkspace.prototype.BindUCRegPages = function () {
                 new_password: passwordForm.elements.new_password.value
             }, account.csrf_token);
             passwordForm.reset();
-            await this.RefreshUCRegAccount(root);
+            await this.RefreshUCRegAccount(root, true);
             root.querySelector('[data-ucreg-account-status]').textContent = 'Password changed. Sign in again.';
         } catch (error) { root.querySelector('[data-ucreg-account-status]').textContent = error.message; }
         finally { button.disabled = false; }
@@ -1231,7 +1231,7 @@ UniverseWorkspace.prototype.BindUCRegPages = function () {
         } catch (error) { status.textContent = error.message; }
         finally { button.disabled = false; }
     });
-    root.querySelector('[data-ucreg-refresh-account]').addEventListener('click', () => this.RefreshUCRegAccount(root));
+    root.querySelector('[data-ucreg-refresh-account]').addEventListener('click', () => this.RefreshUCRegAccount(root, true));
     const licenseForm = root.querySelector('[data-ucreg-license-form]');
     licenseForm.addEventListener('submit', async event => {
         event.preventDefault();
@@ -1247,13 +1247,15 @@ UniverseWorkspace.prototype.BindUCRegPages = function () {
                 action, id: selected.id, sku: licenseForm.elements.sku.value,
                 reason: licenseForm.elements.reason.value
             }, session.csrf_token);
-            if (!root.isConnected || this.ucRegSession !== session || this.ucRegLicenseUser !== selected) return;
-            this.RenderUCRegLicenses(root, result);
-            status.textContent = result.changed ? 'License updated.' : 'No change to manual grants.';
-            licenseForm.elements.reason.value = '';
-            if (selected.id === session.id) {
-                await this.gCinter.Accounts.refresh();
-                if (this.ucRegSession === session && root.isConnected) await this.RefreshUCRegAccount(root);
+            if (root.isConnected && this.ucRegSession?.csrf_token === session.csrf_token && this.ucRegLicenseUser === selected) {
+                this.RenderUCRegLicenses(root, result);
+                status.textContent = result.changed ? 'License updated.' : 'No change to manual grants.';
+                licenseForm.elements.reason.value = '';
+            }
+            // Even if navigation closed the admin panel, refresh the same
+            // authenticated session after its own grant/revoke commits.
+            if (selected.id === session.id && this.gCinter.Accounts.state.account?.csrf_token === session.csrf_token) {
+                await this.gCinter.Accounts.refresh({fresh: true});
             }
         } catch (error) { if (this.ucRegLicenseUser === selected) status.textContent = error.message; }
         finally { buttons.forEach(button => { button.disabled = false; }); }
@@ -1272,7 +1274,7 @@ UniverseWorkspace.prototype.BindUCRegPages = function () {
             },account.csrf_token);
             recoveryForm.reset();
             status.textContent = 'Account recovered. Removed ' + result.identities_revoked + ' linked identities.';
-            if (selected.id === account.id) await this.RefreshUCRegAccount(root);
+            if (selected.id === account.id) await this.RefreshUCRegAccount(root, true);
         } catch(error) { status.textContent = error.message; }
         finally { button.disabled = false; }
     });
@@ -1306,8 +1308,8 @@ UniverseWorkspace.prototype.UCRegRequest = function (path, body, csrf) {
     return this.gCinter.Accounts.request(path, body, csrf);
 };
 
-UniverseWorkspace.prototype.RefreshUCRegAccount = async function (root) {
-    await this.gCinter.Accounts.refresh();
+UniverseWorkspace.prototype.RefreshUCRegAccount = async function (root, fresh = false) {
+    await this.gCinter.Accounts.refresh({fresh});
     if (root.isConnected) await this.RenderUCRegAccountState(root, this.gCinter.Accounts.state);
 };
 

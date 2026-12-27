@@ -1,11 +1,13 @@
 from pathlib import Path
+from cf.ifserver.maintenance.extension_bundle import authored_extension
+EXTENSION = authored_extension()
 
 
 ROOT = Path(__file__).resolve().parents[3]
 PLAYER = ROOT / "Runtime" / "Engine" / "Player"
 PLAY = ROOT / "Runtime" / "Engine" / "Play"
 UI = ROOT / "Runtime" / "Engine" / "UI"
-AUTHORING = ROOT / "Authoring" / "codeoss_extension"
+AUTHORING = EXTENSION
 
 
 def test_build_button_is_disabled_for_entire_build_lifecycle():

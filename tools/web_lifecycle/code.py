@@ -35,7 +35,8 @@ def setup(workspace: Path, builds: Path, *, refresh: bool = False) -> None:
 
     # Use the same maintained fork and Setup receipts as native Terminal.
     # The historical Server IFPlayer producer owns a different runtime and
-    # validates a different extension inventory/bootstrap format.
+    # validates a different upstream extension inventory/bootstrap format.
+    # Both stage the same Server-owned CinterForge extension.
     print('[WebApp Code setup] Preparing maintained CinterForgeCode dependencies', flush=True)
     provision_asset_dependencies(builds)
     producer.provision_codeoss(workspace, force=refresh)

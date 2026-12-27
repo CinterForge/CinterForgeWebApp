@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
 """Standalone authored Hugo WebApp development lifecycle."""
 import argparse
+import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
+
+# Lifecycle source imports must not generate files in the repositories.
+sys.dont_write_bytecode = True
 
 ROOT = Path(__file__).resolve().parent
 SERVER = ROOT.parent / 'CinterForgeServer'
 BUILDS = ROOT.parent / 'Builds'
-# Preserve the database and environment created by the previous UCReg owner.
-HOSTED = BUILDS / 'Applications/UCReg/Hosted'
-ENV = HOSTED / 'Environment'
-PYTHON = ENV / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
-DATABASE = HOSTED / 'Data/ucreg.sqlite3'
-REQUIREMENTS = SERVER / 'cf/hosted/requirements.txt'
+# The previous database is retained only as the read-only migration source.
+REQUIREMENTS = SERVER / 'requirements.txt'
 LIVE = BUILDS / 'Intermediates/WebApps/Live'
 RESTRICTED = BUILDS / 'Intermediates/WebApps/Restricted'
 RESTRICTED_SITE = RESTRICTED / 'Site'
@@ -49,42 +50,142 @@ def hugo_tool():
     raise RuntimeError('Hugo is missing. Install the existing CinterForge Hugo tool or set CINTER_HUGO.')
 
 
-def require_environment():
+def runtime_owner():
+    # Reuse the existing Terminal consumer of Server-owned RuntimeEnv. No
+    # second archive extractor, environment builder or standalone launcher.
+    terminal = ROOT.parent / 'CinterForgeTerminal/webapp'
+    if not (terminal / 'runtime/CinterForgeDevTools.py').is_file():
+        raise RuntimeError('Current sibling CinterForgeTerminal source required for RuntimeEnv preparation')
+    sys.path.insert(0, str(terminal))
+    try:
+        from runtime import CinterForgeDevTools
+        return CinterForgeDevTools
+    finally:
+        sys.path.pop(0)
+
+
+def account_pins():
+    names = {'aiohttp', 'bcrypt', 'pyjwt', 'cryptography'}
+    pins = {}
+    for line in REQUIREMENTS.read_text(encoding='utf-8').splitlines():
+        name, separator, pin = line.partition('==')
+        name = name.strip().lower()
+        if name in names:
+            if not separator or name in pins or not pin.strip():
+                raise RuntimeError(f'Invalid Server account dependency pin: {name}')
+            pins[name] = pin.strip()
+    if pins.keys() != names:
+        raise RuntimeError('Missing Server account dependency pins: ' + ', '.join(sorted(names - pins.keys())))
+    return pins
+
+
+# Identical isolation to the Server's relocated acceptance, with exact package
+# versions and locations. Print useful evidence even if the first import fails.
+_ACCOUNT_PROBE = """import sys, importlib, importlib.metadata, json
+from pathlib import Path
+root = Path(sys.argv[1]).resolve()
+pins = json.loads(sys.argv[2])
+print('RuntimeEnv executable:', sys.executable, flush=True)
+print('RuntimeEnv prefix:', sys.prefix, flush=True)
+print('RuntimeEnv search paths:', sys.path, flush=True)
+for value in (sys.executable, sys.prefix, sys.base_prefix, *sys.path):
+    if not value or not Path(value).resolve().is_relative_to(root):
+        raise RuntimeError('Python search location escapes RuntimeEnv: ' + str(value))
+for name, pin in sorted(pins.items()):
+    module = importlib.import_module('jwt' if name == 'pyjwt' else name)
+    version = importlib.metadata.version(name)
+    origin = Path(module.__file__).resolve()
+    print(name, version, origin, flush=True)
+    if not origin.is_relative_to(root) or version != pin:
+        raise RuntimeError('RuntimeEnv package mismatch: ' + name + ' expected ' + pin)
+"""
+
+
+def runtime_execute(python, *args, cwd=ROOT, env=None):
+    # Source entrypoints need their ordinary script/module search path; ignore
+    # external Python configuration and user packages, as the owner does.
+    execute(python, '-B', '-E', '-s', *args, cwd=cwd,
+            env=runtime_owner().runtime_python_environment(env))
+
+
+def accepted_account_archive(owner, system, pins):
+    # The current owner verifies matching Build, Stage and Test identity. An
+    # old artifact without the new account pins is not a repair candidate.
+    if not owner._runtime_owner_archive(BUILDS, system).is_file():
+        return None
+    cached = owner._cached_runtime_candidate(BUILDS, system)
+    if cached is None:
+        return None
+    archive, _ = cached
+    with zipfile.ZipFile(archive) as payload:
+        wheels = json.loads(payload.read('manifest.json'))['wheels']
+    versions = {fields[0].lower(): fields[1] for wheel in wheels
+                if len(fields := wheel.split('-')) >= 5 and wheel.endswith('.whl')}
+    return cached if all(versions.get(name) == pin for name, pin in pins.items()) else None
+
+
+def require_environment(*, repair=True):
     if not REQUIREMENTS.is_file():
         raise RuntimeError(f'Current sibling CinterForgeServer source required: {SERVER}')
-    if not PYTHON.is_file():
-        if sys.version_info < (3, 11):
-            raise RuntimeError('Python 3.11 or newer is required.')
-        ENV.parent.mkdir(parents=True, exist_ok=True)
-        execute(sys.executable, '-m', 'venv', ENV)
-    # Older managed environments can predate bcrypt support. Repair only
-    # missing/incompatible hosted dependencies; no Hugo, native build or DB reset.
-    probe = ("import aiohttp, bcrypt, jwt, cryptography; from importlib.metadata import version; "
-             "from pathlib import Path; import sys; "
-             "pins = [line.split('==', 1) for line in Path(sys.argv[1]).read_text().splitlines() "
-             "if line.strip() and not line.lstrip().startswith('#')]; "
-             "sys.exit(0 if all(version(name.strip()) == pin.strip() for name, pin in pins) else 1)")
-    check = [str(PYTHON), '-B', '-c', probe, str(REQUIREMENTS)]
-    if subprocess.run(check, cwd=SERVER, capture_output=True).returncode:
-        print('[WebApp] Repairing hosted Python dependencies in the existing environment.', flush=True)
-        execute(PYTHON, '-m', 'pip', 'install', '-r', REQUIREMENTS)
-        execute(PYTHON, '-m', 'pip', 'check')
-        execute(*check, cwd=SERVER)
+    owner = runtime_owner()
+    system, _ = owner._server_environment_target()
+    root = owner._server_environment_root(BUILDS)
+    python = root / ('python/python.exe' if system == 'win' else 'python/bin/cinter-python')
+    pins = account_pins()
+    check = [str(python), '-B', '-I', '-c', _ACCOUNT_PROBE, str(root / 'python'), json.dumps(pins)]
+    env = owner.runtime_python_environment()
+
+    def probe():
+        if not python.is_file():
+            return False, 'Installed RuntimeEnv interpreter is absent: ' + str(python)
+        result = subprocess.run(check, cwd=root, env=env, capture_output=True, text=True)
+        return result.returncode == 0, (result.stdout or '') + (result.stderr or '')
+
+    valid, diagnostic = probe()
+    if valid:
+        print(diagnostic, end='', flush=True)
+        return python
+    if not repair:
+        raise RuntimeError('Installed RuntimeEnv is not ready for Test. Run the existing Setup lifecycle.\n' + diagnostic)
+    print('[WebApp] UPDATE: Installed RuntimeEnv dependencies require reconciliation.', flush=True)
+    # The previous Server lifecycle may already have produced the exact
+    # required artifact. Never rebuild all content just because its consumer
+    # failed to import a package. Use the verified owner materializer first.
+    try:
+        accepted = accepted_account_archive(owner, system, pins)
+    except (OSError, ValueError, KeyError, RuntimeError, zipfile.BadZipFile) as exc:
+        print('[WebApp] UPDATE: Existing RuntimeEnv archive requires reconciliation.', flush=True)
+        accepted = None
+    if accepted is None:
+        print('[WebApp] Preparing the existing Server RuntimeEnv for account services.', flush=True)
+        if os.name == 'nt':
+            execute('powershell.exe', '-NoProfile', '-File', SERVER / 'Cinter.ps1',
+                    'all', 'runtimeenv', system, cwd=SERVER)
+        else:
+            execute(SERVER / 'Cinter', 'all', 'runtimeenv', system, cwd=SERVER)
+    else:
+        print('[WebApp] Reusing accepted Server RuntimeEnv: ' + str(accepted[0]), flush=True)
+    owner.prepare_runtime_environment(BUILDS, system)
+    valid, diagnostic = probe()
+    if not valid:
+        raise RuntimeError('Accepted RuntimeEnv failed installed account dependency verification. No repeated rebuild.\n' + diagnostic)
+    print(diagnostic, end='', flush=True)
+    return python
 
 
 def prepare_local():
-    """One managed account environment and database for both local hosts."""
-    require_environment()
-    execute(PYTHON, '-B', '-m', 'cf.hosted.ucreg', 'prepare-local',
-            '--database', DATABASE, cwd=SERVER)
+    """Prepare the Server-owned Worker using the existing local lifecycle."""
+    python = require_environment()
+    runtime_execute(python, '-m', 'cf.hosted.cloudflare_target', 'prepare', cwd=SERVER)
+    return python
 
 
 def setup():
     execute(hugo_tool(), 'version')
-    prepare_local()
+    python = prepare_local()
     # Reuse the existing Server-owned acquisition only during explicit Setup.
-    # Normal run never downloads a toolchain or builds native Terminal.
-    execute(PYTHON, '-B', '-c',
+    # This does not rebuild native Terminal; RuntimeEnv uses its existing owner.
+    runtime_execute(python, '-c',
             'from pathlib import Path; import sys; from cf.ifserver.maintenance.install import rivescript_install as rs; root=Path(sys.argv[1]); rs.acquire_dialogue(root); rs.verify_runtime(root / \"Runtime\" / rs.VERSION / \"StandardBrain\")',
             BUILDS / 'InteractiveFiction/Dialogue', cwd=SERVER)
     # The same maintained producer used by Terminal; no Terminal application rebuild.
@@ -98,14 +199,22 @@ def setup():
 
 
 def test():
-    require_environment()
-    execute(PYTHON, '-B', '-m', 'unittest', 'cf.hosted.test_hosted', 'cf.hosted.test_ucreg', '-v', cwd=SERVER)
+    # Test consumes the staged owner runtime; only Setup/Run may reconcile it.
+    python = require_environment(repair=False)
+    scratch = BUILDS / 'Intermediates/WebApps/Tests'
+    scratch.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='AccountTests-', dir=scratch) as folder:
+        env = dict(os.environ, TMPDIR=folder, TMP=folder, TEMP=folder, PYTHONDONTWRITEBYTECODE='1')
+        runtime_execute(python, '-m', 'unittest', 'cf.hosted.test_hosted', 'cf.hosted.test_ucreg', 'cf.hosted.test_cloudflare_probe', '-v', cwd=SERVER, env=env)
 
 
 def run(account_policy=False):
-    prepare_local()
+    python = prepare_local()
     LIVE.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, HUGO_RESOURCEDIR=str(LIVE / 'Resources'), PYTHONDONTWRITEBYTECODE='1')
+    scratch = LIVE / 'Temporary'
+    scratch.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, HUGO_RESOURCEDIR=str(LIVE / 'Resources'), PYTHONDONTWRITEBYTECODE='1',
+               TMPDIR=str(scratch), TMP=str(scratch), TEMP=str(scratch))
     # Hugo's dev assets and websocket are proxied at the real WebApp origin.
     # No generated output belongs in either source repository.
     command = [hugo_tool(), 'server', '--source', ROOT, '--environment', 'development',
@@ -113,20 +222,19 @@ def run(account_policy=False):
                f'http://localhost:{WEBAPP_PORT}/', '--appendPort=false', '--liveReloadPort',
                str(WEBAPP_PORT), '--disableFastRender', '--destination', LIVE / 'Site',
                '--cacheDir', LIVE / 'Cache']
-    execute(PYTHON, '-B', ROOT / 'runtime/live.py', '--database', DATABASE,
-            '--builds', BUILDS, *(['--account-policy'] if account_policy else []), '--', *command, env=env)
+    runtime_execute(python, ROOT / 'runtime/live.py', '--builds', BUILDS, *(['--account-policy'] if account_policy else []), '--', *command, env=env)
 
 
 def build_restricted():
     # Local static acceptance of the restricted browser surface. Never deploy.
-    prepare_local()
+    python = prepare_local()
     RESTRICTED.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='WebApp-', dir=RESTRICTED) as temporary:
         candidate = Path(temporary) / 'Site'
         env = dict(os.environ, HUGO_PARAMS_ACCOUNTGATEWAY='true', HUGO_RESOURCEDIR=str(RESTRICTED / 'Resources'))
         execute(hugo_tool(), '--source', ROOT, '--environment', 'production', '--baseURL', LOCAL_ORIGIN+'/',
                 '--destination', candidate, '--cacheDir', RESTRICTED / 'Cache', env=env)
-        execute(PYTHON, '-B', ROOT/'runtime/stage_browser.py', '--builds', BUILDS, '--site', candidate, '--hugo', hugo_tool())
+        runtime_execute(python, ROOT/'runtime/stage_browser.py', '--builds', BUILDS, '--site', candidate, '--hugo', hugo_tool())
         previous = Path(temporary) / 'Previous'
         if RESTRICTED_SITE.exists(): RESTRICTED_SITE.rename(previous)
         try: candidate.rename(RESTRICTED_SITE)
@@ -134,19 +242,22 @@ def build_restricted():
             if previous.exists(): previous.rename(RESTRICTED_SITE)
             raise
     print('[WebApp] Local restricted site: '+str(RESTRICTED_SITE), flush=True)
+    return python
 
 
 def run_restricted():
     # Always assemble from current source; never launch stale generated output.
-    build_restricted()
-    execute(PYTHON, '-B', ROOT/'runtime/live.py', '--restricted', '--database', DATABASE,
-            '--builds', BUILDS, '--site', RESTRICTED_SITE, '--origin', LOCAL_ORIGIN)
+    python = build_restricted()
+    scratch = RESTRICTED / 'Temporary'
+    scratch.mkdir(parents=True, exist_ok=True)
+    runtime_execute(python, ROOT/'runtime/live.py', '--restricted', '--builds', BUILDS, '--site', RESTRICTED_SITE, '--origin', LOCAL_ORIGIN,
+                    env=dict(os.environ,TMPDIR=str(scratch),TMP=str(scratch),TEMP=str(scratch)))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('verb', choices=('setup', 'prepare', 'test', 'initialize', 'run', 'build'))
-    parser.add_argument('target', choices=('local',))
+    parser.add_argument('verb', choices=('setup', 'prepare', 'test', 'initialize', 'run', 'build', 'stage'))
+    parser.add_argument('target', choices=('local', 'cloudflare'))
     parser.add_argument('--email')
     policy = parser.add_mutually_exclusive_group()
     policy.add_argument('--account-policy', action='store_true', help=argparse.SUPPRESS)
@@ -154,15 +265,18 @@ def main():
     args = parser.parse_args()
     if args.verb != 'run' and (args.account_policy or args.restricted):
         parser.error('Policy flags apply only to run local')
+    if args.target == 'cloudflare':
+        if args.verb not in ('setup', 'build', 'stage', 'test') or args.email:
+            parser.error('Use ./Cinter run local; cloudflare is an artifact validation target, not a separate local account backend')
+        execute(sys.executable, '-B', '-m', 'cf.hosted.cloudflare_target', args.verb, cwd=SERVER)
+        return
+    if args.verb == 'stage':
+        parser.error('stage is currently supported only for the cloudflare compatibility candidate')
     if args.verb == 'build':
         build_restricted()
         return
     if args.verb == 'initialize':
-        require_environment()
-        if not args.email:
-            parser.error('initialize local requires --email')
-        execute(PYTHON, '-B', '-m', 'cf.hosted.ucreg', 'initialize', '--database', DATABASE,
-                '--email', args.email, cwd=SERVER)
+        parser.error('Local accounts initialize automatically on the ordinary Run lifecycle')
     elif args.verb == 'run':
         if args.restricted: run_restricted()
         else: run(args.account_policy)

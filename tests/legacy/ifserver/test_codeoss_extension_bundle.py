@@ -8,10 +8,8 @@ import unittest
 from pathlib import Path
 
 
-WEB_EXTENSION = (
-    Path(__file__).resolve().parents[5]
-    / 'CinterForgeWebApp/static/Code/IFPlayer/Authoring/codeoss_extension'
-)
+from cf.ifserver.maintenance.extension_bundle import authored_extension
+WEB_EXTENSION = authored_extension()
 
 
 class ExtensionBundleTests(unittest.TestCase):

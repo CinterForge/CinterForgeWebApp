@@ -43,16 +43,18 @@ def test_frobozz_codeoss_capability_reuses_validated_static_staging_result():
 
 
 
-def test_frobozz_static_host_live_serves_cinterforge_code_extension():
-    py = (ROOT / "Server" / "engine" / "ifplayer.py").read_text(encoding="utf-8")
-    resolver = (ROOT / "Server" / "engine" / "http_paths.py").read_text(encoding="utf-8")
-    assert 'from cf.ifserver.engine.http_paths import resolve_ifplayer_http_path' in py
-    assert 'if path.startswith("/codeoss/extensions/cinterforge-if/")' in resolver
-    assert 'extension_root = (Path(__file__).resolve().parents[2] / "Authoring" / "codeoss_extension").resolve()' in resolver
-    assert 'return candidate' in resolver
-
-
-
+def test_frobozz_static_host_live_serves_cinterforge_code_extension(tmp_path, monkeypatch):
+    from cf.ifserver.engine.http_paths import resolve_ifplayer_http_path
+    from cf.ifserver.maintenance import extension_bundle
+    from cf.ifserver.maintenance.install import codeoss_install
+    web = tmp_path/'Web'
+    codeoss_install._stage_cinterforge_extension(web)
+    monkeypatch.setattr(codeoss_install, 'codeoss_web_root', lambda: web)
+    manifest = resolve_ifplayer_http_path('/codeoss/extensions/cinterforge-if/package.json', tmp_path/'Publication')
+    import json
+    assert json.loads(manifest.read_text())['browser'] == './extension.bundle.js'
+    worker = resolve_ifplayer_http_path('/codeoss/extensions/cinterforge-if/extension.bundle.js', tmp_path/'Publication')
+    assert worker.read_text() == extension_bundle.render_extension_bundle(extension_bundle.authored_extension())
 
 def test_ifplayer_serves_packaged_codeoss_without_runtime_tree_copy():
     py = (ROOT / "Server" / "engine" / "ifplayer.py").read_text(encoding="utf-8")

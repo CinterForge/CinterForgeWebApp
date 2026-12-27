@@ -1,8 +1,10 @@
 from pathlib import Path
+from cf.ifserver.maintenance.extension_bundle import authored_extension
+EXTENSION = authored_extension()
 ROOT=Path(__file__).resolve().parents[3]
 
 def test_project_cinterforge_menu_is_first_and_exact():
-    ui=(ROOT/'Authoring/codeoss_extension/workbench_ui.js').read_text(encoding='utf-8')
+    ui=(EXTENSION/'workbench_ui.js').read_text(encoding='utf-8')
     block=ui[ui.index('var cinterForgeEntries = ['):ui.index('];',ui.index('var cinterForgeEntries = ['))+2]
     expected=[
         "['Save World','save-world',false]", "['Sync','sync',false]",

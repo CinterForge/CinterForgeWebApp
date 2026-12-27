@@ -26,7 +26,7 @@
           <article data-store-card data-store-family="{{ $id }}">
             <img src="./{{ $p.image }}" alt="">
             <div><h2>{{ $p.name }}</h2><p>{{ $p.desc }}</p></div>
-            <div data-store-price-action><strong>{{ if eq (int $p.price) 0 }}Free{{ else }}${{ $p.price }}{{ end }}</strong><button type="button" data-store-product="{{ $id }}">{{ if eq $id "terminal" }}Get Terminal{{ else }}Get the Collection{{ end }}</button></div>
+            <div data-store-price-action><strong>{{ if eq (int $p.price) 0 }}Free{{ else }}${{ $p.price }}{{ end }}</strong><button type="button" data-store-product="{{ $id }}">{{ if eq $id "terminal" }}Get Terminal{{ else }}<span data-store-unowned>Get the Collection</span><span data-store-ownership hidden>Owned</span>{{ end }}</button></div>
           </article>
         {{ end }}
       </div>
@@ -37,13 +37,13 @@
             <button type="button" data-store-product="{{ $id }}" data-store-family-heading>
               <img src="./{{ $p.image }}" alt="">
               <span><strong>{{ $p.name }}</strong><small>{{ $p.desc }}</small></span>
-              <span data-store-price-action><strong>${{ $p.price }}</strong><small>Save 13%</small></span>
+              <span data-store-price-action><strong>${{ $p.price }}</strong><small data-store-unowned>Save 13%</small><small data-store-ownership hidden>Owned</small></span>
             </button>
             <p data-store-includes>Includes {{ len $p.includes }} products</p>
             {{ range $p.includes }}
               {{ $child := index $catalog.products . }}
               <button type="button" data-store-product="{{ . }}" data-store-product-row>
-                <img src="./{{ $child.image }}" alt=""><span><strong>{{ $child.name }}</strong><small>{{ $child.desc }}</small></span><strong>${{ $child.price }}</strong>
+                <img src="./{{ $child.image }}" alt=""><span><strong>{{ $child.name }}</strong><small>{{ $child.desc }}</small></span><span data-store-price-action><strong>${{ $child.price }}</strong><small data-store-ownership hidden>Owned</small></span>
               </button>
             {{ end }}
           </article>

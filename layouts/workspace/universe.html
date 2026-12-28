@@ -21,26 +21,40 @@
         <p>Universal Card Identification (UCI) is our standardized numbering scheme. Each UCI is a human-readable code that encodes publisher, set, card number, and variant info—so you can instantly tell which print and edition you’re looking at.</p>
       </div>
       <div class="ucreg-glass-card" data-ucreg-page="login" hidden>
-        <h1>CinterForge Account</h1>
-        <p data-ucreg-account-status role="status" aria-live="polite"></p>
-        <form data-ucreg-login hidden>
-          <label>Email <input name="email" type="email" autocomplete="username" required></label>
-          <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
-          <button type="submit">Sign in</button>
-        </form>
-        <section data-ucreg-federation>
-          <h2 data-ucreg-provider-heading>Sign in with</h2>
-          <p data-ucreg-linked></p>
-          <p data-ucreg-provider-status role="status" aria-live="polite">Checking provider availability…</p>
-          <label data-ucreg-link-password hidden>Confirm current password to connect <input type="password" autocomplete="current-password"></label>
-          <div data-ucreg-provider-buttons>
-            <button type="button" data-ucreg-provider="microsoft" data-label="Microsoft" disabled>Sign in with Microsoft</button>
-            <button type="button" data-ucreg-provider="steam" data-label="Steam" disabled>Sign in with Steam</button>
-            <button type="button" data-ucreg-provider="apple" data-label="Apple" disabled>Sign in with Apple</button>
-            <button type="button" data-ucreg-provider="google" data-label="Google" disabled>Sign in with Google</button>
-            <button type="button" data-ucreg-provider="discord" data-label="Discord" disabled>Sign in with Discord</button>
-          </div>
-        </section>
+        <header class="ucreg-account-heading">
+          {{ partial "sprite.html" (dict "name" "cinterColor" "width" "52" "height" "52") }}
+          <div><h1 data-ucreg-account-heading>Welcome to CinterForge</h1><p>One account for your games, cards and creations.</p></div>
+        </header>
+        <p class="ucreg-account-message" data-ucreg-account-status role="status" aria-live="polite">Checking account…</p>
+        <button type="button" class="ucreg-retry" data-ucreg-retry-account hidden>Try again</button>
+        <div class="ucreg-signin-layout">
+          <form data-ucreg-login hidden>
+            <h2>Sign in with email</h2>
+            <label>Email address <input name="email" type="email" autocomplete="username" placeholder="you@example.com" required></label>
+            <label>Password <input name="password" type="password" autocomplete="current-password" placeholder="Your password" required></label>
+            <button class="ucreg-signin-submit" type="submit">Sign in</button>
+            <p class="ucreg-signin-note">Use your existing CinterForge account. Connect external services after signing in.</p>
+          </form>
+          <section data-ucreg-federation>
+            <h2 data-ucreg-provider-heading>Sign in with a connected service</h2>
+            <p data-ucreg-linked></p>
+            <p data-ucreg-provider-status role="status" aria-live="polite">Checking provider availability…</p>
+            <label data-ucreg-link-password hidden>Confirm current password to connect <input type="password" autocomplete="current-password"></label>
+            <div class="ucreg-provider-grid" data-ucreg-provider-buttons></div>
+            <details data-ucreg-unavailable>
+              <summary>Other connected services</summary>
+              <div class="ucreg-provider-grid" data-ucreg-unavailable-buttons>
+              <button type="button" class="ucreg-provider-button" data-ucreg-provider="microsoft" data-order="0" data-label="Microsoft" disabled>{{ partial "sprite.html" (dict "name" "microsoft" "class" "ucreg-provider-logo" "width" "24" "height" "24") }}<span data-ucreg-provider-label>Microsoft</span><small data-ucreg-provider-badge>Not configured</small></button>
+              <button type="button" class="ucreg-provider-button" data-ucreg-provider="steam" data-order="1" data-label="Steam" disabled>{{ partial "sprite.html" (dict "name" "steam" "class" "ucreg-provider-logo" "width" "24" "height" "24") }}<span data-ucreg-provider-label>Steam</span><small data-ucreg-provider-badge>Not configured</small></button>
+              <button type="button" class="ucreg-provider-button" data-ucreg-provider="apple" data-order="2" data-label="Apple" disabled>{{ partial "sprite.html" (dict "name" "apple" "class" "ucreg-provider-logo" "width" "24" "height" "24") }}<span data-ucreg-provider-label>Apple</span><small data-ucreg-provider-badge>Not configured</small></button>
+              <button type="button" class="ucreg-provider-button" data-ucreg-provider="google" data-order="3" data-label="Google" disabled>{{ partial "sprite.html" (dict "name" "google" "class" "ucreg-provider-logo" "width" "24" "height" "24") }}<span data-ucreg-provider-label>Google</span><small data-ucreg-provider-badge>Not configured</small></button>
+              <button type="button" class="ucreg-provider-button" data-ucreg-provider="discord" data-order="4" data-label="Discord" disabled>{{ partial "sprite.html" (dict "name" "discord" "class" "ucreg-provider-logo" "width" "24" "height" "24") }}<span data-ucreg-provider-label>Discord</span><small data-ucreg-provider-badge>Not configured</small></button>
+              <button type="button" class="ucreg-provider-button" data-ucreg-provider="cloudflare" data-order="5" data-label="Cloudflare" disabled>{{ partial "sprite.html" (dict "name" "cloudflare" "class" "ucreg-provider-logo" "width" "24" "height" "24") }}<span data-ucreg-provider-label>Cloudflare</span><small data-ucreg-provider-badge>Not configured</small></button>
+              <button type="button" class="ucreg-provider-button" data-ucreg-provider="interserver" data-order="6" data-label="InterServer" disabled><span data-ucreg-provider-label>InterServer</span><small data-ucreg-provider-badge>Not configured</small></button>
+              </div>
+            </details>
+          </section>
+        </div>
         <form data-ucreg-password hidden>
           <h2>Change password</h2>
           <label>Current password <input name="current_password" type="password" autocomplete="current-password" required></label>

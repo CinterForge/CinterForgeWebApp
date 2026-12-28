@@ -1191,6 +1191,7 @@ UniverseWorkspace.prototype.BindUCRegPages = function () {
             root.querySelector('[data-ucreg-account-status]').textContent = error.message;
         } finally { button.disabled = false; }
     });
+    root.querySelector('[data-ucreg-retry-account]').addEventListener('click', () => this.RefreshUCRegAccount(root, true));
     signout.addEventListener('click', async () => {
         try {
             await this.gCinter.Accounts.logout();
@@ -1320,6 +1321,8 @@ UniverseWorkspace.prototype.RenderUCRegAccountState = async function (root, stat
     const logout = root.querySelector('[data-ucreg-logout]');
     const users = root.querySelector('[data-ucreg-users]');
     form.hidden = logout.hidden = users.hidden = true;
+    root.querySelector('[data-ucreg-retry-account]').hidden = state.status !== 'offline';
+    root.querySelector('[data-ucreg-account-heading]').textContent = state.status === 'authenticated' ? 'Your CinterForge account' : 'Welcome to CinterForge';
     root.querySelector('[data-ucreg-owned]').hidden = true;
     root.querySelector('[data-ucreg-license-panel]').hidden = true;
     root.querySelector('[data-ucreg-user-rows]').replaceChildren();
@@ -1339,7 +1342,7 @@ UniverseWorkspace.prototype.RenderUCRegAccountState = async function (root, stat
             catch (error) { if (this.ucRegSession === account && root.isConnected) root.querySelector('[data-ucreg-user-status]').textContent = error.message; }
         }
     } else if (state.status === 'anonymous' || state.status === 'expired') {
-        status.textContent = state.status === 'expired' ? 'Session expired. Sign in again.' : 'Sign in to your CinterForge account.';
+        status.textContent = state.status === 'expired' ? 'Session expired. Sign in again.' : 'Sign in with your email or a previously connected service.';
         form.hidden = false;
     } else status.textContent = state.error || 'Checking account…';
 };
@@ -1355,22 +1358,33 @@ UniverseWorkspace.prototype.RenderUCRegProviders = async function (root, state) 
     const ready = !!account || ['anonymous','expired'].includes(state.status);
     const connected = new Set(account?.connected_providers || []);
     const controls = Array.from(panel.querySelectorAll('[data-ucreg-provider]'));
+    controls.sort((a,b) => Number(a.dataset.order) - Number(b.dataset.order));
     const password = panel.querySelector('[data-ucreg-link-password]');
     const input = password.querySelector('input');
     const status = panel.querySelector('[data-ucreg-provider-status]');
     const heading = panel.querySelector('[data-ucreg-provider-heading]');
     const linked = panel.querySelector('[data-ucreg-linked]');
+    const active = panel.querySelector('[data-ucreg-provider-buttons]');
+    const other = panel.querySelector('[data-ucreg-unavailable-buttons]');
+    const details = panel.querySelector('[data-ucreg-unavailable]');
     const actionLabel = button => (account ? 'Connect ' : 'Sign in with ') + button.dataset.label;
+    const present = (button, available, isLinked, badge) => {
+        button.querySelector('[data-ucreg-provider-label]').textContent = available && !isLinked ? actionLabel(button) : button.dataset.label;
+        button.querySelector('[data-ucreg-provider-badge]').textContent = badge;
+        (available || isLinked ? active : other).appendChild(button);
+    };
     panel.hidden = false;
-    heading.textContent = account ? 'Connected accounts' : 'Sign in with';
-    linked.textContent = account ? 'Connected: ' + (controls.filter(b => connected.has(b.dataset.ucregProvider)).map(b => b.dataset.label).join(', ') || 'None') : 'Sign in with a previously connected identity.';
+    heading.textContent = account ? 'Connected services' : 'Sign in with a connected service';
+    linked.textContent = account ? 'Connect a service to use it with this account.' : 'Use a service you have already connected to your CinterForge account.';
     password.hidden = true;
     input.value = '';
     for (const button of controls) {
         button.disabled = true;
         button.onclick = null;
-        button.textContent = actionLabel(button) + ' — ' + (connected.has(button.dataset.ucregProvider) ? 'Connected' : 'Unavailable');
+        const isLinked = connected.has(button.dataset.ucregProvider);
+        present(button, false, isLinked, isLinked ? 'Connected' : 'Unavailable');
     }
+    details.hidden = controls.every(button => connected.has(button.dataset.ucregProvider));
     status.textContent = ready ? 'Checking provider availability…' : state.status === 'offline' ? 'Provider availability could not be checked. Reconnect to try again.' : 'Checking account…';
     if (!ready) return;
     let result;
@@ -1388,7 +1402,8 @@ UniverseWorkspace.prototype.RenderUCRegProviders = async function (root, state) 
         const provider = button.dataset.ucregProvider;
         const available = configured.has(provider);
         const isLinked = connected.has(provider);
-        button.textContent = actionLabel(button) + (isLinked ? ' — Connected' : '') + (available ? '' : ' — Not configured');
+        const reason = provider === 'interserver' ? 'Not supported yet' : 'Not configured';
+        present(button, available, isLinked, isLinked ? 'Connected' : available ? '' : reason);
         if (!available || isLinked) continue;
         button.disabled = false;
         enabled.push(button);
@@ -1402,7 +1417,24 @@ UniverseWorkspace.prototype.RenderUCRegProviders = async function (root, state) 
                 }, account?.csrf_token);
                 if (!current()) return;
                 input.value = '';
-                window.location.assign(response.url);
+                if (window.CINTERFORGE_DESKTOP_HOST === true) {
+                    if (!/^[A-Za-z0-9_-]{64}$/.test(response.claim || '')) throw new Error('Invalid browser sign-in response');
+                    status.textContent = 'Complete authorization in your browser, then return to Terminal. Reopen Login to retry if you cancel.';
+                    const expires = Date.now() + 600000;
+                    while (current() && Date.now() < expires) {
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+                        if (!current()) return;
+                        const result = await this.UCRegRequest('/api/v1/auth/native/claim', {claim:response.claim});
+                        if (result.status === 'complete') {
+                            await this.RefreshUCRegAccount(root, true);
+                            return;
+                        }
+                        if (result.status !== 'pending') throw new Error('Invalid authorization result');
+                    }
+                    if (current()) throw new Error('Browser authorization expired. Try again.');
+                } else {
+                    window.location.assign(response.url);
+                }
             } catch (error) {
                 if (!current()) return;
                 root.querySelector('[data-ucreg-account-status]').textContent = error.message;
@@ -1410,10 +1442,9 @@ UniverseWorkspace.prototype.RenderUCRegProviders = async function (root, state) 
             }
         };
     }
+    details.hidden = controls.every(button => configured.has(button.dataset.ucregProvider) || connected.has(button.dataset.ucregProvider));
     password.hidden = !account || enabled.length === 0;
-    status.textContent = controls.some(button => configured.has(button.dataset.ucregProvider))
-        ? 'Only configured providers are available.'
-        : 'Federated sign-in is not configured on this host. Use your CinterForge email and password.';
+    status.textContent = enabled.length ? '' : account ? 'No additional sign-in services are available on this host.' : 'No external sign-in is available on this host. Use your email and password.';
 };
 
 UniverseWorkspace.prototype.RefreshUCRegUsers = async function (root) {

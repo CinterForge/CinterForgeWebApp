@@ -127,6 +127,15 @@ class LiveAPI(LocalAPI):
 
     async def worker_account(self, request, path=None):
         headers = {name: request.headers[name] for name in ('Authorization','Cookie','Content-Type','X-CSRF-Token') if name in request.headers}
+        # The trusted gateway derives this marker from the real validated Host,
+        # never forwards a browser-supplied private header. Callback origin is
+        # the registered localhost WebApp, not workerd's private port.
+        federation = (request.path == '/api/v1/auth/providers' or request.path == '/api/v1/auth/start'
+                      or request.path.startswith('/api/v1/auth/callback/'))
+        if federation and self.origin == f'http://localhost:{WEBAPP_PORT}' and request.host == f'localhost:{WEBAPP_PORT}':
+            headers['X-Cinter-Browser-Origin'] = self.origin
+            if 'Origin' in request.headers:
+                headers['Origin'] = request.headers['Origin']
         if request.path == '/api/bulk_upload.php' and request.method == 'POST':
             if request.content_type != 'multipart/form-data':
                 raise RegistryError('CSV upload required', 415)
@@ -146,13 +155,19 @@ class LiveAPI(LocalAPI):
         else:
             body = await request.read() if request.can_read_body else None
         try:
-            status, payload, cookie = await asyncio.to_thread(cloudflare_runtime.account_request,
-                request.method, path or request.rel_url.raw_path_qs, self.worker_token, body, headers, port=cloudflare_runtime.ACCOUNT_PORT)
+            status, payload, upstream_headers = await asyncio.to_thread(cloudflare_runtime.account_request,
+                request.method, path or request.rel_url.raw_path_qs, self.worker_token, body, headers, port=cloudflare_runtime.ACCOUNT_PORT, response_headers=True)
         except (OSError, RuntimeError, ValueError, HTTPException) as exc:
             raise RegistryError('Local Workers account service unavailable', 503) from exc
         response = web.Response(body=payload, status=status, content_type='application/json')
-        if cookie:
-            response.headers['Set-Cookie'] = cookie
+        if federation:
+            response.headers['Cache-Control'] = 'no-store'
+            response.headers['Referrer-Policy'] = 'no-referrer'
+        for name, value in upstream_headers:
+            if name.lower() == 'set-cookie':
+                response.headers.add('Set-Cookie',value)
+            elif name.lower() == 'location' and status == 303 and federation and value == '/?account=1':
+                response.headers['Location'] = value
         return response
 
     @web.middleware

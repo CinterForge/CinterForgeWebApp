@@ -36,6 +36,7 @@ AccountSettings.prototype.loadUsersIfSelected = async function (root) {
     }
 };
 AccountSettings.prototype.activate = function (section, entering) {
+    const enteringFederation = section === 'account-federation' && this.section !== section;
     this.section = section;
     const state = this.gCinter.Accounts.state;
     if (entering || this.renderedState !== state) {
@@ -47,6 +48,7 @@ AccountSettings.prototype.activate = function (section, entering) {
     } else {
         this.renderSection(this.root, state);
         void this.loadUsersIfSelected(this.root);
+        if (enteringFederation) void this.gCinter.Accounts.refresh();
     }
 };
 AccountSettings.prototype.bind = function (root) {
@@ -96,7 +98,7 @@ AccountSettings.prototype.bind = function (root) {
         const button = userForm.querySelector('button');
         button.disabled = true;
         try {
-            await this.UCRegRequest('/api/manage_users.php', {action: 'create', email: userForm.elements.email.value,
+            await this.UCRegRequest('/api/v1/admin/users', {action: 'create', email: userForm.elements.email.value,
                 password: userForm.elements.password.value, role: userForm.elements.role.value, is_active: 1}, this.ucRegSession.csrf_token);
             userForm.reset();
             status.textContent = 'User created.';
@@ -236,7 +238,12 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
     const account = state.status === 'authenticated' ? state.account : null;
     const ready = !!account || ['anonymous','expired'].includes(state.status);
     const connected = new Set(account?.connected_providers || []);
+    const identities = Array.isArray(account?.connected_identities) ? account.connected_identities : [];
     const controls = Array.from(panel.querySelectorAll('[data-ucreg-provider]'));
+    panel.querySelectorAll('[data-ucreg-identity-list]').forEach(list => list.remove());
+    const identityLists = new Map();
+    let removing = false;
+    let authorizing = false;
     controls.sort((a,b) => Number(a.dataset.order) - Number(b.dataset.order));
     const password = panel.querySelector('[data-ucreg-link-password]');
     const input = password.querySelector('input');
@@ -247,14 +254,110 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
     const other = panel.querySelector('[data-ucreg-unavailable-buttons]');
     const details = panel.querySelector('[data-ucreg-unavailable]');
     const actionLabel = button => (account ? 'Connect ' : 'Sign in with ') + button.dataset.label;
+    let gameButton = null;
+    const removal = (body, label) => {
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'ucreg-retry';
+        remove.textContent = 'Remove';
+        remove.setAttribute('aria-label', 'Remove ' + label);
+        const cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.className = 'ucreg-retry';
+        cancel.textContent = 'Cancel';
+        cancel.hidden = true;
+        const reset = () => { remove.textContent = 'Remove'; cancel.hidden = true; };
+        cancel.onclick = () => { reset(); status.textContent = ''; };
+        remove.onclick = async () => {
+            if (!current() || removing || authorizing) return;
+            if (cancel.hidden) {
+                remove.textContent = 'Confirm removal';
+                cancel.hidden = false;
+                status.textContent = 'Remove this connection? Your CinterForge account and licenses remain. Other sessions will be signed out.';
+                return;
+            }
+            removing = true;
+            remove.disabled = true;
+            try {
+                await this.UCRegRequest('/api/v1/accounts/identities/unlink', body, account.csrf_token);
+                await this.RefreshUCRegAccount(root, true);
+            } catch (error) {
+                if (current()) status.textContent = error.message;
+            } finally {
+                removing = false;
+                remove.disabled = false;
+                reset();
+            }
+        };
+        const actions = document.createElement('div');
+        actions.append(remove, cancel);
+        return actions;
+    };
     const present = (button, available, isLinked, badge) => {
         button.querySelector('[data-ucreg-provider-label]').textContent = available && !isLinked ? actionLabel(button) : button.dataset.label;
+        const profiles = identities.filter(identity => identity.provider === button.dataset.ucregProvider);
+        const profile = button.querySelector('[data-ucreg-provider-accounts]');
+        profile.hidden = true;
+        profile.textContent = '';
+        identityLists.get(button)?.remove();
+        identityLists.delete(button);
+        const microsoft = button.dataset.ucregProvider === 'microsoft';
+        if (microsoft) button.querySelector('[data-slot="info"]').textContent = 'Microsoft sign-in';
         button.querySelector('[data-ucreg-provider-badge]').textContent = badge;
         (account || available || isLinked ? active : other).appendChild(button);
+        if (account && (profiles.length || microsoft)) {
+            const list = document.createElement('div');
+            list.setAttribute('data-ucreg-identity-list', button.dataset.ucregProvider);
+            for (const identity of profiles) {
+                const row = document.createElement('div');
+                row.className = 'ucreg-identity-row';
+                const description = document.createElement('span');
+                const name = identity.name && (identity.provider !== 'microsoft' || identity.name !== identity.email) ? identity.name : '';
+                const missingName = identity.provider === 'steam' ? ({
+                    not_configured: 'Steam profile service not configured',
+                    credentials_rejected: 'Steam profile service credentials rejected',
+                    not_returned: 'Steam did not return a profile name',
+                    unavailable: 'Steam profile service temporarily unavailable'
+                }[identity.name_status] || 'Steam profile name unavailable') : identity.provider === 'microsoft'
+                    ? 'Microsoft display name unavailable — reconnect to authorize profile access' : 'Display name unavailable';
+                const reference = identity.provider === 'steam' ? 'Steam ID ' + identity.reference : 'Account ' + identity.reference;
+                const source = identity.name_source === 'local_steam_client' ? 'Steam client' : identity.name_source === 'steam_web_api' ? 'Steam profile' : '';
+                description.textContent = [name || missingName, identity.email && identity.email !== name ? identity.email : '', source, reference].filter(Boolean).join(' · ');
+                row.append(description, removal({provider:identity.provider, reference:identity.reference}, button.dataset.label + ' account ' + (name || identity.email || reference)));
+                list.appendChild(row);
+            }
+            if (microsoft) {
+                const game = account.minecraft_profile;
+                const row = document.createElement('div');
+                row.className = 'ucreg-identity-row';
+                const description = document.createElement('span');
+                const heading = document.createElement('strong');
+                heading.textContent = 'Minecraft (separately authorized Xbox account)';
+                description.appendChild(heading);
+                for (const [key,label] of [['java','Minecraft Java'],['bedrock','Minecraft Bedrock / Xbox']]) {
+                    const line = document.createElement('div');
+                    line.textContent = label + ': ' + (game?.[key]?.name || game?.[key]?.status || 'Not connected');
+                    description.appendChild(line);
+                }
+                const actions = document.createElement('div');
+                gameButton = document.createElement('button');
+                gameButton.type = 'button';
+                gameButton.className = 'ucreg-retry';
+                gameButton.textContent = game?.java?.name && game?.bedrock?.name ? 'Change Minecraft account' : 'Connect Minecraft';
+                gameButton.disabled = !available;
+                actions.appendChild(gameButton);
+                if (game) actions.appendChild(removal({resource:'minecraft'}, 'Minecraft connection'));
+                row.append(description, actions);
+                list.appendChild(row);
+            }
+            button.after(list);
+            identityLists.set(button, list);
+        }
+
     };
     panel.hidden = false;
     heading.textContent = account ? 'Connected services' : 'Sign in with a connected service';
-    linked.textContent = account ? 'Connect a service to use it with this account.' : 'Use a service you have already connected to your CinterForge account.';
+    linked.textContent = account ? 'Connect another account using its service row, or remove an individual connection.' : 'Use a service you have already connected to your CinterForge account.';
     password.hidden = true;
     input.value = '';
     for (const button of controls) {
@@ -276,26 +379,30 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
     }
     if (!current()) return;
     const configured = new Set(result.providers);
+    let requiresConfirmation = !!account && result.link_confirmation_required !== false;
     const enabled = [];
-    for (const button of controls) {
-        const provider = button.dataset.ucregProvider;
-        const available = configured.has(provider);
-        const isLinked = connected.has(provider);
-        const reason = provider === 'interserver' ? 'Not supported yet' : 'Not configured';
-        present(button, available, isLinked, isLinked ? 'Connected' : available ? '' : reason);
-        if (!available || isLinked) continue;
-        button.disabled = false;
-        enabled.push(button);
-        button.onclick = async () => {
-            if (!current() || button.disabled) return;
+    const authorize = (button, provider, resource) => async () => {
+            if (!current() || button.disabled || removing || authorizing) return;
+            if (requiresConfirmation && !input.value) {
+                status.textContent = 'Confirm your CinterForge password once to connect services.';
+                password.hidden = false;
+                input.focus?.();
+                return;
+            }
+            const hasConfirmation = requiresConfirmation && !!input.value;
+            authorizing = true;
             enabled.forEach(control => { control.disabled = true; });
             try {
-                const response = await this.UCRegRequest('/api/v1/auth/start', {
+                const pending = this.UCRegRequest('/api/v1/auth/start', {
                     provider, mode:account ? 'link' : 'login',
-                    ...(account ? {current_password:input.value} : {})
+                    ...(resource ? {resource} : {}),
+                    ...(hasConfirmation ? {current_password:input.value} : {})
                 }, account?.csrf_token);
-                if (!current()) return;
                 input.value = '';
+                const response = await pending;
+                if (!current()) return;
+                requiresConfirmation = false;
+                password.hidden = true;
                 if (window.CINTERFORGE_DESKTOP_HOST === true) {
                     if (!/^[A-Za-z0-9_-]{64}$/.test(response.claim || '')) throw new Error('Invalid browser sign-in response');
                     status.textContent = 'Complete authorization in your browser, then return to Terminal. Reopen Account to retry if you cancel.';
@@ -317,20 +424,46 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
                 }
             } catch (error) {
                 if (!current()) return;
-                root.querySelector('[data-ucreg-account-status]').textContent = error.message;
-                enabled.forEach(control => { control.disabled = false; });
-            }
-        };
+                input.value = '';
+                status.textContent = error.message;
+                if (account && (error.status === 428 || (error.status === 401 && hasConfirmation && error.message === 'Incorrect CinterForge password'))) {
+                    requiresConfirmation = true;
+                    password.hidden = false;
+                    input.focus?.();
+                } else if (error.status === 401 && account) {
+                    await this.RefreshUCRegAccount(root, true);
+                }
+                if (current()) enabled.forEach(control => { control.disabled = false; });
+            } finally { authorizing = false; }
+    };
+    for (const button of controls) {
+        const provider = button.dataset.ucregProvider;
+        const available = configured.has(provider);
+        const isLinked = connected.has(provider);
+        const reason = provider === 'interserver' ? 'Not supported yet' : provider === 'microsoft' ? 'App registration required' : 'Not configured';
+        present(button, available, isLinked, isLinked ? (available ? 'Connect / add account' : 'Connected') : available ? '' : reason);
+        if (!available) continue;
+        button.disabled = false;
+        enabled.push(button);
+        button.onclick = authorize(button, provider);
+    }
+    if (gameButton && configured.has('microsoft')) {
+        enabled.push(gameButton);
+        gameButton.onclick = authorize(gameButton, 'microsoft', 'minecraft');
     }
     details.hidden = !!account || controls.every(button => configured.has(button.dataset.ucregProvider) || connected.has(button.dataset.ucregProvider));
-    password.hidden = !account || enabled.length === 0;
+    // Ask only when an actual connection needs confirmation.
+    password.hidden = true;
     status.textContent = enabled.length ? '' : account ? 'No additional sign-in services are available on this host.' : 'No external sign-in is available on this host. Use your email and password.';
+    if (account && !configured.has('microsoft')) {
+        status.textContent += (status.textContent ? ' ' : '') + 'Microsoft sign-in requires the CinterForge Microsoft application registration.';
+    }
 };
 
 AccountSettings.prototype.RefreshUCRegUsers = async function (root) {
     const session = this.ucRegSession;
     if (!session || session.role !== 'admin') return;
-    const result = await this.UCRegRequest('/api/manage_users.php', {action: 'read'}, session.csrf_token);
+    const result = await this.UCRegRequest('/api/v1/admin/users', {action: 'read'}, session.csrf_token);
     if (!root.isConnected || this.ucRegSession !== session || this.section !== 'account-users') return;
     const rows = root.querySelector('[data-ucreg-user-rows]');
     rows.replaceChildren();

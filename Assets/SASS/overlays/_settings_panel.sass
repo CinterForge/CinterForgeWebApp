@@ -194,6 +194,23 @@
       gap: .4rem
       &:empty
         display: none
+    [data-ucreg-identity-list]
+      display: grid
+      gap: .35rem
+      padding: 0 .65rem .45rem 2.5rem
+    .ucreg-identity-row
+      display: flex
+      align-items: center
+      justify-content: space-between
+      gap: .75rem
+      font-size: .8rem
+      > span
+        min-width: 0
+        overflow-wrap: anywhere
+      > div
+        display: flex
+        gap: .35rem
+        flex-shrink: 0
     .ucreg-provider-button
       grid-template-columns: 1.75rem minmax(0, 1fr) auto
       min-height: 48px
@@ -206,6 +223,10 @@
         fill: currentColor
       [data-ucreg-provider-label]
         font-weight: 600
+      [data-ucreg-provider-accounts]
+        white-space: pre-line
+        overflow-wrap: anywhere
+        font-weight: 400
       [data-ucreg-provider-badge]
         font-size: .74rem
         text-align: right

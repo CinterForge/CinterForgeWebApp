@@ -10,6 +10,7 @@ import errno
 import importlib
 from http.client import HTTPException
 import json
+import logging
 import os
 import secrets
 import shutil
@@ -136,7 +137,7 @@ class LiveAPI(LocalAPI):
             headers['X-Cinter-Browser-Origin'] = self.origin
             if 'Origin' in request.headers:
                 headers['Origin'] = request.headers['Origin']
-        if request.path == '/api/bulk_upload.php' and request.method == 'POST':
+        if request.path == '/api/v1/registry/bulk' and request.method == 'POST':
             if request.content_type != 'multipart/form-data':
                 raise RegistryError('CSV upload required', 415)
             form = await request.post()
@@ -159,7 +160,20 @@ class LiveAPI(LocalAPI):
                 request.method, path or request.rel_url.raw_path_qs, self.worker_token, body, headers, port=cloudflare_runtime.ACCOUNT_PORT, response_headers=True)
         except (OSError, RuntimeError, ValueError, HTTPException) as exc:
             raise RegistryError('Local Workers account service unavailable', 503) from exc
+        if (status == 200 and request.method == 'GET' and not self.account_policy
+                and request.path == '/api/v1/accounts/me'
+                and self.origin == f'http://localhost:{WEBAPP_PORT}'
+                and request.host == f'localhost:{WEBAPP_PORT}'):
+            try:
+                from cf.io.CinterSteam import resolve_linked_steam_profiles
+                snapshot = json.loads(payload)
+                if await resolve_linked_steam_profiles(snapshot):
+                    payload = json.dumps(snapshot, ensure_ascii=False).encode('utf-8')
+            except (ImportError, OSError, RuntimeError, ValueError, TypeError) as exc:
+                logging.getLogger(__name__).warning('Optional Steam profile lookup unavailable: %s', type(exc).__name__)
         response = web.Response(body=payload, status=status, content_type='application/json')
+        if request.path == '/api/v1/accounts/me':
+            response.headers['Cache-Control'] = 'no-store'
         if federation:
             response.headers['Cache-Control'] = 'no-store'
             response.headers['Referrer-Policy'] = 'no-referrer'
@@ -172,10 +186,9 @@ class LiveAPI(LocalAPI):
 
     @web.middleware
     async def worker_account_routes(self, request, handler):
-        # Intercept every legacy account route, including unavailable provider
-        # and upload methods. Never fall back to the native account database.
-        if self.worker_token and (request.path.endswith('.php') and request.path.startswith('/api/')
-                or request.path.startswith(('/api/v1/auth/', '/api/v1/accounts/', '/api/v1/admin/'))):
+        # Route only the canonical account and registry namespaces to the Worker.
+        # Never fall back to a second account database.
+        if self.worker_token and request.path.startswith(('/api/v1/auth/', '/api/v1/accounts/', '/api/v1/admin/', '/api/v1/registry/')):
             return await self.worker_account(request)
         return await handler(request)
 
@@ -455,7 +468,7 @@ class LiveAPI(LocalAPI):
         return await self.proxy(request, self.runtime_origin, path='/code/command', runtime_api=True)
 
     async def unknown_api(self, request):
-        # Legacy UCReg endpoints are explicit routes in LocalAPI. Never fall
+        # Versioned UCReg endpoints are explicit routes in LocalAPI. Never fall
         # through to Hugo or a different implementation for missing account APIs.
         path = request.path
         if self.account_policy and any(key in request.query for key in ('route','resource')):
@@ -861,7 +874,7 @@ async def run_live(args, worker_token=None):
             print("[WebApp] Account policy: local Converter and CraftMaster administration disabled.", flush=True)
         hugo = await asyncio.create_subprocess_exec(*args.hugo_command, cwd=ROOT)
         print(f'[WebApp] Live site: http://localhost:{WEBAPP_PORT}/ (when Hugo reports ready)', flush=True)
-        print(f'[WebApp] UCReg API: http://localhost:{WEBAPP_PORT}/api/me.php', flush=True)
+        print(f'[WebApp] UCReg API: http://localhost:{WEBAPP_PORT}/api/v1/accounts/me', flush=True)
         rc = await hugo.wait()
         if rc:
             raise RuntimeError(f'Hugo exited with status {rc}')

@@ -70,7 +70,7 @@ Cinter.Accounts = {
         const previous = this.state.status;
         const task = (async () => {
             try {
-                const account = await this.request("/api/me.php", undefined, undefined, controller.signal);
+                const account = await this.request("/api/v1/accounts/me", undefined, undefined, controller.signal);
                 if (!account.cinterforge_id || !account.csrf_token || !Array.isArray(account.owned_skus) || !Array.isArray(account.entitlements))
                     throw new Error("Invalid account snapshot");
                 if (epoch === this.epoch) this.publish("authenticated", account);
@@ -97,7 +97,7 @@ Cinter.Accounts = {
         this.publish("loading");
         try {
             await this.request(path, body, csrf);
-            if (path === "/api/logout.php") this.publish("anonymous");
+            if (path === "/api/v1/auth/logout") this.publish("anonymous");
         } finally {
             this.changing = false;
             // Re-read the actual cookie-backed session even if a mutation fails.
@@ -105,11 +105,11 @@ Cinter.Accounts = {
         }
         return this.state;
     },
-    login(email, password) { return this.change("/api/login.php", {email, password}); },
+    login(email, password) { return this.change("/api/v1/auth/login", {email, password}); },
     logout() {
         const csrf = this.state.account?.csrf_token;
         if (!csrf) return Promise.reject(new Error("No current session"));
-        return this.change("/api/logout.php", {}, csrf);
+        return this.change("/api/v1/auth/logout", {}, csrf);
     },
     start() {
         if (this.started) return;

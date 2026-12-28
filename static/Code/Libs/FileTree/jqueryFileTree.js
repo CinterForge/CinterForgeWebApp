@@ -11,7 +11,7 @@
 // Usage: $('.fileTreeDemo').fileTree( options, callback )
 //
 // Options:  root           - root folder to display; default = /
-//           script         - location of the serverside AJAX file to use; default = jqueryFileTree.php
+//           script         - required endpoint serving the existing FileTree response
 //           folderEvent    - event to trigger expand/collapse; default = click
 //           expandSpeed    - default = 500 (ms); use -1 for no animation
 //           collapseSpeed  - default = 500 (ms); use -1 for no animation
@@ -39,7 +39,7 @@ if (jQuery) (function ($) {
 			// Defaults
 			if (!o) var o = {};
 			if (o.root == undefined) o.root = '/';
-			if (o.script == undefined) o.script = 'jqueryFileTree.php';
+			if (typeof o.script !== 'string' || !o.script) throw new Error('FileTree endpoint required');
 			if (o.folderEvent == undefined) o.folderEvent = 'click';
 			if (o.expandSpeed == undefined) o.expandSpeed = 500;
 			if (o.collapseSpeed == undefined) o.collapseSpeed = 500;

@@ -158,11 +158,7 @@ def require_environment(*, repair=True):
         accepted = None
     if accepted is None:
         print('[WebApp] Preparing the existing Server RuntimeEnv for account services.', flush=True)
-        if os.name == 'nt':
-            execute('powershell.exe', '-NoProfile', '-File', SERVER / 'Cinter.ps1',
-                    'all', 'runtimeenv', system, cwd=SERVER)
-        else:
-            execute(SERVER / 'Cinter', 'all', 'runtimeenv', system, cwd=SERVER)
+        owner.prepare_local_runtimeenv(BUILDS, system)
     else:
         print('[WebApp] Reusing accepted Server RuntimeEnv: ' + str(accepted[0]), flush=True)
     owner.prepare_runtime_environment(BUILDS, system)

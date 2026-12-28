@@ -1926,6 +1926,14 @@ Cinter.InitializeApplication = function () {
         var self2 = self
         setTimeout(function () {
             const selection = self2.WorkspaceButtonClicked(self2.gOriginalWorkspacesJSON.current);
+            if (new URLSearchParams(window.location.search).get("account") === "1") {
+                Promise.resolve(selection).then(() => {
+                    window.CinterSettingsPanel?.openAccountReturn();
+                    const url = new URL(window.location.href);
+                    url.searchParams.delete("account");
+                    window.history.replaceState(window.history.state, "", url.href);
+                }).catch(error => console.error("Account return could not open Settings", error));
+            }
             if (window.CINTERFORGE_DESKTOP_HOST === true) {
                 Promise.resolve(selection).then(() => {
                     if (self2.gCurrentWorkspace !== "Terminal" || !window.CinterForgeDesktop?.isVisible()) {
@@ -3299,9 +3307,9 @@ Cinter.HandleCommand = function (commandDict) {
         return false;
     }
 
-    if (commandName === "open-settings") {
+    if (commandName === "open-settings" || commandName === "open-account") {
         if (window.CinterSettingsPanel && typeof window.CinterSettingsPanel.open === "function") {
-            window.CinterSettingsPanel.open();
+            window.CinterSettingsPanel.open(commandName === "open-account" ? "account-federation" : undefined);
             return true;
         }
         return false;

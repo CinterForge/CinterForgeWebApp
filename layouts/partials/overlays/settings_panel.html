@@ -32,6 +32,10 @@
           <button type="button" data-settings-nav-item data-section="workspace-identifire" data-level="child">Identifire</button>
           <!-- <button type="button" data-settings-nav-item data-section="workspace-lobby" data-level="child">Tabletop</button> -->
           <button type="button" data-settings-nav-item data-section="account">Account</button>
+          <button type="button" data-settings-nav-item data-section="account-federation" data-level="child">Federation</button>
+          <button type="button" data-settings-nav-item data-section="account-password" data-level="child">Password</button>
+          <button type="button" data-settings-nav-item data-section="account-licenses" data-level="child">Licenses</button>
+          <button type="button" data-settings-nav-item data-section="account-users" data-level="child">Users</button>
         </nav>
       </aside>
 
@@ -356,9 +360,92 @@
           </div>
         </article>
 
-        <article data-settings-pane data-section="account" hidden>
-          <h3>Account</h3>
-          <p>Account and session settings will appear here.</p>
+        <article data-settings-pane data-section="account" data-account-settings hidden>
+          <header class="ucreg-account-heading">
+            {{ partial "sprite.html" (dict "name" "cinterColor" "width" "52" "height" "52") }}
+            <div><h3 data-ucreg-account-heading>Sign in to CinterForge</h3><p>One account for your games, cards and creations.</p></div>
+          </header>
+          <p class="ucreg-account-message" data-ucreg-account-status role="status" aria-live="polite">Checking account…</p>
+          <button type="button" data-ucreg-logout hidden>Sign out</button>
+          <button type="button" class="ucreg-retry" data-ucreg-retry-account hidden>Try again</button>
+          <div class="ucreg-signin-layout" data-ucreg-signin-layout>
+            <form data-ucreg-login hidden>
+              <h2>Sign in with email</h2>
+              <label>Email address <input name="email" type="email" autocomplete="username" placeholder="you@example.com" required></label>
+              <label>Password <input name="password" type="password" autocomplete="current-password" placeholder="Your password" required></label>
+              <button class="ucreg-signin-submit" type="submit">Sign in</button>
+              <p class="ucreg-signin-note">Use your existing CinterForge account. Connect external services after signing in.</p>
+            </form>
+            <section data-ucreg-federation>
+              <h2 data-ucreg-provider-heading>Sign in with a connected service</h2>
+              <p data-ucreg-linked></p>
+              <p data-ucreg-provider-status role="status" aria-live="polite">Checking provider availability…</p>
+              <label data-ucreg-link-password hidden>Confirm current password to connect <input type="password" autocomplete="current-password"></label>
+              <div class="ucreg-provider-grid" data-ucreg-provider-buttons></div>
+              <details data-ucreg-unavailable>
+                <summary>Other connected services</summary>
+                <div class="ucreg-provider-grid" data-ucreg-unavailable-buttons>
+                <button type="button" class="ucreg-provider-button" data-settings-action-row data-ucreg-provider="microsoft" data-order="0" data-label="Microsoft" disabled>{{ partial "sprite.html" (dict "name" "microsoft" "class" "ucreg-provider-logo" "width" "24" "height" "24") }}<span data-slot="center"><span data-ucreg-provider-label>Microsoft</span><small data-slot="info">Minecraft Java &amp; Bedrock</small></span><small data-ucreg-provider-badge>Not configured</small></button>
+                <button type="button" class="ucreg-provider-button" data-settings-action-row data-ucreg-provider="steam" data-order="1" data-label="Steam" disabled>{{ partial "sprite.html" (dict "name" "steam" "class" "ucreg-provider-logo" "width" "24" "height" "24") }}<span data-slot="center"><span data-ucreg-provider-label>Steam</span><small data-slot="info">Steam &amp; Workshop</small></span><small data-ucreg-provider-badge>Not configured</small></button>
+                <button type="button" class="ucreg-provider-button" data-settings-action-row data-ucreg-provider="apple" data-order="2" data-label="Apple" disabled>{{ partial "sprite.html" (dict "name" "apple" "class" "ucreg-provider-logo" "width" "24" "height" "24") }}<span data-slot="center"><span data-ucreg-provider-label>Apple</span><small data-slot="info">iPhone</small></span><small data-ucreg-provider-badge>Not configured</small></button>
+                <button type="button" class="ucreg-provider-button" data-settings-action-row data-ucreg-provider="google" data-order="3" data-label="Google" disabled>{{ partial "sprite.html" (dict "name" "google" "class" "ucreg-provider-logo" "width" "24" "height" "24") }}<span data-slot="center"><span data-ucreg-provider-label>Google</span><small data-slot="info">Google Drive</small></span><small data-ucreg-provider-badge>Not configured</small></button>
+                <button type="button" class="ucreg-provider-button" data-settings-action-row data-ucreg-provider="discord" data-order="4" data-label="Discord" disabled>{{ partial "sprite.html" (dict "name" "discord" "class" "ucreg-provider-logo" "width" "24" "height" "24") }}<span data-slot="center"><span data-ucreg-provider-label>Discord</span><small data-slot="info">Cinter communications</small></span><small data-ucreg-provider-badge>Not configured</small></button>
+                <button type="button" class="ucreg-provider-button" data-settings-action-row data-ucreg-provider="cloudflare" data-order="5" data-label="Cloudflare" disabled>{{ partial "sprite.html" (dict "name" "cloudflare" "class" "ucreg-provider-logo" "width" "24" "height" "24") }}<span data-slot="center"><span data-ucreg-provider-label>Cloudflare</span><small data-slot="info">R2 hosting</small></span><small data-ucreg-provider-badge>Not configured</small></button>
+                <button type="button" class="ucreg-provider-button" data-settings-action-row data-ucreg-provider="interserver" data-order="6" data-label="InterServer" disabled><span data-slot="center"><span data-ucreg-provider-label>InterServer</span><small data-slot="info">Minecraft &amp; hosting</small></span><small data-ucreg-provider-badge>Not configured</small></button>
+                </div>
+              </details>
+            </section>
+          </div>
+          <form data-ucreg-password hidden>
+            <h2>Change password</h2>
+            <label>Current password <input name="current_password" type="password" autocomplete="current-password" required></label>
+            <label>New password <input name="new_password" type="password" autocomplete="new-password" required minlength="12" maxlength="1024"></label>
+            <button type="submit">Change password and sign out</button>
+          </form>
+          <section data-ucreg-owned hidden>
+            <h2>My Packs &amp; Licenses</h2>
+            <p data-ucreg-owned-skus></p>
+            <p data-ucreg-effective></p>
+            <button type="button" data-ucreg-refresh-account>Refresh account</button>
+          </section>
+          <section data-ucreg-users hidden>
+            <h2>Manage users</h2>
+            <form data-ucreg-create-user>
+              <label>Email <input name="email" type="email" required></label>
+              <label>Password <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required></label>
+              <small>Use at least 12 characters.</small>
+              <label>Role <select name="role"><option value="member">Member</option><option value="manager">Manager</option><option value="admin">Admin</option></select></label>
+              <button type="submit">Add user</button>
+            </form>
+            <p data-ucreg-user-status role="status" aria-live="polite"></p>
+            <table><thead><tr><th>CinterForge ID</th><th>Email</th><th>Role</th><th>Active</th><th>Licenses</th></tr></thead><tbody data-ucreg-user-rows></tbody></table>
+            <section data-ucreg-license-panel hidden>
+              <h2 data-ucreg-license-title>Manage licenses</h2>
+              <p data-ucreg-license-summary></p>
+              <form data-ucreg-license-form>
+                <label>Product <select name="sku" required></select></label>
+                <label>Reason <input name="reason" required maxlength="500" placeholder="Beta testing, staff license, etc."></label>
+                <div class="ucreg-license-actions">
+                  <button type="submit" name="action" value="grant">Grant</button>
+                  <button type="submit" name="action" value="revoke">Revoke manual grant</button>
+                </div>
+              </form>
+              <p data-ucreg-license-status role="status" aria-live="polite"></p>
+              <details>
+                <summary>Account recovery</summary>
+                <form data-ucreg-recovery>
+                  <p>Verify the claimant independently before recovery. This changes the password, signs out all sessions and removes all connected sign-in identities, but retains the account ID and licenses.</p>
+                  <label>Administrator password <input name="current_password" type="password" autocomplete="current-password" required></label>
+                  <label>New user password <input name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required></label>
+                  <label>Recovery reason <input name="reason" required maxlength="500"></label>
+                  <button type="submit">Recover selected account</button>
+                  <p data-ucreg-recovery-status role="status" aria-live="polite"></p>
+                </form>
+              </details>
+              <h3>Manual grant history</h3>
+              <table><thead><tr><th>Product</th><th>Granted</th><th>Revoked</th></tr></thead><tbody data-ucreg-license-history></tbody></table>
+            </section>
+          </section>
         </article>
       </section>
     </div>

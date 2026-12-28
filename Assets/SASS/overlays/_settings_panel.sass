@@ -126,6 +126,118 @@
     h3
       margin-top: 0
 
+
+  [data-settings-nav-item][hidden], [data-account-settings] [hidden]
+    display: none !important
+
+  [data-account-settings]
+    min-width: 0
+    overflow-wrap: anywhere
+    .ucreg-account-heading
+      display: flex
+      align-items: center
+      gap: .8rem
+      margin-bottom: .8rem
+      > svg
+        flex: 0 0 52px
+      h3
+        margin: 0
+      p
+        margin: .25rem 0
+    p, small
+      color: map.get(vars.$colors, 'muted')
+    .ucreg-account-message
+      padding: .6rem .75rem
+      background: hsla(0, 0%, 100%, .05)
+      border-radius: .5rem
+      margin: .5rem 0
+    [data-ucreg-provider-status]:empty
+      display: none
+    form
+      display: grid
+      gap: .7rem
+      max-width: 32rem
+      margin: .8rem 0
+    label
+      display: grid
+      gap: .35rem
+    input, select, button:not([data-settings-action-row])
+      max-width: 100%
+      min-width: 0
+      box-sizing: border-box
+      color: inherit
+      background: hsla(220, 8%, 16%, .52)
+      border: 1px solid hsla(0, 0%, 100%, .2)
+      border-radius: .4rem
+      padding: .6rem .75rem
+      font: inherit
+    select option
+      color: #141922
+    button:not([data-settings-action-row])
+      cursor: pointer
+    .ucreg-signin-submit
+      background: #176ed6 !important
+      border-color: #489bff !important
+    .ucreg-signin-layout
+      display: grid
+      gap: .85rem
+      > form, > section
+        min-width: 0
+      h2
+        font-size: 1rem
+        margin: .75rem 0 .45rem
+    [data-ucreg-link-password]
+      margin: .75rem 0
+      max-width: 32rem
+    .ucreg-provider-grid
+      display: grid
+      gap: .4rem
+      &:empty
+        display: none
+    .ucreg-provider-button
+      grid-template-columns: 1.75rem minmax(0, 1fr) auto
+      min-height: 48px
+      &:disabled
+        cursor: default
+        opacity: .78
+      .ucreg-provider-logo
+        width: 24px
+        height: 24px
+        fill: currentColor
+      [data-ucreg-provider-label]
+        font-weight: 600
+      [data-ucreg-provider-badge]
+        font-size: .74rem
+        text-align: right
+    [data-ucreg-provider="interserver"] > [data-slot="center"]
+      grid-column: 2
+    [data-ucreg-provider="discord"] .ucreg-provider-logo
+      color: #5865f2
+    [data-ucreg-provider="cloudflare"] .ucreg-provider-logo
+      color: #f48120
+    [data-ucreg-provider="google"] .ucreg-provider-logo
+      color: #4285f4
+    [data-ucreg-provider="microsoft"] .ucreg-provider-logo
+      color: #0078d4
+    [data-ucreg-unavailable]
+      margin-top: .75rem
+      summary
+        cursor: pointer
+        margin-bottom: .45rem
+    .ucreg-license-actions
+      display: flex
+      gap: .5rem
+      flex-wrap: wrap
+    table
+      width: 100%
+      text-align: left
+      th, td
+        padding: .5rem
+        overflow-wrap: anywhere
+        border-bottom: 1px solid hsla(0, 0%, 100%, .12)
+    [data-ucreg-license-panel]
+      margin-top: 1rem
+
   [data-settings-actions]
     margin-top: .85rem
     display: grid

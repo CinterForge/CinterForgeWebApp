@@ -29,6 +29,12 @@ groups:
       - title: Store
         layout: menu
         action: open-store-panel
+      - title: Account
+        layout: menu
+        action: open-account
+        leading:
+          type: icon
+          name: personCropCircle
       - title: Settings
         layout: menu
         action: open-settings

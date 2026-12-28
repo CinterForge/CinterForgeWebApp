@@ -180,7 +180,20 @@ for(const file of ['client/CinterForgeCommands.js','CinterForgeTerminal.js']) vm
         destination.mkdir(parents=True)
         marker = destination / 'previous.txt'
         marker.write_text('previous')
+        owner = Path(__file__).resolve().parents[1]
+        for name in ('Code/CinterForge.js', 'Code/Workspaces/Workspaces.json'):
+            target = self.repo / 'static' / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(owner / 'static' / name, target)
+        icon = self.repo / 'Assets/svg/arrowRight.svg'
+        icon.parent.mkdir(parents=True)
+        shutil.copy2(owner / 'Assets/svg/arrowRight.svg', icon)
         def assemble(repo, builds, site, **kwargs):
+            for name in ('Code/CinterForge.js', 'Code/Workspaces/Workspaces.json'):
+                target = site / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(repo / 'static' / name, target)
+            (site / 'index.html').write_text('<svg><symbol id="icon-arrowright"></symbol></svg>')
             receipt = stage_collection_catalog(builds, site, required=True)
             return {'collection_catalog': receipt}
         with patch('build_integrated_webapps.build', side_effect=assemble), patch('subprocess.run') as hugo:

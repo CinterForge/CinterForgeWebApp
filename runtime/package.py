@@ -44,6 +44,20 @@ def sha(path: Path) -> str:
     return h.hexdigest()
 
 
+def write_bundle_manifest(candidate: Path) -> None:
+    """Record the exact owner-produced bundle, excluding host metadata."""
+    asset_digests = {}
+    for file in sorted(candidate.rglob('*')):
+        if file.is_file() and file != candidate / 'manifest.json' and not _is_host_metadata(file.relative_to(candidate)):
+            asset_digests[file.relative_to(candidate).as_posix()] = sha(file)
+    (candidate / 'manifest.json').write_text(json.dumps({
+        'schema': SCHEMA, 'version': VERSION,
+        'launchable_webapps': ['CinterForgeWebApp'],
+        'embedded': ['CodeOSS', 'Voxel/Blockbench', 'Converter', 'TerrainAtelier'],
+        'files': asset_digests,
+    }, indent=2, sort_keys=True) + '\n')
+
+
 def package_paths(repo: Path, builds: Path) -> tuple[Path, Path]:
     return (builds / 'WebApps/CinterForgeWebApp' / VERSION,
             builds / 'CreativeSuite/Zipped')
@@ -158,16 +172,7 @@ def build(repo: Path, builds: Path, corporate_output: Path | None = None) -> Pat
                 and record['id'].startswith('PACK-')]
         (candidate / 'Intermediates/Reports/Builds/BUILDS_CATALOG.json').write_text(
             json.dumps(public_catalog, sort_keys=True) + '\n')
-        asset_digests = {}
-        for file in sorted(candidate.rglob('*')):
-            if file.is_file() and not _is_host_metadata(file.relative_to(candidate)):
-                asset_digests[file.relative_to(candidate).as_posix()] = sha(file)
-        (candidate / 'manifest.json').write_text(json.dumps({
-            'schema': SCHEMA, 'version': VERSION,
-            'launchable_webapps': ['CinterForgeWebApp'],
-            'embedded': ['CodeOSS', 'Voxel/Blockbench', 'Converter', 'TerrainAtelier'],
-            'files': asset_digests,
-        }, indent=2, sort_keys=True) + '\n')
+        write_bundle_manifest(candidate)
         # Complete and validate the immutable archive while the candidate is
         # private. No release is touched if ZIP creation fails.
         candidate_zip = Path(workspace) / f'CinterForgeWebApp-{VERSION}.zip'

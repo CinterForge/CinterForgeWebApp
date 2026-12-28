@@ -363,22 +363,42 @@ def remove_missing_legacy_vendor_maps(site: Path) -> int:
 
 
 
-def stage_collection_catalog(builds: Path, site: Path, *, required: bool) -> dict | None:
-    """Embed canonical Pack metadata in generated output only, never the checkout."""
-    source = builds / 'Intermediates/Packs/manifest.json'
-    if not source.is_file():
-        if required:
-            raise RuntimeError(f'Canonical Pack catalog missing: {source}; build Plugins first')
-        # A browser-only WebApp build has no native Pack producer. Its authored
-        # public snapshot remains available; a local developer build must not use it.
-        return None
-    if source.is_symlink():
-        raise RuntimeError(f'Invalid canonical Pack catalog symlink: {source}')
+def collection_catalog_source(builds: Path, *, published: bool) -> Path:
+    return builds / ('Packs/Manifest/plugins_distribution.json' if published else
+                     'Intermediates/Packs/manifest.json')
+
+
+def collection_catalog_bytes(builds: Path, *, published: bool) -> tuple[bytes, str]:
+    source = collection_catalog_source(builds, published=published)
+    if not source.is_file() or source.is_symlink():
+        raise RuntimeError(f'Canonical Pack catalog missing or invalid: {source}')
     raw = source.read_bytes()
+    source_digest = hashlib.sha256(raw).hexdigest()
     value = json.loads(raw)
+    if not isinstance(value, dict):
+        raise RuntimeError(f'Invalid canonical Pack catalog: {source}')
+    if published:
+        if (value.get('schema') != 'cinterforge.plugins.distribution.v2'
+                or value.get('family') != 'Native' or value.get('local_development')
+                or not isinstance(value.get('catalog'), dict)
+                or not isinstance(value['catalog'].get('collection'), list)):
+            raise RuntimeError(f'Invalid published Pack catalog: {source}')
+        packs = value['catalog']['collection']
+        value = {'count': len(packs), 'packs': packs}
+        raw = (json.dumps(value, indent=2, sort_keys=True) + '\n').encode('utf-8')
     if (not isinstance(value, dict) or not isinstance(value.get('packs'), list)
             or value.get('count') != len(value['packs'])):
         raise RuntimeError(f'Invalid canonical Pack catalog: {source}')
+    return raw, source_digest
+
+
+def stage_collection_catalog(builds: Path, site: Path, *, required: bool,
+                             published: bool = False) -> dict | None:
+    """Embed owner Pack metadata; native releases use the accepted publication."""
+    if not required and not collection_catalog_source(builds, published=published).exists():
+        return None
+    raw, _ = collection_catalog_bytes(builds, published=published)
+    value = json.loads(raw)
     for relative in ('Code/Workspaces/Collection/cinterforge_packs.json',
                      'data/cinterforge_packs.json'):
         target = site / relative
@@ -389,7 +409,7 @@ def stage_collection_catalog(builds: Path, site: Path, *, required: bool) -> dic
     return {'count': value['count'], 'sha256': hashlib.sha256(raw).hexdigest()}
 
 
-def build(repo: Path, builds: Path, site_output: Path | None = None, *, hugo: str = "", archive_components: bool = True) -> dict:
+def build(repo: Path, builds: Path, site_output: Path | None = None, *, hugo: str = "", archive_components: bool = True, published: bool = False) -> dict:
     site = site_output if site_output is not None else builds / 'websites/dev'
     if not (site / 'index.html').is_file():
         raise RuntimeError('Hugo output is missing: build the main CinterForge WebApp first')
@@ -422,7 +442,7 @@ def build(repo: Path, builds: Path, site_output: Path | None = None, *, hugo: st
     old_vendor = site / 'Code/Libs/CinterForgeVendor'
     if old_vendor.exists():
         shutil.rmtree(old_vendor)
-    collection_catalog = stage_collection_catalog(builds, site, required=not archive_components)
+    collection_catalog = stage_collection_catalog(builds, site, required=not archive_components, published=published)
     removed_maps = remove_missing_legacy_vendor_maps(site)
     if removed_maps:
         print(f'[WebApp] Removed {removed_maps} unavailable legacy vendor source-map references', flush=True)
@@ -436,32 +456,51 @@ def build(repo: Path, builds: Path, site_output: Path | None = None, *, hugo: st
     return manifest
 
 
-def verify_collection_catalog(builds: Path, expected: str | None, site: Path | None = None) -> str:
-    """Bind the local stage to canonical bytes, including before atomic promotion."""
-    source = builds / 'Intermediates/Packs/manifest.json'
-    if not source.is_file() or source.is_symlink():
-        raise RuntimeError(f'Canonical Pack catalog missing or invalid: {source}')
-    actual = digest(source)
+def verify_collection_catalog(builds: Path, expected: str | None, site: Path | None = None,
+                              *, published: bool = False) -> str:
+    """Bind the native candidate to its selected owner catalog before promotion."""
+    raw, actual = collection_catalog_bytes(builds, published=published)
+    embedded = hashlib.sha256(raw).hexdigest()
     if expected is not None and actual != expected:
         raise RuntimeError(f'Canonical Pack catalog changed: expected {expected}, got {actual}')
     if site is not None:
         for relative in ('Code/Workspaces/Collection/cinterforge_packs.json',
                          'data/cinterforge_packs.json'):
             target = site / relative
-            if not target.is_file() or target.is_symlink() or digest(target) != actual:
+            if not target.is_file() or target.is_symlink() or digest(target) != embedded:
                 raise RuntimeError(f'Integrated WebApp candidate catalog mismatch: {target}')
     return actual
 
 
+def verify_native_shell(repo: Path, site: Path) -> None:
+    """The native site must contain the actual owner controller, registry and icon sprite."""
+    for name in ('Code/CinterForge.js', 'Code/Workspaces/Workspaces.json'):
+        source, output = repo / 'static' / name, site / name
+        if not output.is_file() or digest(output) != digest(source):
+            raise RuntimeError(f'Integrated WebApp has stale authored shell: {name}')
+    # Match the ID normalization in the existing Hugo sprite partial. Missing
+    # symbols are a broken build even when Hugo returned success.
+    expected = {'icon-' + re.sub(r'[^A-Za-z0-9_-]+', '-', icon.stem).lower()
+                for icon in (repo / 'Assets/svg').glob('*.svg')}
+    html = (site / 'index.html').read_text(encoding='utf-8')
+    actual = set(re.findall(r'<symbol\b[^>]*\bid=["\']([^"\']+)["\']', html))
+    if not expected or not expected <= actual:
+        raise RuntimeError(f'Integrated WebApp icon sprite incomplete: {sorted(expected - actual)}')
+
+
 def build_local(repo: Path, builds: Path, destination: Path, *, hugo: str,
                 collection_catalog_sha256: str | None = None) -> None:
-    """Build the same integrated site without the corporate site or a release ZIP."""
-    import tempfile
+    """Build native development or release from the same authored Hugo site."""
     import subprocess
-    expected = verify_collection_catalog(builds, collection_catalog_sha256)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='webapp-', dir=destination.parent) as temporary:
-        candidate = Path(temporary) / 'WebApp'
+    # Native build-time transaction belongs to the existing Terminal lifecycle.
+    terminal = Path(__file__).resolve().parents[2] / 'CinterForgeTerminal'
+    sys.path.insert(0, str(terminal))
+    from host.lifecycle.development import replace_tree
+    from host.lifecycle.webapp_dependency import BUNDLE, workspace_bundle_files
+    published = destination == builds / BUNDLE
+    expected = verify_collection_catalog(builds, collection_catalog_sha256, published=published)
+
+    def populate(candidate):
         site = candidate / 'websites/dev'
         site.mkdir(parents=True)
         subprocess.run([hugo, '--source', str(repo), '--destination', str(site),
@@ -469,21 +508,23 @@ def build_local(repo: Path, builds: Path, destination: Path, *, hugo: str,
                         '--noBuildLock', '--baseURL', 'http://127.0.0.1:20300/'],
                        cwd=repo, check=True, env=dict(os.environ,
                            HUGO_RESOURCEDIR=str(builds / 'Intermediates/WebApps/HugoResources')))
-        manifest = build(repo, builds, site, hugo=hugo, archive_components=False)
-        verify_collection_catalog(builds, expected, site)
-        if (manifest.get('collection_catalog') or {}).get('sha256') != expected:
+        manifest = build(repo, builds, site, hugo=hugo, archive_components=False,
+                         published=published)
+        verify_collection_catalog(builds, expected, site, published=published)
+        raw, source_digest = collection_catalog_bytes(builds, published=published)
+        if source_digest != expected:
+            raise RuntimeError('Canonical Pack catalog changed during integration')
+        embedded = hashlib.sha256(raw).hexdigest()
+        if (manifest.get('collection_catalog') or {}).get('sha256') != embedded:
             raise RuntimeError('Integrated WebApp candidate catalog receipt mismatch')
-        # A local candidate is usable only after every component has completed.
-        previous = Path(temporary) / 'previous'
-        if destination.exists():
-            destination.rename(previous)
-        try:
-            candidate.rename(destination)
-        except BaseException:
-            if previous.exists():
-                previous.rename(destination)
-            raise
-    print(f'[WebApp] local integrated site: {destination}', flush=True)
+        verify_native_shell(repo, site)
+        if published:
+            from package import write_bundle_manifest
+            write_bundle_manifest(candidate)
+            workspace_bundle_files(candidate)
+
+    replace_tree(destination, populate, scratch=builds / 'Intermediates/WebApps')
+    print(f'[WebApp] native integrated site: {destination}', flush=True)
 
 
 def main() -> int:
@@ -491,7 +532,7 @@ def main() -> int:
     parser.add_argument('--repo-root', type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument('--builds', type=Path)
     parser.add_argument('--site-output', type=Path, help='Fresh Hugo candidate output directory')
-    parser.add_argument('--local-dev', type=Path, help='Local integrated output, no corporate site or release archive')
+    parser.add_argument('--local-dev', type=Path, help='Native integrated output (development or release), no corporate site or release archive')
     parser.add_argument('--collection-catalog-sha256', help='Expected canonical Pack catalog SHA-256 for local integration')
     parser.add_argument('--hugo', required=True, help='Website-owned pinned Hugo executable')
     args = parser.parse_args()
@@ -499,8 +540,9 @@ def main() -> int:
     builds = (args.builds or repo.parent / 'Builds').resolve()
     if args.local_dev is not None:
         destination = args.local_dev.resolve()
-        if destination != builds / 'Intermediates/CinterForgeTerminal/Dev/WebApp':
-            parser.error('Local WebApp output must be the Terminal development intermediate')
+        if destination not in (builds / 'Intermediates/CinterForgeTerminal/Dev/WebApp',
+                               builds / 'WebApps/CinterForgeWebApp/2026'):
+            parser.error('Native WebApp output must be the existing development or release location')
         build_local(repo, builds, destination, hugo=args.hugo,
                     collection_catalog_sha256=args.collection_catalog_sha256)
         return 0

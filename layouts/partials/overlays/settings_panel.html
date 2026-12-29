@@ -377,7 +377,7 @@
               <p class="ucreg-signin-note">Use your existing CinterForge account. Connect external services after signing in.</p>
             </form>
             <section data-ucreg-federation>
-              <h2 data-ucreg-provider-heading>Sign in with a connected service</h2>
+              <h2 data-ucreg-provider-heading>Sign in with a service</h2>
               <p data-ucreg-linked></p>
               <p data-ucreg-provider-status role="status" aria-live="polite">Checking provider availability…</p>
               <label data-ucreg-link-password hidden>Confirm current password to connect <input type="password" autocomplete="current-password"></label>
@@ -388,7 +388,6 @@
                 <button type="button" class="ucreg-provider-button" data-settings-action-row data-ucreg-provider="microsoft" data-order="0" data-label="Microsoft" disabled>{{ partial "sprite.html" (dict "name" "microsoft" "class" "ucreg-provider-logo" "width" "24" "height" "24") }}<span data-slot="center"><span data-ucreg-provider-label>Microsoft</span><small data-ucreg-provider-accounts hidden></small><small data-slot="info">Minecraft Java &amp; Bedrock</small></span><small data-ucreg-provider-badge>Not configured</small></button>
                 <button type="button" class="ucreg-provider-button" data-settings-action-row data-ucreg-provider="steam" data-order="1" data-label="Steam" disabled>{{ partial "sprite.html" (dict "name" "steam" "class" "ucreg-provider-logo" "width" "24" "height" "24") }}<span data-slot="center"><span data-ucreg-provider-label>Steam</span><small data-ucreg-provider-accounts hidden></small><small data-slot="info">Steam &amp; Workshop</small></span><small data-ucreg-provider-badge>Not configured</small></button>
                 <button type="button" class="ucreg-provider-button" data-settings-action-row data-ucreg-provider="apple" data-order="2" data-label="Apple" disabled>{{ partial "sprite.html" (dict "name" "apple" "class" "ucreg-provider-logo" "width" "24" "height" "24") }}<span data-slot="center"><span data-ucreg-provider-label>Apple</span><small data-ucreg-provider-accounts hidden></small><small data-slot="info">iPhone</small></span><small data-ucreg-provider-badge>Not configured</small></button>
-                <button type="button" class="ucreg-provider-button" data-settings-action-row data-ucreg-provider="google" data-order="3" data-label="Google" disabled>{{ partial "sprite.html" (dict "name" "google" "class" "ucreg-provider-logo" "width" "24" "height" "24") }}<span data-slot="center"><span data-ucreg-provider-label>Google</span><small data-ucreg-provider-accounts hidden></small><small data-slot="info">Google Drive</small></span><small data-ucreg-provider-badge>Not configured</small></button>
                 <button type="button" class="ucreg-provider-button" data-settings-action-row data-ucreg-provider="discord" data-order="4" data-label="Discord" disabled>{{ partial "sprite.html" (dict "name" "discord" "class" "ucreg-provider-logo" "width" "24" "height" "24") }}<span data-slot="center"><span data-ucreg-provider-label>Discord</span><small data-ucreg-provider-accounts hidden></small><small data-slot="info">Cinter communications</small></span><small data-ucreg-provider-badge>Not configured</small></button>
                 <button type="button" class="ucreg-provider-button" data-settings-action-row data-ucreg-provider="cloudflare" data-order="5" data-label="Cloudflare" disabled>{{ partial "sprite.html" (dict "name" "cloudflare" "class" "ucreg-provider-logo" "width" "24" "height" "24") }}<span data-slot="center"><span data-ucreg-provider-label>Cloudflare</span><small data-ucreg-provider-accounts hidden></small><small data-slot="info">R2 hosting</small></span><small data-ucreg-provider-badge>Not configured</small></button>
                 <button type="button" class="ucreg-provider-button" data-settings-action-row data-ucreg-provider="interserver" data-order="6" data-label="InterServer" disabled><span data-slot="center"><span data-ucreg-provider-label>InterServer</span><small data-ucreg-provider-accounts hidden></small><small data-slot="info">Minecraft &amp; hosting</small></span><small data-ucreg-provider-badge>Not configured</small></button>
@@ -396,6 +395,7 @@
               </details>
             </section>
           </div>
+          <p data-ucreg-provider-password-notice hidden>This account signs in through its connected services. No CinterForge password is configured.</p>
           <form data-ucreg-password hidden>
             <h2>Change password</h2>
             <label>Current password <input name="current_password" type="password" autocomplete="current-password" required></label>
@@ -436,6 +436,7 @@
                 <form data-ucreg-recovery>
                   <p>Verify the claimant independently before recovery. This changes the password, signs out all sessions and removes all connected sign-in identities, but retains the account ID and licenses.</p>
                   <label>Administrator password <input name="current_password" type="password" autocomplete="current-password" required></label>
+                  <label hidden>Verified login email <input name="email" type="email" autocomplete="off"></label>
                   <label>New user password <input name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required></label>
                   <label>Recovery reason <input name="reason" required maxlength="500"></label>
                   <button type="submit">Recover selected account</button>

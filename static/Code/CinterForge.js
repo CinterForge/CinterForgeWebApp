@@ -1881,7 +1881,7 @@ Cinter.UpdateProfileIdentityUI = function () {
     var steamHash = this.gSteamIdHashed || this.gMachineNameHashed || "";
     if (this.Web.enabled || window.CINTERFORGE_DESKTOP_HOST === true) {
         const account = this.Accounts.state.account;
-        displayName = account?.email || "Signed out";
+        displayName = account ? (account.email || account.display_name || account.cinterforge_id) : "Signed out";
         steamHash = account?.cinterforge_id || "";
     }
 

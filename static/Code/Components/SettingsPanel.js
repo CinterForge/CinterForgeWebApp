@@ -335,7 +335,8 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
                 heading.textContent = 'Minecraft';
                 description.appendChild(heading);
                 const java = document.createElement('div');
-                java.textContent = 'Minecraft Java: ' + (game?.java?.name ? game.java.name + (game.java.source === 'local_server' ? ' (local server)' : '') : 'Log into a Minecraft Java server managed by Terminal');
+                const javaConnected = game?.java?.name && (game.java.source !== 'local_server' || game.java.confirmed === true);
+                java.textContent = 'Minecraft Java: ' + (javaConnected ? game.java.name + (game.java.source === 'local_server' ? ' (local server)' : '') : 'Log into a Minecraft Java server managed by Terminal');
                 description.appendChild(java);
                 const bedrock = document.createElement('div');
                 bedrock.textContent = 'Minecraft Bedrock / Xbox: ' + (game?.bedrock?.name || game?.bedrock?.status || 'Not connected');
@@ -350,6 +351,42 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
                 if (game) actions.appendChild(removal({resource:'minecraft'}, 'Minecraft connection'));
                 row.append(description, actions);
                 list.appendChild(row);
+                const offer = account.java_connection_offer;
+                if (offer) {
+                    const prompt = document.createElement('div');
+                    prompt.className = 'ucreg-identity-row';
+                    const question = document.createElement('span');
+                    question.textContent = offer.replaces && offer.replaces !== offer.name
+                        ? 'Replace Minecraft Java player ' + offer.replaces + ' with ' + offer.name + '?'
+                        : 'Connect Minecraft Java player ' + offer.name + ' to your CinterForge account?';
+                    const choices = document.createElement('div');
+                    for (const [accept, label] of [[true, 'Connect'], [false, 'Not now']]) {
+                        const choice = document.createElement('button');
+                        choice.type = 'button'; choice.className = 'ucreg-retry'; choice.textContent = label;
+                        choice.onclick = async () => {
+                            if (!current() || removing || authorizing) return;
+                            authorizing = true;
+                            try {
+                                await this.UCRegRequest('/api/v1/accounts/minecraft/java/confirm', {offer:offer.id, accept}, account.csrf_token);
+                                await this.RefreshUCRegAccount(root, true);
+                            } catch (error) {
+                                if (current()) status.textContent = error.message;
+                            } finally { authorizing = false; }
+                        };
+                        choices.appendChild(choice);
+                    }
+                    prompt.append(question, choices);
+                    list.appendChild(prompt);
+                    if (this.isVisible?.() && this.section === 'account-federation' && this.shownJavaOffer !== offer.id) {
+                        // Scroll only once, after the list is attached below.
+                        queueMicrotask(() => {
+                            if (current() && prompt.isConnected && this.shownJavaOffer !== offer.id) {
+                                this.shownJavaOffer = offer.id;
+                                prompt.scrollIntoView?.({block:'nearest'});
+                            }
+                        });
+                    }
+                }
             }
             button.after(list);
             identityLists.set(button, list);

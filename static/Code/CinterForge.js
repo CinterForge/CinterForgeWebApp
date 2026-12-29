@@ -1914,11 +1914,20 @@ Cinter.InitializeApplication = function () {
     this.InitializeComponents()
     this.InitializeWorkspaces(() => {
         if (self.Web.enabled || window.CINTERFORGE_DESKTOP_HOST === true) {
+            let promptedJavaOffer = null;
+            const promptJavaConnection = () => {
+                const offer = self.Accounts.state.account?.java_connection_offer;
+                if (window.CINTERFORGE_DESKTOP_HOST !== true || !offer || offer.id === promptedJavaOffer || !window.CinterSettingsPanel) return;
+                promptedJavaOffer = offer.id;
+                window.CinterSettingsPanel.open("account-federation");
+            };
             window.addEventListener("cinterforge-account-changed", () => {
+                promptJavaConnection();
                 self.UpdateProfileIdentityUI();
                 if ((self.Web.enabled && !self.gWebFullAccess) || self.gDesktopAccountPolicy) self.ReconcileWorkspaceAccess();
             });
             // Account state can already have been loaded during workspace setup.
+            promptJavaConnection();
             self.UpdateProfileIdentityUI();
             if ((self.Web.enabled && !self.gWebFullAccess) || self.gDesktopAccountPolicy) self.ReconcileWorkspaceAccess();
             self.Accounts.start();

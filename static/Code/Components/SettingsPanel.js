@@ -489,7 +489,7 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
         const provider = button.dataset.ucregProvider;
         const available = configured.has(provider);
         const isLinked = connected.has(provider);
-        const reason = provider === 'interserver' ? 'Not supported yet' : provider === 'microsoft' ? 'App registration required' : 'Not configured';
+        const reason = provider === 'microsoft' ? 'App registration required' : 'Not configured';
         present(button, available, isLinked, isLinked ? (available ? 'Connect / add account' : 'Connected') : available ? '' : reason);
         if (!available) continue;
         button.disabled = false;

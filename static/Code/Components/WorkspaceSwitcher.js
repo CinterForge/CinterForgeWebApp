@@ -220,7 +220,7 @@
         if (!this.container || document.getElementById(buttonID)) return;
 
         var style = this._style();
-        var displayName = session ? session.label : ({DS: "Design System", Universe: "UCReg", Publish: "Publisher"}[workspaceName] || workspaceName);
+        var displayName = session ? session.label : ({DS: "Design System", Universe: "UCReg", Publish: "CraftMaster"}[workspaceName] || workspaceName);
         var control;
         if (style === "button-group" || style === "label-group") {
             control = document.createElement("button");

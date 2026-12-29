@@ -1502,7 +1502,8 @@ Cinter.InitializedCinterServer = function (callback) {
                         self.gDesktopFullAccess = self.gDesktopDevelopmentAccess &&
                             app_mode.workspace_access === "Full";
                         self.gDesktopEntitlementTest = self.gDesktopDevelopmentAccess && app_mode.test_mode === true;
-                        self.gDesktopAccountPolicy = self.gDesktopDevelopmentAccess && app_mode.account_mode === true;
+                        self.gDesktopAccountPolicy = window.CINTERFORGE_DESKTOP_HOST === true &&
+                            (!self.gDesktopDevelopmentAccess || app_mode.account_mode === true);
                         self._entitlementRevision = app_mode.revision;
                         self.gWorkspaceCapabilities = app_mode.capabilities || {};
                         self.gWebExecutionMode = self.Web.enabled && app_mode.execution_mode === "dev" &&
@@ -1934,7 +1935,8 @@ Cinter.InitializeApplication = function () {
         }
         var self2 = self
         setTimeout(function () {
-            const selection = self2.WorkspaceButtonClicked(self2.gOriginalWorkspacesJSON.current);
+            const initial = self2.gOriginalWorkspacesJSON.current;
+            const selection = self2.WorkspaceButtonClicked(self2.gActiveWorkspaces.includes(initial) ? initial : "Terminal");
             if (new URLSearchParams(window.location.search).get("account") === "1") {
                 Promise.resolve(selection).then(() => {
                     window.CinterSettingsPanel?.openAccountReturn();
@@ -1945,7 +1947,9 @@ Cinter.InitializeApplication = function () {
             }
             if (window.CINTERFORGE_DESKTOP_HOST === true) {
                 Promise.resolve(selection).then(() => {
-                    if (self2.gCurrentWorkspace !== "Terminal" || !window.CinterForgeDesktop?.isVisible()) {
+                    if (self2.gCurrentWorkspace !== "Terminal" ||
+                        (!self2.IsTerminalPlayOnly() && !window.CinterForgeDesktop?.isVisible()) ||
+                        (self2.IsTerminalPlayOnly() && !document.querySelector("#workspace iframe[data-play-only-terminal]"))) {
                         throw new Error("Desktop did not select its Terminal workspace");
                     }
                     window.CinterForgeDesktopStartup?.complete();
@@ -2582,9 +2586,14 @@ Cinter.InitializeWorkspace = function (workspaceName) {
 // Browser workspace previews are not commercial entitlements. Native desktop
 // access retains the account gate; native operations additionally need a real
 // backend capability. Shared workspace metadata is the single navigation list.
+Cinter.IsTerminalPlayOnly = function () {
+    return window.CINTERFORGE_DESKTOP_HOST === true && this.gDesktopAccountPolicy === true;
+};
 Cinter.IsWorkspaceAvailable = function (entry) {
     const desktop = window.CINTERFORGE_DESKTOP_HOST === true;
     const flags = entry.featureFlag || [];
+    const accountPolicy = desktop ? this.gDesktopAccountPolicy : this.Web?.enabled && this.app_mode === "Web" && !this.gWebFullAccess;
+    if (accountPolicy && entry.name !== "Terminal" && this.Accounts.state.status !== "authenticated") return false;
     const full = desktop && this.gDesktopFullAccess &&
         ["Terminal", "Collection", "Cinter", "Forge", "Identifire", "Vault", "Universe", "Code", "Publish", "Media", "Voxel"].includes(entry.name);
     if (!desktop && this.Web?.enabled && this.app_mode === "Web") {
@@ -2611,11 +2620,16 @@ Cinter.ApplyDevelopmentEntitlements = function (snapshot) {
         !Number.isInteger(snapshot.revision) || snapshot.revision <= (this._entitlementRevision ?? -1)) return;
     // gWorkspaces is replaced by InitializeWorkspaces with live instances.
     // The retained master registry is the navigation metadata for this lifetime.
+    const wasPlayOnly = this.IsTerminalPlayOnly();
     this.gDesktopEntitlementTest = snapshot.test_mode === true;
     this.gDesktopAccountPolicy = snapshot.account_mode === true;
     this.gDesktopFullAccess = !this.gDesktopEntitlementTest && !this.gDesktopAccountPolicy;
     this.gDesktopEntitlements = new Set(snapshot.entitlements);
     this.ReconcileWorkspaceAccess();
+    if (wasPlayOnly !== this.IsTerminalPlayOnly()) {
+        window.CinterForgeDesktop?.synchronize();
+        if (this.gCurrentWorkspace === "Terminal") this.WorkspaceButtonClicked("Terminal");
+    }
     this._entitlementRevision = snapshot.revision;
     window.CinterStorePanel?.refreshTestMode();
 };
@@ -2663,6 +2677,12 @@ Cinter.RefreshDevelopmentEntitlements = async function () {
 };
 
 Cinter.RenderSharedWorkspace = function (entry, navigation) {
+    // A re-render also replaces the native content slot, even when it is
+    // not initiated by a workspace button.
+    if (this._craftmasterPaneCleanup) {
+        this._craftmasterPaneCleanup();
+        this._craftmasterPaneCleanup = null;
+    }
     const container = document.getElementById("workspace");
     const panel = document.createElement("section");
     panel.className = "shared-product-workspace";
@@ -2728,13 +2748,14 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
         heading.append(mark, document.createElement("span"));
         heading.children[1].textContent = entry.name;
     };
-    if (entry.name === "Code" || (entry.name === "Terminal" && !nativeHost)) {
+    if (entry.name === "Code" || (entry.name === "Terminal" && (!nativeHost || this.IsTerminalPlayOnly()))) {
         // The owner web app already supplies its own menus and chrome.
         // Do not wrap it in a second title bar or a fake Lobby workspace.
         header.remove();
         const frame = document.createElement("iframe");
         frame.className = "shared-product-workspace__tool";
         frame.title = entry.name === "Code" ? "CinterForge Code" : "CinterForge Terminal";
+        if (entry.name === "Terminal") frame.dataset.playOnlyTerminal = "true";
         frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-downloads");
         frame.src = new URL(entry.tools[0].route, window.location.href).href;
         body.appendChild(frame);
@@ -2891,11 +2912,115 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
         }
         let adminURL = "";
         const destinations = {map:"", site:"", game:""};
+        let onlineHost = "", onlineSelected = false, onlineAdmin = "";
+        const hostedAdminURL = host => {
+            if (!/^(?:0|[1-9][0-9]{0,2})(?:\.(?:0|[1-9][0-9]{0,2})){3}$/.test(host)) return "";
+            try { const url = new URL("https://" + host + "/admin/"); return url.hostname === host ? url.href : ""; }
+            catch (_) { return ""; }
+        };
+        // The remote server retains its own first-party TLS session. Its actual
+        // Admin document occupies the existing content slot through the native
+        // shell; it never receives the local document's privileged bridges.
+        const hostedInventory = new Map();
+        let hostedPaneURL = "", hostedSessionURL = "", paneSignature = "", paneFailed = false;
+        let hostedAccountID = this.Accounts?.state?.account?.cinterforge_id || "";
+        const paneAction = request => typeof window.cinterHostedAdmin === "function"
+            ? window.cinterHostedAdmin(request) : Promise.resolve("Native hosted Admin is not available on this platform");
+        const publishInventory = () => {
+            if (!current() || !frame.contentWindow || !adminURL || frame.src !== adminURL) return;
+            frame.contentWindow.postMessage({type:"cinterforge-admin-hosted-inventory", servers:[...hostedInventory.values()]}, "http://127.0.0.1:20330");
+        };
+        const syncHostedPane = () => {
+            if (!current() || !hostedPaneURL || paneFailed) return;
+            const rect = frame.getBoundingClientRect();
+            // Native sibling views cannot sit under HTML dialogs or popovers.
+            // Hide the remote view while the existing shell overlay is open.
+            const overlay = document.body.matches('[data-settings-panel-open],[data-store-panel-open],[data-help-panel-open]') ||
+                document.querySelector('dialog[open], [data-role="panel"][data-open="true"]');
+            const x = Math.max(0, rect.left), y = Math.max(0, rect.top);
+            const width = Math.min(innerWidth, rect.right) - x, height = Math.min(innerHeight, rect.bottom) - y;
+            const request = overlay || document.hidden || !frame.isConnected || width <= 0 || height <= 0
+                ? {action:"hide"} : {action:"show",url:hostedPaneURL,x,y,width,height,viewportWidth:innerWidth,viewportHeight:innerHeight};
+            const signature = JSON.stringify(request);
+            if (signature === paneSignature) return;
+            paneSignature = signature;
+            paneAction(request).then(result => {
+                if (current() && hostedPaneURL && paneSignature === signature && result !== "ok") hostedPaneError();
+            }).catch(() => { if (current() && hostedPaneURL && paneSignature === signature) hostedPaneError(); });
+        };
+        const hostedPaneError = event => {
+            if (!current() || !hostedPaneURL) return;
+            paneFailed = true;
+            hostedSessionURL = "";
+            hostedInventory.clear();
+            publishInventory();
+            void paneAction({action:"close"});
+            status.hidden = false;
+            status.textContent = (typeof event?.detail === "string" ? event.detail : "Hosted Admin could not be displayed securely in this workspace.") + " Use Back to return to Worlds.";
+        };
+        const receiveHostedInventory = event => {
+            if (!current()) return;
+            const data = event.detail;
+            if (!data || typeof data.url !== "string") return;
+            let host;
+            try { host = new URL(data.url).hostname; } catch (_) { return; }
+            if (data.url !== hostedAdminURL(host) || data.url !== hostedSessionURL) return;
+            if (data.authorized === true && Array.isArray(data.worlds)) hostedInventory.set(host, {host,worlds:data.worlds});
+            else hostedInventory.delete(host);
+            publishInventory();
+        };
+        const hideHostedPane = ({refresh = false} = {}) => {
+            const url = hostedPaneURL;
+            hostedPaneURL = ""; paneSignature = ""; paneFailed = false;
+            frame.style.opacity = "";
+            if (url) {
+                void paneAction({action:"hide"});
+                if (refresh) void paneAction({action:"inventory",url});
+            }
+        };
+        const paneResize = typeof ResizeObserver === "function" ? new ResizeObserver(syncHostedPane) : null;
+        paneResize?.observe(frame);
+        const paneOverlay = new MutationObserver(syncHostedPane);
+        paneOverlay.observe(document.body, {subtree:true, attributes:true, attributeFilter:["data-settings-panel-open","data-store-panel-open","data-help-panel-open","data-open","open","hidden","class","style"]});
+        window.addEventListener("resize", syncHostedPane);
+        window.addEventListener("scroll", syncHostedPane, true);
+        document.addEventListener("visibilitychange", syncHostedPane);
+        window.addEventListener("cinterforge-hosted-inventory", receiveHostedInventory);
+        window.addEventListener("cinterforge-hosted-pane-error", hostedPaneError);
+        frame.addEventListener("load", publishInventory);
+        this._craftmasterPaneCleanup = () => {
+            hideHostedPane();
+            void paneAction({action:"close"});
+            hostedInventory.clear();
+            paneResize?.disconnect(); paneOverlay.disconnect();
+            window.removeEventListener("resize",syncHostedPane);
+            window.removeEventListener("scroll",syncHostedPane,true);
+            document.removeEventListener("visibilitychange",syncHostedPane);
+            window.removeEventListener("cinterforge-hosted-inventory",receiveHostedInventory);
+            window.removeEventListener("cinterforge-hosted-pane-error",hostedPaneError);
+        };
+        const openOnlineAdmin = () => {
+            if (!onlineAdmin) return;
+            if (!nativeHost) { window.location.assign(onlineAdmin); return; }
+            if (typeof window.cinterHostedAdmin !== "function") {
+                status.textContent = "Embedded hosted Admin is not supported by this native platform yet."; status.hidden = false; return;
+            }
+            navigate(onlineAdmin,"admin",true);
+        };
+        const publicWorldURL = (value, host, mode) => {
+            if (!/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(host)) return "";
+            try {
+                const url = new URL(value), path = decodeURIComponent(url.pathname);
+                if (url.origin !== "http://"+host+":20330" || url.username || url.password || url.search || url.hash || path.includes("\\") || path.split("/").some(part=>part==="." || part==="..")) return "";
+                const allowed = mode === "map" ? /^\/(?:published\/[^/]+\/Output\/[^/]+\.htm|atlas\/[a-f0-9]{24}\/(?:live\/|Worlds\/[^/]+\/[^/]+\.htm))$/.test(path) : mode === "site" && path === "/";
+                return allowed ? url.href : "";
+            } catch (_) { return ""; }
+        };
         const setMode = mode => Object.entries(modeButtons).forEach(([key, control]) => control.setAttribute("aria-pressed", String(key === mode)));
         // The Admin inventory provides the actual Atlas and built Story outputs.
         for (const mode of Object.keys(destinations)) modeButtons[mode].onclick = async () => {
             if (destinations[mode]) { navigate(destinations[mode], mode); return; }
-            if (mode === "map" || !nativeHost) return;
+            if (onlineSelected || mode === "map" || !nativeHost) return;
             const headers = {"Content-Type":"application/json"};
             const token = document.documentElement.dataset.cphToken;
             if (token) headers["X-CPH-Token"] = token;
@@ -2911,8 +3036,52 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
         back.className = forward.className = "filter-chip media-workspace__mode";
         actions.append(back, forward);
         const history = []; let index = -1;
-        const show = () => { const item = history[index], destination = new URL(item.url); setMode(item.mode); frame.src = destination.href; status.hidden = true; back.disabled = index <= 0; forward.disabled = index >= history.length - 1; };
-        const navigate = (url, mode) => { if (history[index]?.url === url) return; const path = new URL(url).pathname; mode ||= path.startsWith("/story-game/") ? "game" : path.startsWith("/story-site/") ? "site" : path.startsWith("/atlas/") ? "map" : "admin"; history.splice(index + 1); history.push({url,mode}); index = history.length - 1; show(); };
+        const show = () => {
+            const item = history[index], destination = new URL(item.url);
+            setMode(item.mode);
+            frame.hidden = false;
+            status.hidden = true;
+            if (item.hosted) {
+                if (hostedSessionURL && hostedSessionURL !== destination.href) {
+                    // The native pane owns one authenticated hosted session.
+                    // Discard the previous server's private projection when
+                    // that session is replaced, not just when a card is removed.
+                    hostedInventory.clear(); publishInventory();
+                }
+                hostedPaneURL = hostedSessionURL = destination.href; paneSignature = ""; paneFailed = false;
+                frame.style.opacity = "0";
+                syncHostedPane();
+            } else {
+                hideHostedPane({refresh:true});
+                if (destination.origin === "http://127.0.0.1:20330" || destination.origin === window.location.origin) frame.removeAttribute("sandbox");
+                else frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
+                if (frame.src !== destination.href) frame.src = destination.href;
+                publishInventory();
+            }
+            back.disabled = index <= 0; forward.disabled = index >= history.length - 1;
+        };
+        // A blocked frame can leave the previous Admin document visible even
+        // though Map is selected. Report the real policy failure instead.
+        if (this._craftmasterFramePolicyHandler) window.removeEventListener("securitypolicyviolation", this._craftmasterFramePolicyHandler);
+        this._craftmasterFramePolicyHandler = event => {
+            const item = history[index];
+            if (!current() || !item || !["frame-src", "child-src"].includes(event.effectiveDirective)) return;
+            try {
+                const target = new URL(item.url), blocked = new URL(event.blockedURI);
+                // Route an older Atlas Admin link into the same hosted pane,
+                // rather than trying to authenticate in its cross-site frame.
+                if (item.mode === "map" && onlineAdmin && blocked.origin === new URL(onlineAdmin).origin) {
+                    openOnlineAdmin();
+                    return;
+                }
+                if (target.origin !== blocked.origin) return;
+                frame.hidden = true;
+                status.textContent = "CraftMaster " + item.mode + " blocked by the desktop frame policy (" + target.origin + ").";
+                status.hidden = false;
+            } catch (_) { /* Not a URL for the active CraftMaster frame. */ }
+        };
+        window.addEventListener("securitypolicyviolation", this._craftmasterFramePolicyHandler);
+        const navigate = (url, mode, hosted = false) => { if (history[index]?.url === url && history[index]?.hosted === hosted) { if (hosted && paneFailed) show(); return; } const path = new URL(url).pathname; mode ||= path.startsWith("/story-game/") ? "game" : path.startsWith("/story-site/") ? "site" : path.startsWith("/atlas/") ? "map" : "admin"; history.splice(index + 1); history.push({url,mode,hosted}); index = history.length - 1; show(); };
         back.disabled = forward.disabled = true;
         back.onclick = () => { if (index > 0) { index--; show(); } };
         forward.onclick = () => { if (index + 1 < history.length) { index++; show(); } };
@@ -2940,6 +3109,7 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
                 if (!frame.parentNode) body.appendChild(frame);
                 history.length = 0; index = -1;
                 adminURL = url.href;
+                onlineHost = ""; onlineSelected = false; onlineAdmin = ""; button.title = "Local CraftMaster Admin";
                 for (const mode of Object.keys(destinations)) { destinations[mode] = ""; modeButtons[mode].disabled = mode === "map" || !nativeHost; }
                 navigate(adminURL); status.hidden = true;
             } catch (error) {
@@ -2947,18 +3117,54 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
             } finally { pending = false; button.disabled = false; }
         };
         if (this._publishNavigationHandler) window.removeEventListener("message", this._publishNavigationHandler);
+        const sendDiscordState = () => {
+            if (!current() || !frame.contentWindow) return;
+            const account = this.Accounts?.state;
+            if (!account) return;
+            const linked = account.status === "authenticated" && account.account?.connected_providers?.includes("discord") === true;
+            frame.contentWindow.postMessage({type:"cinterforge-admin-discord-state", status:account.status, linked}, "http://127.0.0.1:20330");
+        };
         this._publishNavigationHandler = event => {
             if (!current() || event.origin !== "http://127.0.0.1:20330" || event.source !== frame.contentWindow) return;
+            if (event.data?.type === "cinterforge-admin-discord") {
+                sendDiscordState();
+                return;
+            }
+            if (event.data?.type === "cinterforge-admin-discord-connect") {
+                window.CinterSettingsPanel?.open("account-federation");
+                return;
+            }
+            if (event.data?.type === "cinterforge-admin-open-server") {
+                if (onlineAdmin && event.data.url === onlineAdmin) openOnlineAdmin();
+                return;
+            }
+            if (event.data?.type === "cinterforge-admin-hosted-inventory-request") {
+                publishInventory();
+                if (hostedSessionURL) void paneAction({action:"inventory",url:hostedSessionURL});
+                return;
+            }
+            if (event.data?.type === "cinterforge-admin-online-map") {
+                const target=publicWorldURL(event.data.url, onlineHost, "map");
+                if(target && event.data.hostname===onlineHost && target===destinations.map) navigate(target,"map");
+                return;
+            }
             if (event.data?.type === "cinterforge-admin-world") {
+                if (hostedPaneURL) return;
+                onlineHost=typeof event.data.online_host==="string" ? event.data.online_host : "";
+                onlineSelected=event.data.online_selected===true || Boolean(onlineHost);
+                onlineAdmin=onlineSelected && event.data.admin === hostedAdminURL(onlineHost) ? event.data.admin : "";
+                button.disabled=onlineSelected && !onlineAdmin;
+                button.title=onlineSelected ? (onlineAdmin ? "Open full hosted Admin here" : "Hosted Admin unavailable: no server IP") : "Local CraftMaster Admin";
                 for (const [mode, field, prefix] of [["map","map","atlas"],["site","website","story-site"],["game","game","story-game"]]) {
                     let target = "";
-                    try {
+                    if(onlineSelected) target=mode === "map" ? publicWorldURL(event.data[field],onlineHost,mode) : "";
+                    else try {
                         const url = new URL(event.data[field] || "", event.origin);
                         if (url.origin === event.origin && !url.username && !url.password && new RegExp("^/" + prefix + "/[a-f0-9]{24}/").test(url.pathname)) target = url.href;
                     } catch (_) { }
                     destinations[mode] = target;
-                    modeButtons[mode].disabled = (mode === "map" || !nativeHost) && !target;
-                    modeButtons[mode].title = target ? "Current " + mode : mode === "map" ? "No Atlas for the current world" : "Open current Code Story output";
+                    modeButtons[mode].disabled = (onlineSelected || mode === "map" || !nativeHost) && !target;
+                    modeButtons[mode].title = target ? "Current " + mode : onlineSelected ? "Not available for this online world" : mode === "map" ? "No Atlas for the current world" : "Open current Code Story output";
                 }
                 return;
             }
@@ -2970,7 +3176,18 @@ Cinter.RenderSharedWorkspace = function (entry, navigation) {
             } catch (_) { /* Ignore malformed navigation requests. */ }
         };
         window.addEventListener("message", this._publishNavigationHandler);
-        button.onclick = () => adminURL ? navigate(adminURL) : open();
+        if (this._craftmasterAccountHandler) window.removeEventListener("cinterforge-account-changed", this._craftmasterAccountHandler);
+        this._craftmasterAccountHandler = () => {
+            const accountID = this.Accounts?.state?.status === "authenticated" ? this.Accounts.state.account?.cinterforge_id || "" : "";
+            if (accountID !== hostedAccountID || !accountID) {
+                hideHostedPane(); hostedSessionURL = ""; hostedInventory.clear(); void paneAction({action:"close"}); publishInventory();
+                if (adminURL && history[index]?.hosted) { history.length = 0; index = -1; navigate(adminURL,"admin"); }
+            }
+            hostedAccountID = accountID;
+            sendDiscordState();
+        };
+        window.addEventListener("cinterforge-account-changed", this._craftmasterAccountHandler);
+        button.onclick = () => onlineSelected ? openOnlineAdmin() : adminURL ? navigate(adminURL) : open();
         return open();
     }
     const frame = document.createElement("iframe");
@@ -3050,6 +3267,18 @@ Cinter.WorkspaceButtonClicked = function (buttonName) {
     }
     const navigation = (this._workspaceNavigation || 0) + 1;
     this._workspaceNavigation = navigation;
+    if (this._craftmasterPaneCleanup) {
+        this._craftmasterPaneCleanup();
+        this._craftmasterPaneCleanup = null;
+    }
+    if (this._craftmasterAccountHandler) {
+        window.removeEventListener("cinterforge-account-changed", this._craftmasterAccountHandler);
+        this._craftmasterAccountHandler = null;
+    }
+    if (this._craftmasterFramePolicyHandler) {
+        window.removeEventListener("securitypolicyviolation", this._craftmasterFramePolicyHandler);
+        this._craftmasterFramePolicyHandler = null;
+    }
     //This is making first launch not work....hmmm.... falco
     // // Check to see that the clicked button is not the current workspace
     // const current = (this.gCurrentWorkspaceName || '').trim().toLowerCase();
@@ -3113,7 +3342,8 @@ Cinter.WorkspaceButtonClicked = function (buttonName) {
 
     this.gOriginalWorkspacesJSON.current = buttonName;  // e.g., buttonName = "Universe"
 
-    const nativeWorkspace = desktop && desktop.isNativeWorkspace(buttonName);
+    const nativeWorkspace = desktop && desktop.isNativeWorkspace(buttonName) &&
+        !(buttonName === "Terminal" && this.IsTerminalPlayOnly());
     const entry = (this.gOriginalWorkspacesJSON.workspaces || []).find(item => item.name === buttonName);
     const sharedWorkspace = !nativeWorkspace && entry && entry.sharedWorkspace;
     const contentWorkspace = entry && entry.viewOf || buttonName;

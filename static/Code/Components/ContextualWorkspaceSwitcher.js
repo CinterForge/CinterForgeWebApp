@@ -101,7 +101,7 @@
     };
 
     ContextualWorkspaceSwitcher.prototype.displayName = function (name) {
-        return ({ Universe: "UCReg", Publish: "Publisher" })[name] || name;
+        return ({ Universe: "UCReg", Publish: "CraftMaster" })[name] || name;
     };
 
     ContextualWorkspaceSwitcher.prototype.currentName = function () {

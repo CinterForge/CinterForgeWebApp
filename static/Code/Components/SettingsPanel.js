@@ -332,18 +332,19 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
                 row.className = 'ucreg-identity-row';
                 const description = document.createElement('span');
                 const heading = document.createElement('strong');
-                heading.textContent = 'Minecraft (separately authorized Xbox account)';
+                heading.textContent = 'Minecraft';
                 description.appendChild(heading);
-                for (const [key,label] of [['java','Minecraft Java'],['bedrock','Minecraft Bedrock / Xbox']]) {
-                    const line = document.createElement('div');
-                    line.textContent = label + ': ' + (game?.[key]?.name || game?.[key]?.status || 'Not connected');
-                    description.appendChild(line);
-                }
+                const java = document.createElement('div');
+                java.textContent = 'Minecraft Java: ' + (game?.java?.name ? game.java.name + (game.java.source === 'local_server' ? ' (local server)' : '') : 'Log into a Minecraft Java server managed by Terminal');
+                description.appendChild(java);
+                const bedrock = document.createElement('div');
+                bedrock.textContent = 'Minecraft Bedrock / Xbox: ' + (game?.bedrock?.name || game?.bedrock?.status || 'Not connected');
+                description.appendChild(bedrock);
                 const actions = document.createElement('div');
                 gameButton = document.createElement('button');
                 gameButton.type = 'button';
                 gameButton.className = 'ucreg-retry';
-                gameButton.textContent = game?.java?.name && game?.bedrock?.name ? 'Change Minecraft account' : 'Connect Minecraft';
+                gameButton.textContent = game?.bedrock?.name ? 'Change Bedrock account' : 'Connect Bedrock';
                 gameButton.disabled = !available;
                 actions.appendChild(gameButton);
                 if (game) actions.appendChild(removal({resource:'minecraft'}, 'Minecraft connection'));

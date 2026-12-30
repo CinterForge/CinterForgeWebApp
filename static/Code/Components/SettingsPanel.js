@@ -60,6 +60,10 @@ AccountSettings.prototype.bind = function (root) {
     const signout = root.querySelector('[data-ucreg-logout]');
     form.addEventListener('submit', async event => {
         event.preventDefault();
+        if (this.ucRegAuthorization) {
+            root.querySelector('[data-ucreg-account-status]').textContent = 'Complete or cancel the current service authorization first.';
+            return;
+        }
         const button = form.querySelector('button');
         button.disabled = true;
         try {
@@ -71,6 +75,10 @@ AccountSettings.prototype.bind = function (root) {
     });
     root.querySelector('[data-ucreg-retry-account]').addEventListener('click', () => this.RefreshUCRegAccount(root, true));
     signout.addEventListener('click', async () => {
+        if (this.ucRegAuthorization) {
+            root.querySelector('[data-ucreg-account-status]').textContent = 'Complete or cancel the current service authorization first.';
+            return;
+        }
         try {
             await this.gCinter.Accounts.logout();
             this.ucRegSession = null;
@@ -253,6 +261,20 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
     const password = panel.querySelector('[data-ucreg-link-password]');
     const input = password.querySelector('input');
     const status = panel.querySelector('[data-ucreg-provider-status]');
+    const cancelAuthorization = panel.querySelector('[data-ucreg-cancel-authorization]');
+    const showAuthorization = () => {
+        const attempt = this.ucRegAuthorization;
+        cancelAuthorization.hidden = !attempt;
+        cancelAuthorization.disabled = !!attempt?.cancelRequested || !!attempt?.finishing;
+        if (attempt) status.textContent = attempt.message;
+    };
+    cancelAuthorization.onclick = () => {
+        const attempt = this.ucRegAuthorization;
+        if (!attempt || attempt.cancelRequested || attempt.finishing) return;
+        attempt.cancelRequested = true;
+        attempt.message = 'Cancelling authorization…';
+        showAuthorization();
+    };
     const heading = panel.querySelector('[data-ucreg-provider-heading]');
     const linked = panel.querySelector('[data-ucreg-linked]');
     const active = panel.querySelector('[data-ucreg-provider-buttons]');
@@ -274,7 +296,7 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
         const reset = () => { remove.textContent = 'Remove'; cancel.hidden = true; };
         cancel.onclick = () => { reset(); status.textContent = ''; };
         remove.onclick = async () => {
-            if (!current() || removing || authorizing) return;
+            if (!current() || removing || authorizing || this.ucRegAuthorization) return;
             if (cancel.hidden) {
                 remove.textContent = 'Confirm removal';
                 cancel.hidden = false;
@@ -369,7 +391,7 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
                         const choice = document.createElement('button');
                         choice.type = 'button'; choice.className = 'ucreg-retry'; choice.textContent = label;
                         choice.onclick = async () => {
-                            if (!current() || removing || authorizing) return;
+                            if (!current() || removing || authorizing || this.ucRegAuthorization) return;
                             authorizing = true;
                             try {
                                 await this.UCRegRequest('/api/v1/accounts/minecraft/java/confirm', {offer:offer.id, accept}, account.csrf_token);
@@ -411,13 +433,14 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
     }
     details.hidden = !!account || controls.every(button => connected.has(button.dataset.ucregProvider));
     status.textContent = ready ? 'Checking provider availability…' : state.status === 'offline' ? 'Provider availability could not be checked. Reconnect to try again.' : 'Checking account…';
+    showAuthorization();
     if (!ready) return;
     let result;
     try {
         result = await this.UCRegRequest('/api/v1/auth/providers');
         if (!Array.isArray(result.providers)) throw new Error('Invalid provider response');
     } catch (_) {
-        if (current()) status.textContent = 'Provider availability could not be checked. Reopen Account to try again.';
+        if (current() && !this.ucRegAuthorization) status.textContent = 'Provider availability could not be checked. Reopen Account to try again.';
         return;
     }
     if (!current()) return;
@@ -425,7 +448,7 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
     let requiresConfirmation = !!account && result.link_confirmation_required !== false;
     const enabled = [];
     const authorize = (button, provider, resource) => async () => {
-            if (!current() || button.disabled || removing || authorizing) return;
+            if (!current() || button.disabled || removing || authorizing || this.ucRegAuthorization) return;
             if (requiresConfirmation && !input.value) {
                 if (account?.password_configured === false) {
                     status.textContent = 'Sign out and sign in again with a connected service before connecting another service.';
@@ -438,7 +461,17 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
             }
             const hasConfirmation = requiresConfirmation && !!input.value;
             authorizing = true;
+            const native = window.CINTERFORGE_DESKTOP_HOST === true;
+            // A native authorization belongs to the Settings controller, not
+            // a particular render. Focus/periodic account refreshes and closing
+            // and reopening Settings must not abandon its one-use claim.
+            const attempt = native ? this.ucRegAuthorization = {
+                message: 'Opening authorization in your browser…',
+                cancelRequested: false, finishing: false
+            } : null;
+            let outcome = '', refreshProviders = false;
             enabled.forEach(control => { control.disabled = true; });
+            if (attempt) showAuthorization();
             try {
                 const pending = this.UCRegRequest('/api/v1/auth/start', {
                     provider, mode:account ? 'link' : 'login',
@@ -447,32 +480,45 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
                 }, account?.csrf_token);
                 input.value = '';
                 const response = await pending;
-                if (!current()) return;
+                if (!native && !current()) return;
                 requiresConfirmation = false;
                 password.hidden = true;
-                if (window.CINTERFORGE_DESKTOP_HOST === true) {
+                if (attempt) {
                     if (!/^[A-Za-z0-9_-]{64}$/.test(response.claim || '')) throw new Error('Invalid browser sign-in response');
-                    status.textContent = 'Complete authorization in your browser, then return to Terminal. Reopen Account to retry if you cancel.';
+                    if (!attempt.cancelRequested) attempt.message = 'Complete authorization in your browser. Terminal will update automatically. Cancel here if you want to try another service.';
+                    showAuthorization();
                     const expires = Date.now() + 600000;
-                    while (current() && Date.now() < expires) {
-                        await new Promise(resolve => setTimeout(resolve, 1000));
-                        if (!current()) return;
-                        const result = await this.UCRegRequest('/api/v1/auth/native/claim', {claim:response.claim});
+                    while (Date.now() < expires) {
+                        if (!attempt.cancelRequested) await new Promise(resolve => setTimeout(resolve, 1000));
+                        // Serialize polling and cancellation; never race two
+                        // requests for the same one-use claim.
+                        const cancel = attempt.cancelRequested;
+                        const result = await this.UCRegRequest('/api/v1/auth/native/claim', {claim:response.claim, ...(cancel ? {cancel:true} : {})});
                         if (result.status === 'complete') {
+                            attempt.finishing = true;
+                            attempt.message = 'Authorization completed. Updating account…';
+                            showAuthorization();
+                            refreshProviders = true;
                             await this.RefreshUCRegAccount(root, true);
+                            outcome = attempt.cancelRequested ? 'Authorization completed before cancellation.' : 'Authorization completed.';
                             return;
                         }
-                        if (result.status !== 'pending') throw new Error('Invalid authorization result');
+                        if (result.status === 'cancelled' && cancel) {
+                            outcome = 'Authorization cancelled. Choose a service to try again.';
+                            return;
+                        }
+                        if (result.status !== 'pending' || cancel) throw new Error('Invalid authorization result');
                     }
-                    if (current()) throw new Error('Browser authorization expired. Try again.');
+                    throw new Error('Browser authorization expired. Try again.');
                 } else {
                     try { window.sessionStorage.setItem('Cinter.Account.ReturnSection', this.section); } catch (_) {}
                     window.location.assign(response.url);
                 }
             } catch (error) {
-                if (!current()) return;
+                if (!attempt && !current()) return;
+                outcome = error.message;
                 input.value = '';
-                status.textContent = error.message;
+                status.textContent = outcome;
                 if (account && (error.status === 428 || (error.status === 401 && hasConfirmation && error.message === 'Incorrect CinterForge password'))) {
                     requiresConfirmation = true;
                     if (account.password_configured !== false) {
@@ -482,8 +528,21 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
                 } else if (error.status === 401 && account) {
                     await this.RefreshUCRegAccount(root, true);
                 }
-                if (current()) enabled.forEach(control => { control.disabled = false; });
-            } finally { authorizing = false; }
+            } finally {
+                authorizing = false;
+                if (attempt && this.ucRegAuthorization === attempt) {
+                    this.ucRegAuthorization = null;
+                    showAuthorization();
+                    if (root.isConnected && (!current() || refreshProviders)) {
+                        await this.RenderUCRegProviders(root, this.gCinter.Accounts.state);
+                    } else if (current()) {
+                        enabled.forEach(control => { control.disabled = false; });
+                    }
+                    if (root.isConnected && !this.ucRegAuthorization && outcome) status.textContent = outcome;
+                } else if (!native && current() && outcome) {
+                    enabled.forEach(control => { control.disabled = false; });
+                }
+            }
     };
     for (const button of controls) {
         const provider = button.dataset.ucregProvider;
@@ -492,11 +551,12 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
         const reason = provider === 'microsoft' ? 'App registration required' : 'Not configured';
         present(button, available, isLinked, isLinked ? (available ? 'Connect / add account' : 'Connected') : available ? '' : reason);
         if (!available) continue;
-        button.disabled = false;
+        button.disabled = !!this.ucRegAuthorization;
         enabled.push(button);
         button.onclick = authorize(button, provider);
     }
     if (gameButton && configured.has('microsoft')) {
+        gameButton.disabled = !!this.ucRegAuthorization;
         enabled.push(gameButton);
         gameButton.onclick = authorize(gameButton, 'microsoft', 'minecraft');
     }
@@ -507,6 +567,7 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
     if (account && !configured.has('microsoft')) {
         status.textContent += (status.textContent ? ' ' : '') + 'Microsoft sign-in requires the CinterForge Microsoft application registration.';
     }
+    showAuthorization();
 };
 
 AccountSettings.prototype.RefreshUCRegUsers = async function (root) {

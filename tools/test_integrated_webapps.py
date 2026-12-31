@@ -560,6 +560,67 @@ class StoreOverlayContract(unittest.TestCase):
         self.assertNotIn('Store', registry)
         self.assertFalse((repo / 'static/Code/Workspaces/Store').exists())
 
+    def test_terminal_downloads_and_native_update_indicator(self):
+        import html, shutil
+        repo = Path(__file__).resolve().parents[1]
+        template = (repo / 'layouts/partials/overlays/store_panel.html').read_text()
+        self.assertLess(template.index('data-store-terminal>'), template.index('data-store-hero>'))
+        self.assertIn('if not .Site.Params.publicproduction', template)
+        self.assertIn('printf "%s/beta"', template)
+        for file in ('CinterForgeTerminal-mac.dmg', 'CinterForgeTerminal-win-msi.zip', 'CinterForgeTerminal-linux.zip'):
+            self.assertIn(file, template)
+        for logo in ('Assets/svg/apple.svg', 'Assets/svg/microsoft.svg', 'static/Code/Libs/FileTree/images/linux.png'):
+            self.assertTrue((repo / logo).is_file())
+        executable = shutil.which('chromium') or shutil.which('chromium-browser')
+        if not executable: self.skipTest('Chromium unavailable')
+        try: from playwright.sync_api import sync_playwright
+        except ImportError: self.skipTest('Playwright unavailable')
+        catalog = html.escape((repo / 'data/store.json').read_text(), quote=True)
+        # Exercise the real component script in Chromium with a minimal shell
+        # and a synthetic native distribution reply. Full Hugo and native
+        # application acceptance remain separate lifecycle gates.
+        markup = f'<dialog data-store-panel data-store-catalog="{catalog}">' + """
+          <div data-store-surface><span data-store-status></span><span data-store-count></span>
+          <span data-store-total></span><span data-store-mode></span>
+          <button data-store-action="home"></button><button data-store-action="cart"></button>
+          <button data-store-action="close"></button><div data-store-scroll>
+          <section data-store-home><article data-store-terminal><small data-store-terminal-channel></small>
+          <a data-store-terminal-platform="mac" href="#">macOS</a>
+          <a data-store-terminal-platform="win" href="#">Windows</a>
+          <a data-store-terminal-platform="linux" href="#">Linux</a>
+          <p data-store-terminal-status hidden></p></article></section><section data-store-view hidden></section>
+          </div></div></dialog>"""
+        with sync_playwright() as engine:
+            browser = engine.chromium.launch(executable_path=executable, args=['--no-sandbox'], timeout=10000)
+            try:
+                page = browser.new_page()
+                page.set_content(markup)
+                page.evaluate("""() => {
+                    window.CINTERFORGE_DESKTOP_HOST = true;
+                    window.distributionRequests = [];
+                    window.fetch = async (path, options) => {
+                        window.distributionRequests.push({path, method: options.method || 'GET'});
+                        return {ok: true, json: async () => ({channel: 'release', platform: 'mac', update: 'available',
+                            message: 'Installed 2026.11.23 · Published 2026.12.31 · Update available',
+                            downloads: {mac: 'https://cinterforge.ucreg.io/CinterForgeTerminal/Distribution/CinterForgeTerminal-mac.dmg',
+                                win: 'https://cinterforge.ucreg.io/CinterForgeTerminal/Distribution/CinterForgeTerminal-win-msi.zip',
+                                linux: 'https://cinterforge.ucreg.io/CinterForgeTerminal/Distribution/CinterForgeTerminal-linux.zip'}})};
+                    };
+                }""")
+                page.add_script_tag(path=str(repo / 'static/Code/Components/StorePanel.js'))
+                page.evaluate('window.CinterStorePanel.open()')
+                status = page.locator('[data-store-terminal-status]')
+                status.wait_for(state='visible')
+                page.wait_for_function("document.querySelector('[data-store-terminal-status]').dataset.update === 'available'")
+                self.assertIn('Update available', status.inner_text())
+                self.assertEqual(page.locator('[data-store-terminal-channel]').inner_text(), 'Production builds')
+                mac = page.locator('[data-store-terminal-platform="mac"]')
+                self.assertEqual(mac.get_attribute('data-installed'), 'true')
+                mac.click()
+                self.assertEqual(page.evaluate('window.distributionRequests.at(-1)'),
+                                 {'path': '/api/terminal/distribution/download/mac', 'method': 'POST'})
+            finally: browser.close()
+
     def test_cart_bundle_deduplication_and_global_command(self):
         import subprocess
         repo = Path(__file__).resolve().parents[1]

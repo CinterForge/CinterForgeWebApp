@@ -16,12 +16,30 @@
   </header>
   <div data-store-scroll>
     <section data-store-home>
+      {{ $terminal := $catalog.products.terminal }}
+      {{ $distribution := "https://cinterforge.ucreg.io/CinterForgeTerminal/Distribution" }}
+      {{ if not .Site.Params.publicproduction }}{{ $distribution = printf "%s/beta" $distribution }}{{ end }}
+      <article data-store-card data-store-family="terminal" data-store-terminal>
+        <img src="./{{ $terminal.image }}" alt="">
+        <div><h2>{{ $terminal.name }}</h2><p>{{ $terminal.desc }}</p><small data-store-terminal-channel>{{ if .Site.Params.publicproduction }}Production builds{{ else }}Staging builds{{ end }}</small></div>
+        <strong data-store-terminal-price>Free</strong>
+        <div data-store-terminal-downloads>
+          {{ range slice (dict "id" "mac" "name" "macOS" "arch" "Apple silicon" "file" "CinterForgeTerminal-mac.dmg" "icon" "apple") (dict "id" "win" "name" "Windows" "arch" "x64" "file" "CinterForgeTerminal-win-msi.zip" "icon" "microsoft") (dict "id" "linux" "name" "Linux" "arch" "x64" "file" "CinterForgeTerminal-linux.zip" "icon" "linux") }}
+          <a data-store-terminal-platform="{{ .id }}" href="{{ $distribution }}/{{ .file }}" target="_blank" rel="noopener noreferrer">
+            {{ if eq .id "linux" }}<img src="./Code/Libs/FileTree/images/linux.png" alt="">{{ else }}{{ partial "sprite.html" (dict "name" .icon "width" "22" "height" "22") }}{{ end }}
+            <span><strong>{{ .name }}</strong><small>{{ .arch }} · Download</small></span>
+            {{ partial "sprite.html" (dict "name" "download") }}
+          </a>
+          {{ end }}
+        </div>
+        <p data-store-terminal-status role="status" aria-live="polite" hidden></p>
+      </article>
       <div data-store-hero>
         <div><h1>{{ $copy.Params.subtitle }}</h1>{{ $copy.Content }}</div>
         <img src="./Assets/Images/Store/hero.png" alt="">
       </div>
       <div data-store-featured>
-        {{ range slice "terminal" "studio" }}
+        {{ range slice "studio" }}
           {{ $id := . }}{{ $p := index $catalog.products $id }}
           <article data-store-card data-store-family="{{ $id }}">
             <img src="./{{ $p.image }}" alt="">

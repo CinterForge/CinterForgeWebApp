@@ -147,6 +147,39 @@
             : 'Cart is empty';
     }
 
+    let distributionRequest = 0;
+    async function refreshTerminalDistribution() {
+        if (window.CINTERFORGE_DESKTOP_HOST !== true) return;
+        const status = find('[data-store-terminal-status]');
+        if (!status) return;
+        const request = ++distributionRequest;
+        const links = [...panel.querySelectorAll('[data-store-terminal-platform]')];
+        status.hidden = false;
+        status.removeAttribute('data-update');
+        status.textContent = 'Checking published Terminal builds…';
+        for (const link of links) {
+            link.setAttribute('aria-disabled', 'true');
+            link.removeAttribute('data-installed');
+        }
+        try {
+            const response = await fetch('/api/terminal/distribution', {cache: 'no-store'});
+            if (!response.ok) throw new Error('Distribution service unavailable');
+            const result = await response.json();
+            if (request !== distributionRequest) return;
+            find('[data-store-terminal-channel]').textContent = result.channel === 'beta' ? 'Staging builds' : 'Production builds';
+            for (const link of links) {
+                const platform = link.dataset.storeTerminalPlatform;
+                link.href = result.downloads[platform];
+                link.removeAttribute('aria-disabled');
+                if (platform === result.platform) link.dataset.installed = 'true';
+            }
+            status.dataset.update = result.update;
+            status.textContent = result.message;
+        } catch (error) {
+            if (request === distributionRequest) status.textContent = 'Unable to check the Terminal distribution. Reopen Store to retry.';
+        }
+    }
+
     function open(trigger) {
         if (!initialize()) return false;
         if (panel.open) return true;
@@ -160,6 +193,7 @@
         if (typeof window.playSound === 'function') window.playSound('Woom02b');
         showHome(false);
         panel.showModal();
+        void refreshTerminalDistribution();
         fitStore();
         document.body.setAttribute('data-store-panel-open', 'true');
         find('[data-store-action="close"]').focus();
@@ -194,6 +228,11 @@
     function detail(sku) {
         const p = catalog.products[sku];
         if (!Object.hasOwn(catalog.products, sku)) return;
+        if (sku === 'terminal' && find('[data-store-terminal]')) {
+            showHome(false);
+            find('[data-store-terminal-platform]')?.focus();
+            return;
+        }
         detailSKU = sku;
         const features = p.includes
             ? p.includes.filter(id => sku !== 'studio' || catalog.families.includes(id)).map(id => catalog.products[id].name)
@@ -324,6 +363,15 @@
             // Native dialog backdrop clicks target the dialog itself.
             const rect = panel.getBoundingClientRect();
             if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) close();
+            return;
+        }
+        const download = event.target.closest('[data-store-terminal-platform]');
+        if (download && window.CINTERFORGE_DESKTOP_HOST === true) {
+            event.preventDefault();
+            if (download.getAttribute('aria-disabled') === 'true') return;
+            fetch('/api/terminal/distribution/download/' + download.dataset.storeTerminalPlatform, {method: 'POST'})
+                .then(response => { if (!response.ok) throw new Error('Download could not be opened'); })
+                .catch(error => notify(error.message));
             return;
         }
         const button = event.target.closest('button');

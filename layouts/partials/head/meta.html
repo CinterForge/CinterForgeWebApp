@@ -40,14 +40,19 @@ viewport-fit=cover : Forces the app to bleed into the "unsafe" edges of the scre
 <!-- 3. SEO, Titles, and Stylesheets follow (MOVE TO ./seo.html -->
 <title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ .Title }} | {{ .Site.Title }}{{ end }}</title>
 <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ if .IsPage }}{{ .Summary }}{{ else }}{{ .Site.Params.description }}{{ end }}{{ end }}">
-{{ if and .Site.Params.privatestaging .IsHome }}
+{{ if and (or .Site.Params.privatestaging .Site.Params.publicproduction) .IsHome }}
 <!-- Generic, anonymous preview. Invitation credentials live only in the URL fragment. -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CinterForge">
+{{ if .Site.Params.publicproduction }}
+<meta property="og:title" content="Explore the Universal Card Registry and Download CinterForge Terminal">
+<meta property="og:description" content="Discover the Universal Card Registry (UCReg) and CinterForge Terminal.">
+{{ else }}
 <meta property="og:title" content="You're invited to CinterForge">
 <meta property="og:description" content="Create your CinterForge account with a connected service. Staging access requires separate approval.">
+{{ end }}
 <meta property="og:url" content="{{ .Site.BaseURL }}">
-<meta property="og:image" content="{{ "android-chrome-512x512.png" | absURL }}">
+<meta property="og:image" content="{{ "cinterforge-link-preview.png" | absURL }}">
 <meta property="og:image:alt" content="CinterForge">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">

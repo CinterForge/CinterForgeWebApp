@@ -121,6 +121,50 @@
     display: block
     max-width: 100%
     object-fit: contain
+  [data-store-terminal]
+    margin-bottom: 1rem
+    [data-store-terminal-price]
+      text-align: right
+      font-size: 1.2rem
+  [data-store-terminal-downloads]
+    grid-column: 1 / -1
+    display: grid
+    grid-template-columns: repeat(3, minmax(0, 1fr))
+    gap: .65rem
+    a
+      display: flex
+      align-items: center
+      gap: .6rem
+      color: inherit
+      text-decoration: none
+      border: 1px solid hsla(0, 0%, 100%, .16)
+      border-radius: map.get(vars.$radius, 'md')
+      padding: .65rem .85rem
+      background: hsla(0, 0%, 100%, .08)
+      &:hover, &:focus-visible
+        background: hsla(0, 0%, 100%, .15)
+      &:focus-visible
+        outline: 2px solid var(--ui-accent, #{map.get(vars.$colors, 'accent')})
+      &[aria-disabled='true']
+        opacity: .5
+      svg, img
+        flex-shrink: 0
+        width: 22px
+        height: 22px
+        fill: currentColor
+      svg:last-child
+        width: 16px
+        height: 16px
+        margin-left: auto
+      small
+        font-size: .78rem
+      &[data-installed='true']
+        border-color: var(--ui-accent, #{map.get(vars.$colors, 'accent')})
+  [data-store-terminal-status]
+    grid-column: 1 / -1
+    color: map.get(vars.$colors, 'muted')
+  [data-store-terminal-status][data-update='available']
+    color: var(--ui-accent, #{map.get(vars.$colors, 'accent')})
   [data-store-price-action]
     display: grid
     gap: .4rem
@@ -216,6 +260,8 @@
       align-items: center
       justify-content: space-between
   @container (max-width: 600px)
+    [data-store-terminal-downloads]
+      grid-template-columns: 1fr
     [data-store-featured]
       grid-template-columns: 1fr
     [data-store-hero] img

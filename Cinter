@@ -226,23 +226,24 @@ def run(account_policy=False):
     runtime_execute(python, ROOT / 'runtime/live.py', '--builds', BUILDS, *(['--account-policy'] if account_policy else []), '--', *command, env=env)
 
 
-def build_restricted(*, staging=False):
+def build_restricted(*, staging=False, production=False):
     # Same authored browser producer, with the explicitly selected HTTPS origin.
-    python = require_environment(repair=False) if staging else prepare_local()
+    python = require_environment(repair=False) if staging or production else prepare_local()
     from ServerSDK.Common.Hosting.filesystem import generated_scratch
-    output = BUILDS / 'Applications/UCReg/Staging' if staging else RESTRICTED
+    output = BUILDS / 'Applications/UCReg' / ('Production' if production else 'Staging') if staging or production else RESTRICTED
     site = output / 'Site'
-    origin = 'https://staging.ucreg.io' if staging else LOCAL_ORIGIN
+    origin = 'https://ucreg.io' if production else 'https://staging.ucreg.io' if staging else LOCAL_ORIGIN
     output.mkdir(parents=True, exist_ok=True)
     with generated_scratch(dir=output, prefix='WebApp-') as temporary:
         candidate = Path(temporary) / 'Site'
         env = dict(os.environ, HUGO_PARAMS_ACCOUNTGATEWAY='true',
                    HUGO_PARAMS_PRIVATESTAGING='true' if staging else 'false',
+                   HUGO_PARAMS_PUBLICPRODUCTION='true' if production else 'false',
                    HUGO_RESOURCEDIR=str(output / 'Resources'))
         execute(hugo_tool(), '--source', ROOT, '--environment', 'production', '--baseURL', origin+'/',
                 '--destination', candidate, '--cacheDir', output / 'Cache', env=env)
         runtime_execute(python, ROOT/'runtime/stage_browser.py', '--builds', BUILDS, '--site', candidate,
-                        '--hugo', hugo_tool(), *(['--private-staging'] if staging else []))
+                        '--hugo', hugo_tool(), *(['--private-staging'] if staging or production else []))
         previous = Path(temporary) / 'Previous'
         if site.exists(): site.rename(previous)
         try: candidate.rename(site)
@@ -253,22 +254,22 @@ def build_restricted(*, staging=False):
     return python
 
 
-def staging_lifecycle(verb, tail):
+def staging_lifecycle(verb, tail, *, production=False):
     # Server owns the Worker and its deployment; WebApp owns Hugo and existing
     # browser content. No native Terminal build or local account store access.
     if verb not in ('setup','build','stage','test','all','publish'):
         raise RuntimeError('Use the standard Setup/Build/Stage/Test/Publish staging lifecycle')
-    if (verb == 'publish' and tail not in (['internal'],['dryrun'])) or (verb != 'publish' and tail):
-        raise RuntimeError('Private staging Publish accepts only internal or dryrun')
+    if (verb == 'publish' and tail not in (['release' if production else 'internal'],['dryrun'])) or (verb != 'publish' and tail):
+        raise RuntimeError('Production Publish accepts only release or dryrun' if production else 'Private staging Publish accepts only internal or dryrun')
     phases = ('setup','build','stage','test') if verb == 'all' else (verb,)
     for phase in phases:
         if phase == 'setup': setup(staging=True)
         python = require_environment(repair=False)
         def worker(action, *args):
-            runtime_execute(python, '-m', 'cf.hosted.staging_publish', action, BUILDS, *args, cwd=SERVER)
+            runtime_execute(python, '-m', 'cf.hosted.staging_publish', action, BUILDS, *args, *(['--production'] if production else []), cwd=SERVER)
         if phase == 'build':
             worker('build')
-            build_restricted(staging=True)
+            build_restricted(staging=not production, production=production)
             worker('record_build')
         elif phase == 'publish': worker(phase, tail[0])
         else: worker(phase)
@@ -287,8 +288,8 @@ def run_restricted():
 def main():
     # Both local and private staging dispatch consume the sibling Server owner.
     sys.path.insert(0, str(SERVER))
-    if len(sys.argv) >= 3 and sys.argv[2] == 'staging':
-        staging_lifecycle(sys.argv[1], sys.argv[3:])
+    if len(sys.argv) >= 3 and sys.argv[2] in ('staging','production'):
+        staging_lifecycle(sys.argv[1], sys.argv[3:], production=sys.argv[2]=='production')
         return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('verb', choices=('setup', 'prepare', 'test', 'initialize', 'run', 'build', 'stage'))

@@ -73,10 +73,15 @@ Cinter.Accounts = {
                 const account = await this.request("/api/v1/accounts/me", undefined, undefined, controller.signal);
                 if (!account.cinterforge_id || !account.csrf_token || !Array.isArray(account.owned_skus) || !Array.isArray(account.entitlements))
                     throw new Error("Invalid account snapshot");
-                if (epoch === this.epoch) this.publish(window.CINTERFORGE_PRIVATE_STAGING === true && account.staging_access !== true ? "staging-pending" : "authenticated", account);
+                // Hosted account access applies to native consumers as well as
+                // the hosted shell. A native account snapshot identifies its authority.
+                const hosted = window.CINTERFORGE_PRIVATE_STAGING === true || window.CINTERFORGE_PUBLIC_PRODUCTION === true ||
+                    ["staging", "production"].includes(account.account_environment);
+                const pending = account.staging_access === false || (hosted && account.staging_access !== true);
+                if (epoch === this.epoch) this.publish(pending ? "staging-pending" : "authenticated", account);
             } catch (error) {
                 if (epoch === this.epoch) {
-                    const expired = previous === "authenticated" || previous === "expired" || previous === "offline";
+                    const expired = ["authenticated", "staging-pending", "expired", "offline"].includes(previous);
                     if (error.status === 401) this.publish(expired ? "expired" : "anonymous");
                     else this.publish("offline", null, controller.signal.aborted ? "Account refresh timed out" : error.message);
                 }
@@ -289,6 +294,24 @@ Cinter.Initialize = function () {
     if (window.__cinterInitialized) return;
     // Staging admission precedes all workspace initialization. The existing
     // Settings overlay is the only login and pending-approval screen.
+    if (window.CINTERFORGE_PUBLIC_PRODUCTION === true && !this._productionStarted) {
+        this._productionStarted = true;
+        const account = this.Accounts;
+        account.refresh().then(() => {
+            this._stagingAdmitted = account.state.status === "authenticated";
+            document.body.toggleAttribute("data-production-anonymous", !this._stagingAdmitted);
+            window.addEventListener("cinterforge-account-changed", () => {
+                if (account.state.status === "loading") return;
+                const admitted = account.state.status === "authenticated";
+                if (this._stagingAdmitted !== admitted) {
+                    document.body.setAttribute("data-production-anonymous", "true");
+                    window.location.reload();
+                }
+            });
+            this.Initialize();
+        });
+        return;
+    }
     if (window.CINTERFORGE_PRIVATE_STAGING === true && !this._stagingStarted) {
         this._stagingStarted = true;
         const account = this.Accounts;
@@ -1289,7 +1312,7 @@ Cinter.IdleAppInitialization = function () {
         } else {
             const entry = this.gWorkspaces.workspaces[this.numWorkspacesLoaded];
             if (entry.nativeWorkspace || entry.sharedWorkspace || entry.viewOf ||
-                (window.CINTERFORGE_PRIVATE_STAGING === true && !this._stagingAdmitted && entry.name !== "Universe")) {
+                ((window.CINTERFORGE_PRIVATE_STAGING === true || window.CINTERFORGE_PUBLIC_PRODUCTION === true) && !this._stagingAdmitted && entry.name !== "Universe")) {
                 self.numWorkspacesLoaded++;
                 self.IdleAppInitialization();
                 return;
@@ -1454,7 +1477,7 @@ Cinter.InitializedCinterServer = function (callback) {
         // Preserve native bundled initialization. Web and standalone Builds
         // previews request the same app-mode response via CinterRuntime.
         const fileToLoad = this.Web.enabled
-            ? this.Web.endpoint(window.CINTERFORGE_PRIVATE_STAGING === true && !this._stagingAdmitted
+            ? this.Web.endpoint((window.CINTERFORGE_PRIVATE_STAGING === true || window.CINTERFORGE_PUBLIC_PRODUCTION === true) && !this._stagingAdmitted
                 ? "/api/universe/initialize" : "/api/initialize")
             : this.viewerServiceBase + "/Code/Workspaces/app_mode.json?mode=" +
             encodeURIComponent(this.app_mode);
@@ -1916,6 +1939,7 @@ Cinter.UpdateProfileIdentityUI = function () {
         const account = this.Accounts.state.account;
         displayName = account ? (account.email || account.display_name || account.cinterforge_id) : "Signed out";
         steamHash = account?.cinterforge_id || "";
+        if (account && ["development", "staging"].includes(account.account_environment)) displayName += " · " + account.account_environment;
     }
 
     if (displayNameEl != null) {
@@ -1971,7 +1995,7 @@ Cinter.InitializeApplication = function () {
             const selection = self2.WorkspaceButtonClicked(self2.gActiveWorkspaces.includes(initial) ? initial :
                 (self2.gActiveWorkspaces.includes("Universe") ? "Universe" : "Terminal"));
             // Invitations still open Account immediately; ordinary UCReg URLs do not.
-            if (window.CINTERFORGE_PRIVATE_STAGING === true) {
+            if (window.CINTERFORGE_PRIVATE_STAGING === true || window.CINTERFORGE_PUBLIC_PRODUCTION === true) {
                 self2._stagingWorkspaceReady = true;
                 window.CinterSettingsPanel?.openStagingInvitation();
             }
@@ -2439,7 +2463,7 @@ Cinter.InitializeWorkspaces = function (callback) {
     // In the browser do not instantiate the native Plugin workspace or start
     // native inventory preflights; each owner gates its unsupported operations.
     if (this.IsHostedBrowser()) {
-        const owners = window.CINTERFORGE_PRIVATE_STAGING === true && !this._stagingAdmitted
+        const owners = (window.CINTERFORGE_PRIVATE_STAGING === true || window.CINTERFORGE_PUBLIC_PRODUCTION === true) && !this._stagingAdmitted
             ? [["Universe", UniverseWorkspace]] : [
             ["Collection", CollectionWorkspace], ["Vault", VaultWorkspace],
             ["Identifire", IdentifireWorkspace], ["Forge", ForgeWorkspace],
@@ -2633,6 +2657,8 @@ Cinter.IsWorkspaceAvailable = function (entry) {
     const flags = entry.featureFlag || [];
     if (!desktop && window.CINTERFORGE_PRIVATE_STAGING === true &&
         (!this._stagingAdmitted || this.Accounts.state.status !== "authenticated")) return false;
+    if (!desktop && window.CINTERFORGE_PUBLIC_PRODUCTION === true &&
+        (!this._stagingAdmitted || this.Accounts.state.status !== "authenticated")) return entry.name === "Universe";
     const accountPolicy = desktop ? this.gDesktopAccountPolicy : this.Web?.enabled && this.app_mode === "Web" && !this.gWebFullAccess;
     if (accountPolicy && entry.name !== (desktop ? "Terminal" : "Universe") && this.Accounts.state.status !== "authenticated") return false;
     const full = desktop && this.gDesktopFullAccess &&

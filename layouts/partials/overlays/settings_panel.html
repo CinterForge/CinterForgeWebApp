@@ -399,7 +399,7 @@
             </section>
           </div>
           <section data-ucreg-staging-pending hidden>
-            <p>Your CinterForge account is ready. Staging access requires separate administrator approval.</p>
+            <p>{{ if .Site.Params.publicproduction }}Your account access is unavailable. Contact CinterForge.{{ else }}Your CinterForge account is ready. Staging access requires separate administrator approval.{{ end }}</p>
             <button type="button" data-ucreg-check-staging>Check staging access</button>
           </section>
           <p data-ucreg-provider-password-notice hidden>This account signs in through its connected services. No CinterForge password is configured.</p>
@@ -426,7 +426,7 @@
             </form>
             <section data-ucreg-staging-admin hidden>
               <h3>Join CinterForge invitations</h3>
-              <p>Invite someone to create a CinterForge account. Staging access is granted separately in the user list. Each invitation is single-use and expires after 24 hours. Share it privately.</p>
+              <p>Invite someone to create a CinterForge account. {{ if .Site.Params.privatestaging }}Staging access is granted separately in the user list.{{ end }} Each invitation is single-use and expires after 24 hours. Share it privately.</p>
               <label>Invitation label <input data-ucreg-invite-label maxlength="120" autocomplete="off"></label>
               <button type="button" data-ucreg-invite-create>Create invitation</button>
               <output data-ucreg-invite-code></output>

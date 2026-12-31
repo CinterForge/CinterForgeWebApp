@@ -177,6 +177,8 @@ def prepare_local():
 
 
 def setup(*, staging=False):
+    from cf.hosted.store_catalog import load_catalog
+    load_catalog()
     execute(hugo_tool(), 'version')
     python = require_environment() if staging else prepare_local()
     # Reuse the existing Server-owned acquisition only during explicit Setup.
@@ -218,6 +220,8 @@ def run(account_policy=False):
                TMPDIR=str(scratch), TMP=str(scratch), TEMP=str(scratch))
     # Hugo's dev assets and websocket are proxied at the real WebApp origin.
     # No generated output belongs in either source repository.
+    from cf.hosted.store_catalog import hugo_environment
+    env = hugo_environment(env)
     command = [hugo_tool(), 'server', '--source', ROOT, '--environment', 'development',
                '--bind', '127.0.0.1', '--port', str(HUGO_PORT), '--baseURL',
                f'http://localhost:{WEBAPP_PORT}/', '--appendPort=false', '--liveReloadPort',
@@ -240,6 +244,8 @@ def build_restricted(*, staging=False, production=False):
                    HUGO_PARAMS_PRIVATESTAGING='true' if staging else 'false',
                    HUGO_PARAMS_PUBLICPRODUCTION='true' if production else 'false',
                    HUGO_RESOURCEDIR=str(output / 'Resources'))
+        from cf.hosted.store_catalog import hugo_environment
+        env = hugo_environment(env)
         execute(hugo_tool(), '--source', ROOT, '--environment', 'production', '--baseURL', origin+'/',
                 '--destination', candidate, '--cacheDir', output / 'Cache', env=env)
         runtime_execute(python, ROOT/'runtime/stage_browser.py', '--builds', BUILDS, '--site', candidate,

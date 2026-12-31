@@ -497,6 +497,9 @@ def build_local(repo: Path, builds: Path, destination: Path, *, hugo: str,
     sys.path.insert(0, str(terminal))
     from host.lifecycle.development import replace_tree
     from host.lifecycle.webapp_dependency import BUNDLE, workspace_bundle_files
+    sys.path.insert(0, str(repo.parent / 'CinterForgeServer'))
+    from cf.hosted.store_catalog import hugo_environment
+    render_env = hugo_environment(dict(os.environ, HUGO_RESOURCEDIR=str(builds / 'Intermediates/WebApps/HugoResources')))
     published = destination == builds / BUNDLE
     expected = verify_collection_catalog(builds, collection_catalog_sha256, published=published)
 
@@ -506,8 +509,7 @@ def build_local(repo: Path, builds: Path, destination: Path, *, hugo: str,
         subprocess.run([hugo, '--source', str(repo), '--destination', str(site),
                         '--cacheDir', str(builds / 'Intermediates/WebApps/HugoCache'),
                         '--noBuildLock', '--baseURL', 'http://127.0.0.1:20300/'],
-                       cwd=repo, check=True, env=dict(os.environ,
-                           HUGO_RESOURCEDIR=str(builds / 'Intermediates/WebApps/HugoResources')))
+                       cwd=repo, check=True, env=render_env)
         manifest = build(repo, builds, site, hugo=hugo, archive_components=False,
                          published=published)
         verify_collection_catalog(builds, expected, site, published=published)

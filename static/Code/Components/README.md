@@ -27,7 +27,7 @@ Navigation Rail.
 The Store is mounted once in `layouts/_default/index.html`, not in the workspace registry. The global Profile menu dispatches `open-store-panel` through `Cinter.HandleCommand`. Any other global control can use that same command or `data-action="open-store-panel"`. The native dialog keeps the current workspace, selection and session intact.
 
 - `content/store/index.md` owns the editorial copy (not a separately rendered page).
-- `data/store.json` owns the preview SKU catalog, prices and bundle relationships.
+- `~/cfdev/store.json` is the developer-owned Store catalog, consumed by the standard WebApp/Terminal lifecycle and Stripe provisioning. Companion is App Store-only; set its `app_store_url` to the actual listing when available.
 - `layouts/partials/overlays/store_panel.html` and `Assets/SASS/overlays/_store_panel.sass` own markup and shared-theme styling.
 - `StorePanel.js` owns product detail, comparisons, non-overlapping cart selection and the checkout handoff.
 

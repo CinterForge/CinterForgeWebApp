@@ -44,7 +44,7 @@
   small
     display: block
     color: map.get(vars.$colors, 'muted')
-  button
+  button, [data-store-app-store]
     @include mixins.control-reset
     padding: .5rem .75rem
     border: 1px solid hsla(0, 0%, 100%, .16)
@@ -58,6 +58,9 @@
     &:disabled
       opacity: .5
       cursor: not-allowed
+  [data-store-app-store]
+    color: inherit
+    text-decoration: none
   [data-store-header], [data-store-footer]
     display: flex
     align-items: center

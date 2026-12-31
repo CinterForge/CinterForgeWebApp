@@ -19,7 +19,7 @@
             clear: () => items.clear(),
             remove: sku => items.delete(sku),
             add(sku) {
-                if (!Object.hasOwn(products, sku) || products[sku].price <= 0) {
+                if (!Object.hasOwn(products, sku) || sku === 'companion' || products[sku].price <= 0) {
                     throw new Error('Not a purchasable Store SKU: ' + sku);
                 }
                 const containing = [...items].find(id => id === sku || includes(id, sku));
@@ -83,7 +83,12 @@
             if (previousFocus?.isConnected) previousFocus.focus();
             previousFocus = null;
         });
-        window.addEventListener('cinterforge-account-changed', updateOwnership);
+        window.addEventListener('cinterforge-account-changed', () => {
+            updateMode();
+            updateOwnership();
+            updateCart();
+            if (!busy && panel.open && currentView === 'cart') showCart();
+        });
         updateCart();
         updateMode();
         updateOwnership();
@@ -95,12 +100,20 @@
     }
 
     const testMode = () => window.CINTERFORGE_DESKTOP_HOST === true && window.Cinter?.gDesktopEntitlementTest === true;
+    const sandboxMode = () => window.CINTERFORGE_PRIVATE_STAGING === true &&
+        window.CINTERFORGE_DESKTOP_HOST !== true && window.Cinter?.Accounts?.state?.status === 'authenticated' &&
+        window.Cinter.Accounts.state.account?.stripe_sandbox_checkout === true;
+
+    const pendingCheckout = () => sandboxMode() ? window.Cinter.Accounts.state.account.stripe_sandbox_pending : null;
+    const stagingBrowser = () => window.CINTERFORGE_PRIVATE_STAGING === true && window.CINTERFORGE_DESKTOP_HOST !== true;
 
     function updateMode() {
         if (!panel) return;
-        find('[data-store-mode]').textContent = testMode() ? 'ENTITLEMENT TEST · No payment · Test grants only' : backend
+        find('[data-store-mode]').textContent = testMode() ? 'ENTITLEMENT TEST · No payment · Test grants only' : sandboxMode()
+            ? 'Stripe sandbox · Test payments · Staging licenses only' : stagingBrowser()
+            ? 'Stripe sandbox checkout unavailable' : backend
             ? 'Preview prices · final price confirmed by checkout'
-            : 'Store preview · no payment or entitlement changes';
+            : 'Purchasing unavailable · browse products and ownership';
     }
 
     // The account authority already expands bundle ownership. Do not infer
@@ -143,7 +156,7 @@
         const count = cart.items().length;
         find('[data-store-count]').textContent = '(' + count + ')';
         find('[data-store-total]').textContent = count
-            ? `${count} item${count === 1 ? '' : 's'} · ${money(cart.total())} preview total`
+            ? `${count} item${count === 1 ? '' : 's'} · ${money(cart.total())} ${sandboxMode() ? 'sandbox' : 'preview'} total`
             : 'Cart is empty';
     }
 
@@ -233,6 +246,11 @@
             find('[data-store-terminal-platform]')?.focus();
             return;
         }
+        if (sku === 'companion') {
+            showHome(false);
+            find('[data-store-family="companion"] a')?.focus();
+            return;
+        }
         detailSKU = sku;
         const features = p.includes
             ? p.includes.filter(id => sku !== 'studio' || catalog.families.includes(id)).map(id => catalog.products[id].name)
@@ -253,15 +271,22 @@
 
     function showCart() {
         const items = cart.items();
+        const pending = pendingCheckout();
+        const canPay = !busy && (testMode() || (stagingBrowser()
+            ? sandboxMode() && items.length === 1 && (!pending || pending.sku === items[0])
+            : Boolean(backend?.checkout)));
         showView('cart', 'Your cart', `
             ${items.length ? items.map(sku => `<div data-store-cart-line>
                 <span><strong>${esc(catalog.products[sku].name)}</strong><br><button type="button" data-store-remove="${esc(sku)}" ${busy ? 'disabled' : ''}>Remove</button></span>
                 <strong>${money(catalog.products[sku].price)}</strong></div>`).join('') : '<p>Your cart is empty.</p>'}
-            <div data-store-cart-line><strong>Preview total</strong><strong>${money(cart.total())}</strong></div>
-            <p>${testMode() ? 'Test checkout only. The local development owner grants test licenses; no real payment or account changes.' : backend?.checkout ? 'The commerce service confirms final prices and eligibility. Entitlements are granted only by the server.' : 'Demo checkout only. No payment, account or entitlement changes.'}</p>
+            <div data-store-cart-line><strong>${sandboxMode() ? 'Sandbox total' : 'Preview total'}</strong><strong>${money(cart.total())}</strong></div>
+            <p>${testMode() ? 'Test checkout only. The local development owner grants test licenses; no real payment or account changes.' : sandboxMode() ? 'Stripe sandbox only. Select one Pack or Collection per checkout. Existing partial ownership is not credited against bundle prices. Staging licenses appear after verified payment.' : stagingBrowser() ? 'Stripe sandbox checkout is not available for this account.' : backend?.checkout ? 'The commerce service confirms final prices and eligibility. Entitlements are granted only by the server.' : 'Purchasing is not available in this environment. No payment or entitlement changes.'}</p>
+            ${pending ? `<p>Pending checkout: ${esc(catalog.products[pending.sku]?.name || pending.sku)}. Resume this item or cancel the unpaid checkout before selecting another product.</p>` : ''}
             <div data-store-view-actions>
                 <button type="button" data-store-action="home">Continue browsing</button>
-                ${items.length ? `<button type="button" data-store-action="checkout" ${busy ? 'disabled' : ''}>${busy ? 'Processing…' : testMode() ? 'Test checkout' : backend?.checkout ? 'Continue to checkout' : 'Demo checkout'}</button>` : ''}
+                ${pending ? `<button type="button" data-store-action="resume-checkout" ${busy ? 'disabled' : ''}>Resume checkout</button>` : ''}
+                ${pending?.can_cancel ? `<button type="button" data-store-action="cancel-checkout" ${busy ? 'disabled' : ''}>Cancel unpaid checkout</button>` : ''}
+                ${items.length ? `<button type="button" data-store-action="checkout" ${!canPay ? 'disabled' : ''}>${busy ? 'Processing…' : testMode() ? 'Test checkout' : sandboxMode() ? 'Stripe test checkout' : backend?.checkout ? 'Continue to checkout' : 'Checkout unavailable'}</button>` : ''}
             </div>`);
     }
 
@@ -272,9 +297,12 @@
                 const p = catalog.products[sku];
                 const role = sku === 'studio' ? 'All six capabilities + three Packs' : p.includes
                     ? p.includes.map(id => catalog.products[id].name).join(' + ') : p.desc;
-                return `<tr><td><button type="button" data-store-product="${esc(sku)}">${esc(p.name)}</button></td><td>${money(p.price)}</td><td>${esc(role)}</td></tr>`;
+                const action = sku === 'companion'
+                    ? (p.app_store_url ? `<a data-store-app-store href="${esc(p.app_store_url)}" target="_blank" rel="noopener noreferrer">${esc(p.name)}</a>` : `${esc(p.name)} · App Store listing coming soon`)
+                    : `<button type="button" data-store-product="${esc(sku)}">${esc(p.name)}</button>`;
+                return `<tr><td>${action}</td><td>${money(p.price)}</td><td>${esc(role)}</td></tr>`;
             }).join('')}
-            </tbody></table><p>Companion pricing is illustrative.</p>`);
+            </tbody></table><p>Companion is purchased only through the Apple App Store.</p>`);
     }
 
     function demoEvent(detail) {
@@ -306,7 +334,7 @@
     }
 
     function add(sku) {
-        if (busy || !Object.hasOwn(catalog.products, sku) || isOwned(sku)) return;
+        if (busy || !Object.hasOwn(catalog.products, sku) || sku === 'companion' || isOwned(sku)) return;
         if (catalog.products[sku].price === 0) {
             if (backend?.getTerminal) return invokeBackend('getTerminal', {sku});
             demoEvent({action: 'get', sku, demo: true});
@@ -350,12 +378,53 @@
             }
             return;
         }
+        if (stagingBrowser() && !sandboxMode()) return;
+        if (sandboxMode()) {
+            if (cart.items().length !== 1 || (pendingCheckout() && pendingCheckout().sku !== cart.items()[0])) return;
+            busy = true;
+            showCart();
+            notify('Opening Stripe sandbox checkout…');
+            try {
+                const account = window.Cinter.Accounts.state.account;
+                const result = await window.Cinter.Accounts.request('/api/v1/commerce/checkout',
+                    {sku: cart.items()[0]}, account.csrf_token);
+                const url = new URL(result.url);
+                if (url.origin !== 'https://checkout.stripe.com' || url.username || url.password) {
+                    throw new Error('Invalid Stripe checkout URL');
+                }
+                // No entitlement mutation here; normal account refresh is the
+                // sole owner of the Store's purchased-license presentation.
+                window.location.assign(url.href);
+            } catch (error) {
+                notify('Stripe checkout failed: ' + error.message);
+                await window.Cinter.Accounts.refresh({fresh:true});
+            } finally {
+                busy = false;
+                if (panel.open && currentView === 'cart') showCart();
+            }
+            return;
+        }
         if (backend?.checkout) return invokeBackend('checkout', {skus: cart.items()});
-        demoEvent({action: 'checkout-demo', skus: cart.items(), demo: true});
-        cart.clear();
-        updateCart();
-        notify('');
-        showView('demo-complete', 'Demo checkout complete', '<p>This preview has not charged you or granted any entitlements.</p><div data-store-view-actions><button type="button" data-store-action="home">Return to Store</button></div>');
+        // Real Store sessions never simulate a completed purchase. Preserve the cart.
+        notify('Checkout is unavailable. No payment or entitlement changes.');
+    }
+
+    async function cancelCheckout() {
+        const pending = pendingCheckout();
+        if (busy || !pending?.can_cancel) return;
+        busy = true;
+        showCart();
+        try {
+            await window.Cinter.Accounts.request('/api/v1/commerce/cancel',
+                {order_id:pending.id}, window.Cinter.Accounts.state.account.csrf_token);
+            notify('Unpaid Stripe checkout cancelled.');
+        } catch (error) {
+            notify('Unable to cancel checkout: ' + error.message);
+        } finally {
+            await window.Cinter.Accounts.refresh({fresh:true});
+            busy = false;
+            if (panel.open) showCart();
+        }
     }
 
     function handlePanelClick(event) {
@@ -390,6 +459,14 @@
             case 'cart': showCart(); break;
             case 'compare': compare(); break;
             case 'checkout': checkout(); break;
+            case 'resume-checkout': {
+                const pending = pendingCheckout();
+                if (pending && !busy && Object.hasOwn(catalog.products,pending.sku)) {
+                    cart.clear(); cart.add(pending.sku); updateCart(); checkout();
+                }
+                break;
+            }
+            case 'cancel-checkout': cancelCheckout(); break;
         }
     }
 
@@ -400,6 +477,21 @@
         open(trigger);
     });
 
+    // Returning from Stripe is not a payment receipt. Display current server
+    // ownership and continue the normal account refresh, regardless of return.
+    function reopenAfterCheckout() {
+        if (window.CINTERFORGE_PRIVATE_STAGING !== true || new URLSearchParams(window.location.search).get('store') !== '1' ||
+                window.Cinter?.Accounts?.state?.status !== 'authenticated' || !document.querySelector('[data-store-panel]')) return;
+        const clean = new URL(window.location.href);
+        clean.searchParams.delete('store');
+        window.history.replaceState(window.history.state, '', clean);
+        open();
+        if (pendingCheckout()) showCart();
+        notify('Stripe return received. Licenses update when UCReg verifies payment.');
+        window.removeEventListener('cinterforge-account-changed', reopenAfterCheckout);
+    }
+    window.addEventListener('cinterforge-account-changed', reopenAfterCheckout);
+    window.addEventListener('load', reopenAfterCheckout, {once: true});
     window.CinterStorePanel = {
         open,
         close,

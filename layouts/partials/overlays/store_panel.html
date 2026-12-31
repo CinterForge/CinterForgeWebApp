@@ -1,4 +1,5 @@
-{{- $catalog := hugo.Data.store -}}
+{{- if eq .Site.Params.storecatalog "unconfigured" -}}{{ errorf "Store catalog missing: run the standard Cinter lifecycle with ~/cfdev/store.json" }}{{- end -}}
+{{- $catalog := .Site.Params.storecatalog | base64Decode | transform.Unmarshal -}}
 {{- $copy := site.GetPage "/store" -}}
 {{- if not $copy -}}{{ errorf "Store content page missing" }}{{- end -}}
 <dialog id="StorePanel" data-store-panel aria-labelledby="store-panel-title" data-store-catalog="{{ $catalog | jsonify }}">
@@ -55,7 +56,7 @@
             <button type="button" data-store-product="{{ $id }}" data-store-family-heading>
               <img src="./{{ $p.image }}" alt="">
               <span><strong>{{ $p.name }}</strong><small>{{ $p.desc }}</small></span>
-              <span data-store-price-action><strong>${{ $p.price }}</strong><small data-store-unowned>Save 13%</small><small data-store-ownership hidden>Owned</small></span>
+              <span data-store-price-action><strong>${{ $p.price }}</strong><small data-store-ownership hidden>Owned</small></span>
             </button>
             <p data-store-includes>Includes {{ len $p.includes }} products</p>
             {{ range $p.includes }}
@@ -70,12 +71,12 @@
       <div data-store-featured>
         {{ $p := $catalog.products.companion }}
         <article data-store-card data-store-family="companion">
-          <img src="./{{ $p.image }}" alt=""><div><h2>{{ $p.name }}</h2><p>{{ $p.desc }} A mobile companion for browsing, collecting and managing Cards on the go.</p><small>Illustrative price</small></div>
-          <div data-store-price-action><strong>${{ $p.price }}</strong><button type="button" data-store-product="companion">Get Companion</button></div>
+          <img src="./{{ $p.image }}" alt=""><div><h2>{{ $p.name }}</h2><p>{{ $p.desc }} A mobile companion for browsing, collecting and managing Cards on the go.</p><small>Apple App Store purchase</small></div>
+          <div data-store-price-action><strong>${{ $p.price }}</strong>{{ if $p.app_store_url }}<a data-store-app-store href="{{ $p.app_store_url }}" target="_blank" rel="noopener noreferrer">View in App Store</a>{{ else }}<span>App Store listing coming soon</span>{{ end }}</div>
         </article>
         <article data-store-summary>
           <h2>All {{ len $catalog.order }} SKUs at a glance</h2>
-          <ul><li>Terminal (Free)</li><li>Studio Collection ($60)</li><li>6 individual tools ($20 each)</li><li>3 persona Packs ($35 each)</li><li>Companion ($10, illustrative)</li></ul>
+          <ul><li>Terminal (Free)</li><li>Studio Collection (${{ $catalog.products.studio.price }})</li><li>6 individual tools</li><li>3 persona Packs</li><li>Companion (${{ $catalog.products.companion.price }}, App Store)</li></ul>
           <button type="button" data-store-action="compare">Compare All Products</button>
         </article>
       </div>

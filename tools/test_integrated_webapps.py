@@ -18,6 +18,8 @@ from web_lifecycle import creative_tools
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'runtime'))
 from package import build as build_webapp
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'CinterForgeServer'))
+from cf.hosted.store_catalog import load_catalog, public_catalog_json, catalog_path
 
 
 class WebAppReleaseContract(unittest.TestCase):
@@ -534,16 +536,16 @@ class LegacyVendorSourceMapContract(unittest.TestCase):
 class StoreOverlayContract(unittest.TestCase):
     def test_catalog_and_shell_integration(self):
         repo = Path(__file__).resolve().parents[1]
-        catalog = json.loads((repo / 'data/store.json').read_text())
+        catalog = load_catalog()
         products = catalog['products']
         self.assertEqual(len(products), 12)
         self.assertEqual(set(catalog['order']), set(products))
         self.assertEqual(set(catalog['families']), {'developer', 'designer', 'collectors'})
         self.assertEqual(products['terminal']['price'], 0)
-        self.assertEqual(products['studio']['price'], 60)
+        self.assertGreater(products['studio']['price'], 0)
         store_template = (repo / 'layouts/partials/overlays/store_panel.html').read_text()
-        self.assertIn('illustrative', store_template)
-        self.assertIn('hugo.Data.store', store_template)
+        self.assertIn('Apple App Store purchase', store_template)
+        self.assertIn('transform.Unmarshal', store_template)
         # Hugo 0.172 removes .Site.Data; cover the global shell and every partial.
         for template in (repo / 'layouts').rglob('*.html'):
             with self.subTest(template=template.relative_to(repo)):
@@ -575,7 +577,7 @@ class StoreOverlayContract(unittest.TestCase):
         if not executable: self.skipTest('Chromium unavailable')
         try: from playwright.sync_api import sync_playwright
         except ImportError: self.skipTest('Playwright unavailable')
-        catalog = html.escape((repo / 'data/store.json').read_text(), quote=True)
+        catalog = html.escape(public_catalog_json(), quote=True)
         # Exercise the real component script in Chromium with a minimal shell
         # and a synthetic native distribution reply. Full Hugo and native
         # application acceptance remain separate lifecycle gates.
@@ -621,6 +623,70 @@ class StoreOverlayContract(unittest.TestCase):
                                  {'path': '/api/terminal/distribution/download/mac', 'method': 'POST'})
             finally: browser.close()
 
+    def test_staging_sandbox_checkout_uses_account_adapter(self):
+        import html
+        executable = shutil.which('chromium') or shutil.which('chromium-browser')
+        if not executable: self.skipTest('Chromium unavailable')
+        try: from playwright.sync_api import sync_playwright
+        except ImportError: self.skipTest('Playwright unavailable')
+        repo = Path(__file__).resolve().parents[1]
+        catalog = html.escape(public_catalog_json(), quote=True)
+        markup = f'<dialog data-store-panel data-store-catalog="{catalog}">' + """
+          <div data-store-surface><span data-store-status></span><span data-store-count></span>
+          <span data-store-total></span><span data-store-mode></span>
+          <button data-store-action="home"></button><button data-store-action="cart">Cart</button>
+          <button data-store-action="close"></button><div data-store-scroll>
+          <section data-store-home><button data-store-product="designer">Designer</button>
+          <button data-store-product="vault">Vault</button></section>
+          <section data-store-view hidden><h2 id="store-view-title"></h2><div data-store-view-content></div></section>
+          </div></div></dialog>"""
+        with sync_playwright() as engine:
+            browser = engine.chromium.launch(executable_path=executable,args=['--no-sandbox'],timeout=10000)
+            try:
+                page = browser.new_page()
+                page.set_content(markup)
+                page.evaluate("""() => {
+                    window.CINTERFORGE_PRIVATE_STAGING = true;
+                    window.requests = [];
+                    window.Cinter = {Accounts: {
+                        state: {status:'authenticated',account:{csrf_token:'fixture',owned_skus:[],stripe_sandbox_checkout:true,stripe_sandbox_pending:null}},
+                        refresh: async () => {},
+                        request: async (path,body,csrf) => {
+                            window.requests.push({path,body,csrf});
+                            if (!window.allowCheckout) throw new Error('fixture unavailable');
+                            return {url:'https://evil.example/c/pay/cs_test_fixture'};
+                        }
+                    }};
+                }""")
+                page.add_script_tag(path=str(repo/'static/Code/Components/StorePanel.js'))
+                page.evaluate('window.CinterStorePanel.open()')
+                self.assertIn('Stripe sandbox',page.locator('[data-store-mode]').inner_text())
+                page.locator('[data-store-product="designer"]').click()
+                page.locator('[data-store-add="designer"]').click()
+                page.locator('[data-store-action="checkout"]').click()
+                page.wait_for_function('window.requests.length === 1')
+                self.assertEqual(page.evaluate('window.requests[0]'),{'path':'/api/v1/commerce/checkout','body':{'sku':'designer'},'csrf':'fixture'})
+                self.assertIn('fixture unavailable',page.locator('[data-store-status]').inner_text())
+                self.assertEqual(page.evaluate('Cinter.Accounts.state.account.owned_skus'),[])
+                page.locator('[data-store-action="home"]').first.click()
+                page.locator('[data-store-product="vault"]').click()
+                page.locator('[data-store-add="vault"]').click()
+                self.assertTrue(page.locator('[data-store-action="checkout"]').is_disabled())
+                page.locator('[data-store-remove="vault"]').click()
+                page.evaluate('window.allowCheckout = true')
+                page.locator('[data-store-action="checkout"]').click()
+                page.wait_for_function("document.querySelector('[data-store-status]').textContent.includes('Invalid Stripe checkout URL')")
+                self.assertEqual(page.evaluate('Cinter.Accounts.state.account.owned_skus'),[])
+                page.evaluate("Cinter.Accounts.state.account.stripe_sandbox_checkout = false; window.dispatchEvent(new Event('cinterforge-account-changed'));")
+                self.assertTrue(page.locator('[data-store-action=\"checkout\"]').is_disabled())
+                # A missing hosted marker must not turn a real cart into demo checkout.
+                page.evaluate("window.CINTERFORGE_PRIVATE_STAGING = false; window.dispatchEvent(new Event('cinterforge-account-changed'));")
+                self.assertEqual(page.locator('[data-store-action="checkout"]').inner_text(), 'Checkout unavailable')
+                self.assertTrue(page.locator('[data-store-action="checkout"]').is_disabled())
+                self.assertEqual(page.locator('[data-store-count]').inner_text(), '(1)')
+                self.assertEqual(page.evaluate('window.requests.length'), 2)
+            finally: browser.close()
+
     def test_cart_bundle_deduplication_and_global_command(self):
         import subprocess
         repo = Path(__file__).resolve().parents[1]
@@ -630,22 +696,22 @@ class StoreOverlayContract(unittest.TestCase):
             const assert = require('node:assert/strict');
             const fs = require('node:fs');
             const vm = require('node:vm');
-            const catalog = require('./data/store.json');
+            const catalog = JSON.parse(fs.readFileSync(process.argv[1], 'utf8')); 
             const {createCart} = require('./static/Code/Components/StorePanel.js');
             const cart = createCart(catalog);
             cart.add('code'); cart.add('publisher');
-            assert.equal(cart.total(),40);
+            assert.equal(cart.total(),catalog.products.code.price+catalog.products.publisher.price);
             cart.add('developer');
             assert.deepEqual(cart.items(),['developer']);
-            assert.equal(cart.total(),35);
+            assert.equal(cart.total(),catalog.products.developer.price);
             assert.equal(cart.add('code').containing,'developer');
-            cart.add('companion'); cart.add('vault'); cart.add('studio');
-            assert.deepEqual(cart.items(),['companion','studio']);
-            assert.equal(cart.total(),70);
+            assert.throws(()=>cart.add('companion'),/Not a purchasable/); cart.add('vault'); cart.add('studio');
+            assert.deepEqual(cart.items(),['studio']);
+            assert.equal(cart.total(),catalog.products.studio.price);
             assert.equal(cart.add('designer').containing,'studio');
             assert.throws(()=>cart.add('terminal'),/Not a purchasable/);
             assert.throws(()=>cart.add('__proto__'),/Not a purchasable/);
-            cart.remove('studio'); assert.equal(cart.total(),10);
+            cart.remove('studio'); assert.equal(cart.total(),0);
             cart.clear(); assert.equal(cart.total(),0);
             const source = fs.readFileSync('./static/Code/CinterForge.js','utf8');
             const start = source.indexOf('Cinter.HandleCommand = function');
@@ -658,7 +724,7 @@ class StoreOverlayContract(unittest.TestCase):
             assert.equal(c.Cinter.HandleCommand({dataset:{action:'open-store-panel'}}),true);
             assert.equal(c.Cinter.gCurrentWorkspace,'Forge');
             assert.equal(opened,1);
-        """], cwd=repo, check=True)
+        """, str(catalog_path())], cwd=repo, check=True)
 
 
 if __name__ == '__main__':

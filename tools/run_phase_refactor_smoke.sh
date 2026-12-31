@@ -106,7 +106,8 @@ fi
 
 if [[ "${RUN_HUGO}" -eq 1 ]]; then
   echo "[run_phase_refactor_smoke] Step: hugo build"
-  hugo --source "${ROOT}" --destination "${HUGO_DEST}"
+  store_catalog="$(cd "${ROOT}/../CinterForgeServer" && python3 -B -m cf.hosted.store_catalog)"
+  HUGO_PARAMS_STORECATALOG="$store_catalog" hugo --source "${ROOT}" --destination "${HUGO_DEST}"
   echo "[run_phase_refactor_smoke] Hugo output: ${HUGO_DEST}"
 else
   echo "[run_phase_refactor_smoke] Step: hugo build (skipped)"

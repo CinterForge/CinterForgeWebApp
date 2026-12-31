@@ -2722,7 +2722,8 @@ Cinter.ReconcileWorkspaceAccess = function () {
     }
     const current = this.gCurrentWorkspace || this.gCurrentWorkspaceName;
     if (entries.some(entry => entry.name === current) && !this.gActiveWorkspaces.includes(current)) {
-        this.WorkspaceButtonClicked(this.gActiveWorkspaces.includes("Universe") ? "Universe" : "Terminal");
+        const fallback = window.CINTERFORGE_DESKTOP_HOST === true ? "Terminal" : "Universe";
+        this.WorkspaceButtonClicked(this.gActiveWorkspaces.includes(fallback) ? fallback : this.gActiveWorkspaces[0]);
     }
     window.dispatchEvent(new Event("cinterforge-entitlements-changed"));
 };

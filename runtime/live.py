@@ -45,30 +45,8 @@ REVISION = 'Cloudflare-Local-Integration-03'
 CONVERTER = ROOT.parent / 'CinterForgeConverter'
 CONVERTER_PREFIX = '/creative-suite/media-encoder/'
 ASSET_PREFIX = '/assets-library/SVG/Assets/'
-PUBLIC_REGISTRY_URL = 'https://regzips.ucreg.io/reg/Cards.zip'
-PUBLIC_REGISTRY_LIMIT = 128 * 1024 * 1024
-PUBLIC_IMAGE_LIMIT = 12 * 1024 * 1024
-PUBLIC_IMAGE_HOSTS = frozenset(('ucreg.io', 'cards.scryfall.io', 'c1.scryfall.com',
-                               'images.pokemontcg.io', 'images.ygoprodeck.com'))
-
-
-def public_image_url(raw):
-    # Only the known public card-image origins, never a generic URL proxy.
-    try:
-        parts = urlsplit(raw)
-        if (not raw or len(raw) > 4096 or any(ord(c) < 33 for c in raw) or '\\' in raw
-                or parts.scheme != 'https' or parts.hostname not in PUBLIC_IMAGE_HOSTS
-                or parts.netloc != parts.hostname or parts.fragment):
-            raise ValueError('invalid origin')
-        if parts.hostname == 'ucreg.io':
-            path = unquote(parts.path)
-            prefix = '/reg/cards/'
-            name = path[len(prefix):]
-            if not path.startswith(prefix) or not name or '/' in name or '\\' in name or not name.lower().endswith(('.jpg','.jpeg','.png','.webp','.gif')):
-                raise ValueError('not a public card path')
-        return raw
-    except ValueError as exc:
-        raise RegistryError('Invalid public Card image URL', 400) from exc
+from cf.hosted.public_registry import (PUBLIC_REGISTRY_URL, PUBLIC_REGISTRY_LIMIT, PUBLIC_IMAGE_LIMIT,
+                                      PUBLIC_IMAGE_TYPES, public_image_url, public_image_valid)
 
 
 # Keep hop-by-hop headers and private session credentials off the upstreams.
@@ -312,17 +290,14 @@ class LiveAPI(LocalAPI):
                 if upstream.status != 200:
                     raise RegistryError(f'Public Card image HTTP {upstream.status}', 502)
                 mime = upstream.content_type.lower()
-                if mime not in ('image/jpeg', 'image/png', 'image/webp', 'image/gif'):
+                if mime not in PUBLIC_IMAGE_TYPES:
                     raise RegistryError('Public Card response is not a supported image', 502)
                 payload = bytearray()
                 async for chunk in upstream.content.iter_chunked(128 * 1024):
                     payload.extend(chunk)
                     if len(payload) > PUBLIC_IMAGE_LIMIT:
                         raise RegistryError('Public Card image exceeds size limit', 502)
-                valid = ((mime == 'image/jpeg' and payload.startswith(b'\xff\xd8\xff')) or
-                         (mime == 'image/png' and payload.startswith(b'\x89PNG\r\n\x1a\n')) or
-                         (mime == 'image/webp' and payload.startswith(b'RIFF') and payload[8:12] == b'WEBP') or
-                         (mime == 'image/gif' and payload[:6] in (b'GIF87a', b'GIF89a')))
+                valid = public_image_valid(mime, payload)
                 if not valid:
                     raise RegistryError('Invalid public Card image bytes', 502)
                 return web.Response(body=bytes(payload), content_type=mime)

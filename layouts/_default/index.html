@@ -37,10 +37,21 @@
         window.CINTERFORGE_ACCOUNT_GATEWAY = true;
         window.CINTERFORGE_WEB_MODE = true;
         {{ end }}
+        {{ if .Site.Params.privatestaging }}
+        window.CINTERFORGE_PRIVATE_STAGING = true;
+        {{ end }}
         window.CINTERFORGE_WEB_API_URL = {{ .Site.Params.webapiurl | jsonify | safeJS }};
         window.CINTERFORGE_LOCAL_API_PORT = {{ .Site.Params.localapiport | jsonify | safeJS }};
         window.CINTERFORGE_CLOUD_API_URL = {{ .Site.Params.cloudapiurl | jsonify | safeJS }};
     </script>
+    {{ if .Site.Params.privatestaging }}
+    <style>
+      body[data-staging-locked] > :not(#SettingsPanel):not(script):not(style) { display: none !important; }
+      body[data-staging-locked] #SettingsPanel [data-settings-panel-aside],
+      body[data-staging-locked] #SettingsPanel [data-action="close-settings-panel"] { display: none !important; }
+      body[data-staging-locked] #SettingsPanel [data-settings-panel-grid] { grid-template-columns: minmax(0, 1fr) !important; }
+    </style>
+    {{ end }}
     <!-- Files & Libraries Loader -->
 	{{ partial "loaders/jsCodeFiles.html" . }}
 
@@ -48,7 +59,7 @@
 </head>
 
 
-<body id="mainBody" style="margin:0px; border:0px;"
+<body {{ if .Site.Params.privatestaging }}data-staging-public="true" data-staging-locked="true"{{ end }} id="mainBody" style="margin:0px; border:0px;"
 	onload="setTimeout(function(){Cinter.Initialize(); }, 50);"
 	data-am-debug>
 

@@ -5,8 +5,39 @@ function AccountSettings(gCinter, root, panel) {
     this.root = root;
     this.panel = panel;
     this.section = 'account-federation';
+    // A fragment stays out of HTTP requests and preview crawlers. The existing
+    // login flow consumes the invitation only after verified enrollment.
+    this.stagingInvitation = '';
+    if (window.CINTERFORGE_PRIVATE_STAGING === true) {
+        try { this.stagingInvitation = sessionStorage.getItem('Cinter.Account.Invitation') || ''; } catch (_) {}
+        if (!/^[0-9a-f]{64}$/.test(this.stagingInvitation)) this.stagingInvitation = '';
+    }
+    if (this.gCinter.Accounts.state.account) this.storeInvitation('');
+    this.captureStagingInvitation();
     this.bind(root);
 }
+AccountSettings.prototype.captureStagingInvitation = function () {
+    if (window.CINTERFORGE_PRIVATE_STAGING !== true) return false;
+    const match = /^#invite=([0-9a-f]{64})$/.exec(window.location.hash);
+    if (!match) return false;
+    // A signed-in account must never consume an invitation for another tester.
+    this.storeInvitation(this.gCinter.Accounts.state.account ? '' : match[1]);
+    const url = new URL(window.location.href);
+    url.hash = '';
+    window.history.replaceState(window.history.state, '', url.href);
+    return true;
+};
+AccountSettings.prototype.storeInvitation = function (code) {
+    this.stagingInvitation = code;
+    if (window.CINTERFORGE_PRIVATE_STAGING !== true) return;
+    try {
+        if (code) sessionStorage.setItem('Cinter.Account.Invitation',code);
+        else sessionStorage.removeItem('Cinter.Account.Invitation');
+    } catch (_) {}
+};
+AccountSettings.prototype.isSignup = function (state) {
+    return window.CINTERFORGE_PRIVATE_STAGING === true && !state.account && /^[0-9a-f]{64}$/.test(this.stagingInvitation);
+};
 AccountSettings.prototype.isVisible = function () {
     return this.root.isConnected && !this.root.hidden && !this.panel.hidden;
 };
@@ -22,7 +53,7 @@ AccountSettings.prototype.renderSection = function (root, state) {
             else item.removeAttribute('aria-current');
         });
     }
-    root.querySelector('[data-ucreg-signin-layout]').hidden = authenticated && this.section !== 'account-federation';
+    root.querySelector('[data-ucreg-signin-layout]').hidden = state.status === 'staging-pending' || (authenticated && this.section !== 'account-federation');
     const passwordSection = authenticated && this.section === 'account-password';
     const providerOnly = authenticated && state.account.password_configured === false;
     root.querySelector('[data-ucreg-password]').hidden = !passwordSection || providerOnly;
@@ -43,7 +74,8 @@ AccountSettings.prototype.activate = function (section, entering) {
     const enteringFederation = section === 'account-federation' && this.section !== section;
     this.section = section;
     const state = this.gCinter.Accounts.state;
-    if (entering || this.renderedState !== state) {
+    const invitation = this.captureStagingInvitation();
+    if (entering || invitation || this.renderedState !== state) {
         this.renderedState = state;
         void this.RenderUCRegAccountState(this.root, state);
         // Refresh on entry, not on every left-nav click. A pending native claim
@@ -58,6 +90,10 @@ AccountSettings.prototype.activate = function (section, entering) {
 AccountSettings.prototype.bind = function (root) {
     const form = root.querySelector('[data-ucreg-login]');
     const signout = root.querySelector('[data-ucreg-logout]');
+    const invitationInput = root.querySelector('[data-ucreg-staging-invitation] input');
+    invitationInput?.addEventListener('input', () => {
+        this.storeInvitation(invitationInput.value);
+    });
     form.addEventListener('submit', async event => {
         event.preventDefault();
         if (this.ucRegAuthorization) {
@@ -65,15 +101,36 @@ AccountSettings.prototype.bind = function (root) {
             return;
         }
         const button = form.querySelector('button');
+        if (button.disabled || this.gCinter.Accounts.changing) return;
+        const signup = this.isSignup(this.gCinter.Accounts.state);
+        const confirmation = form.elements.confirm_password;
         button.disabled = true;
         try {
-            await this.gCinter.Accounts.login(form.elements.email.value, form.elements.password.value);
+            if (signup) {
+                if (form.elements.password.value !== confirmation.value) throw new Error('Passwords do not match.');
+                await this.gCinter.Accounts.signup(form.elements.email.value, form.elements.password.value, this.stagingInvitation);
+            } else {
+                await this.gCinter.Accounts.login(form.elements.email.value, form.elements.password.value);
+            }
             form.elements.password.value = '';
+            if (confirmation) confirmation.value = '';
         } catch (error) {
             root.querySelector('[data-ucreg-account-status]').textContent = error.message;
         } finally { button.disabled = false; }
     });
     root.querySelector('[data-ucreg-retry-account]').addEventListener('click', () => this.RefreshUCRegAccount(root, true));
+    root.querySelector('[data-ucreg-check-staging]')?.addEventListener('click', () => this.RefreshUCRegAccount(root, true));
+    root.querySelector('[data-ucreg-use-existing]')?.addEventListener('click', () => {
+        this.storeInvitation('');
+        void this.RenderUCRegAccountState(root, this.gCinter.Accounts.state);
+    });
+    // Back/forward cache can restore disabled provider controls from a navigation
+    // abandoned at the provider. Rebuild the same controls, preserving the invite.
+    window.addEventListener('pageshow', () => {
+        if (this.isVisible() && window.CINTERFORGE_DESKTOP_HOST !== true && window.CINTERFORGE_PRIVATE_STAGING === true) {
+            void this.RenderUCRegAccountState(root, this.gCinter.Accounts.state);
+        }
+    });
     signout.addEventListener('click', async () => {
         if (this.ucRegAuthorization) {
             root.querySelector('[data-ucreg-account-status]').textContent = 'Complete or cancel the current service authorization first.';
@@ -175,6 +232,8 @@ AccountSettings.prototype.bind = function (root) {
             this.renderedState = null;
             this.ucRegSession = null;
             this.ucRegLicenseUser = null;
+            this.ClearStagingInvitationLink(root);
+            if (state.account) this.storeInvitation('');
             root.querySelector('[data-ucreg-user-rows]').replaceChildren();
             root.querySelector('[data-ucreg-license-history]').replaceChildren();
             root.querySelector('[data-ucreg-license-summary]').textContent = '';
@@ -211,7 +270,27 @@ AccountSettings.prototype.RenderUCRegAccountState = async function (root, state)
     const users = root.querySelector('[data-ucreg-users]');
     form.hidden = logout.hidden = users.hidden = true;
     root.querySelector('[data-ucreg-retry-account]').hidden = state.status !== 'offline';
-    root.querySelector('[data-ucreg-account-heading]').textContent = state.status === 'authenticated' ? (state.account.role === 'admin' ? 'Admin Console' : 'Your CinterForge account') : 'Sign in to CinterForge';
+    if (state.account) this.storeInvitation('');
+    const signup = this.isSignup(state);
+    const confirmation = form.elements.confirm_password;
+    form.querySelector('[data-ucreg-email-heading]').textContent = signup ? 'Create account with email' : 'Sign in with email';
+    form.querySelector('button').textContent = signup ? 'Create account' : 'Sign in';
+    form.querySelector('[data-ucreg-email-note]').textContent = signup ? 'Create your CinterForge account. Staging access is approved separately.' : 'Use your existing CinterForge account. Connect external services after signing in.';
+    form.elements.password.autocomplete = signup ? 'new-password' : 'current-password';
+    form.elements.password.minLength = signup ? 12 : 1;
+    form.elements.password.maxLength = 1024;
+    confirmation.disabled = !signup;
+    confirmation.required = signup;
+    confirmation.minLength = 12;
+    confirmation.maxLength = 1024;
+    confirmation.closest('label').hidden = !signup;
+    if (!signup) confirmation.value = '';
+    const pending = state.status === 'staging-pending';
+    const pendingPanel = root.querySelector('[data-ucreg-staging-pending]');
+    if (pendingPanel) pendingPanel.hidden = !pending;
+    const existingButton = root.querySelector('[data-ucreg-use-existing]');
+    if (existingButton) existingButton.hidden = !signup;
+    root.querySelector('[data-ucreg-account-heading]').textContent = pending ? 'Staging access awaiting approval' : state.status === 'authenticated' ? (state.account.role === 'admin' ? 'Admin Console' : 'Your CinterForge account') : signup ? 'Sign Up' : window.CINTERFORGE_PRIVATE_STAGING === true ? 'Sign In' : 'Sign in to CinterForge';
     root.querySelector('[data-ucreg-owned]').hidden = true;
     root.querySelector('[data-ucreg-license-panel]').hidden = true;
     root.querySelector('[data-ucreg-user-rows]').replaceChildren();
@@ -222,6 +301,13 @@ AccountSettings.prototype.RenderUCRegAccountState = async function (root, state)
     const passwordForm = root.querySelector('[data-ucreg-password]');
     if (passwordForm) passwordForm.reset();
     root.querySelector('[data-ucreg-create-user]').reset();
+    const stagingAdmin = root.querySelector('[data-ucreg-staging-admin]');
+    if (stagingAdmin) {
+        stagingAdmin.hidden = true;
+        this.ClearStagingInvitationLink(root);
+        stagingAdmin.querySelector('[data-ucreg-invite-label]').value = '';
+        stagingAdmin.querySelector('[data-ucreg-invite-list]').replaceChildren();
+    }
     root.querySelector('[data-ucreg-recovery]').reset();
     root.querySelector('[data-ucreg-link-password] input').value = '';
     this.renderSection(root, state);
@@ -234,8 +320,11 @@ AccountSettings.prototype.RenderUCRegAccountState = async function (root, state)
         this.renderSection(root, state);
         await this.loadUsersIfSelected(root);
         return;
+    } else if (pending) {
+        status.textContent = (state.account.email || state.account.display_name || 'CinterForge account') + ' · ' + state.account.cinterforge_id;
+        logout.hidden = false;
     } else if (state.status === 'anonymous' || state.status === 'expired') {
-        status.textContent = state.status === 'expired' ? 'Session expired. Sign in again.' : 'Sign in with email or a service. First-time service sign-in creates a new account.';
+        status.textContent = signup ? 'Create your CinterForge account' : state.status === 'expired' ? 'Session expired. Sign in again.' : window.CINTERFORGE_PRIVATE_STAGING === true ? 'Use your existing CinterForge account.' : 'Sign in with email or a service. First-time service sign-in creates a new account.';
         form.hidden = false;
     } else status.textContent = state.error || 'Checking account…';
     this.renderSection(root, state);
@@ -258,6 +347,10 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
     let removing = false;
     let authorizing = false;
     controls.sort((a,b) => Number(a.dataset.order) - Number(b.dataset.order));
+    const invite = panel.querySelector('[data-ucreg-staging-invitation]');
+    if (state.account) this.storeInvitation('');
+    const signup = this.isSignup(state);
+    if (invite) { invite.hidden = true; invite.querySelector('input').value = ''; }
     const password = panel.querySelector('[data-ucreg-link-password]');
     const input = password.querySelector('input');
     const status = panel.querySelector('[data-ucreg-provider-status]');
@@ -280,7 +373,7 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
     const active = panel.querySelector('[data-ucreg-provider-buttons]');
     const other = panel.querySelector('[data-ucreg-unavailable-buttons]');
     const details = panel.querySelector('[data-ucreg-unavailable]');
-    const actionLabel = button => (account ? 'Connect ' : 'Sign in with ') + button.dataset.label;
+    const actionLabel = button => (account ? 'Connect ' : signup ? 'Create account with ' : 'Sign in with ') + button.dataset.label;
     let gameButton = null;
     const removal = (body, label) => {
         const remove = document.createElement('button');
@@ -421,7 +514,7 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
 
     };
     panel.hidden = false;
-    heading.textContent = account ? 'Connected services' : 'Sign in with a service';
+    heading.textContent = account ? 'Connected services' : signup ? 'Create account with a service' : 'Sign in with a service';
     linked.textContent = account ? 'Connect another account using its service row, or remove an individual connection.' : 'Use a linked service to return to your account, or a new service identity to create an account. To add a service to an existing account, sign in to that account first.';
     password.hidden = true;
     input.value = '';
@@ -444,6 +537,13 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
         return;
     }
     if (!current()) return;
+    if (result.staging && !account) {
+        if (invite) {
+            invite.hidden = !signup;
+            invite.querySelector('input').value = this.stagingInvitation;
+        }
+        linked.textContent = signup ? 'Create your CinterForge account. Staging access is approved separately.' : 'Sign in with a connected service. New members need a CinterForge invitation.';
+    }
     const configured = new Set(result.providers);
     let requiresConfirmation = !!account && result.link_confirmation_required !== false;
     const enabled = [];
@@ -476,11 +576,14 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
                 const pending = this.UCRegRequest('/api/v1/auth/start', {
                     provider, mode:account ? 'link' : 'login',
                     ...(resource ? {resource} : {}),
+                    ...(result.staging && !account && invite?.querySelector('input').value.trim() ? {invitation:invite.querySelector('input').value.trim()} : {}),
                     ...(hasConfirmation ? {current_password:input.value} : {})
                 }, account?.csrf_token);
                 input.value = '';
                 const response = await pending;
                 if (!native && !current()) return;
+                // Keep a valid invitation until account creation actually succeeds.
+                // Returning from a cancelled provider must not lose it.
                 requiresConfirmation = false;
                 password.hidden = true;
                 if (attempt) {
@@ -539,7 +642,7 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
                         enabled.forEach(control => { control.disabled = false; });
                     }
                     if (root.isConnected && !this.ucRegAuthorization && outcome) status.textContent = outcome;
-                } else if (!native && current() && outcome) {
+                } else if (!native && current()) {
                     enabled.forEach(control => { control.disabled = false; });
                 }
             }
@@ -570,23 +673,194 @@ AccountSettings.prototype.RenderUCRegProviders = async function (root, state) {
     showAuthorization();
 };
 
+AccountSettings.prototype.ClearStagingInvitationLink = function (root) {
+    const stage = root.querySelector('[data-ucreg-staging-admin]');
+    if (!stage) return;
+    stage.querySelector('[data-ucreg-invite-code]').textContent = '';
+    const group = stage.querySelector('[data-ucreg-invite-link-group]');
+    group.hidden = true;
+    group.querySelector('input').value = '';
+    group.querySelector('button').onclick = null;
+};
+
+AccountSettings.prototype.ShowStagingInvitationLink = function (root, response, session) {
+    if (!/^[0-9a-f]{64}$/.test(response.code || '') || !Number.isFinite(response.expires) || response.expires * 1000 <= Date.now()) {
+        throw new Error('Invalid staging invitation response');
+    }
+    const stage = root.querySelector('[data-ucreg-staging-admin]');
+    const group = stage.querySelector('[data-ucreg-invite-link-group]');
+    const input = group.querySelector('input');
+    const button = group.querySelector('button');
+    const status = root.querySelector('[data-ucreg-user-status]');
+    // Use the same canonical public URL as the preview metadata.
+    const url = new URL(document.querySelector('meta[property="og:url"]')?.content || window.location.origin);
+    if (url.protocol !== 'https:' || url.pathname !== '/' || url.search || url.hash || url.username || url.password) {
+        throw new Error('Invalid staging invitation origin');
+    }
+    url.hash = 'invite=' + response.code;
+    stage.querySelector('[data-ucreg-invite-code]').textContent = response.code;
+    input.value = url.href;
+    group.hidden = false;
+    button.onclick = async () => {
+        if (this.ucRegSession !== session || this.section !== 'account-users' || !this.isVisible() || group.hidden) return;
+        if (response.expires * 1000 <= Date.now()) {
+            this.ClearStagingInvitationLink(root);
+            status.textContent = 'Invitation expired. Create another invitation.';
+            return;
+        }
+        try {
+            await navigator.clipboard.writeText(input.value);
+            if (this.ucRegSession === session && !group.hidden) status.textContent = 'Invitation link copied.';
+        } catch (_) {
+            if (this.ucRegSession !== session || group.hidden) return;
+            input.focus();
+            input.select();
+            status.textContent = 'Clipboard unavailable. Copy the selected invitation link manually.';
+        }
+    };
+    return url.href;
+};
+
 AccountSettings.prototype.RefreshUCRegUsers = async function (root) {
     const session = this.ucRegSession;
     if (!session || session.role !== 'admin') return;
     const result = await this.UCRegRequest('/api/v1/admin/users', {action: 'read'}, session.csrf_token);
     if (!root.isConnected || this.ucRegSession !== session || this.section !== 'account-users') return;
     const rows = root.querySelector('[data-ucreg-user-rows]');
+    const stage = root.querySelector('[data-ucreg-staging-admin]');
+    const status = root.querySelector('[data-ucreg-user-status]');
+    const change = async (body) => {
+        try {
+            const response = await this.UCRegRequest('/api/v1/admin/users', body, session.csrf_token);
+            if (body.action === 'delete') {
+                if (response.deleted !== 1) throw new Error('Tester account was not deleted.');
+                if (this.ucRegSession === session && this.ucRegLicenseUser?.id === body.id) {
+                    this.ucRegLicenseUser = null;
+                    root.querySelector('[data-ucreg-license-panel]').hidden = true;
+                    root.querySelector('[data-ucreg-recovery]').reset();
+                }
+            }
+            if (this.ucRegSession !== session || this.section !== 'account-users' || !this.isVisible()) return;
+            if (body.action === 'staging_invite') {
+                this.ShowStagingInvitationLink(root, response, session);
+                stage.querySelector('[data-ucreg-invite-label]').value = '';
+            } else if (body.action === 'staging_invite_revoke') {
+                // Revoke clears the selected link; list responses never include invitation codes.
+                this.ClearStagingInvitationLink(root);
+            }
+            status.textContent = body.action === 'delete' ? 'Tester deleted. Create a new invitation to enroll again.' : 'Staging access updated.';
+            await this.RefreshUCRegUsers(root);
+        } catch (error) { if (this.ucRegSession === session) status.textContent = error.message; }
+    };
+    if (stage) {
+        stage.hidden = result.staging !== true;
+        if (result.staging) {
+            const create = stage.querySelector('[data-ucreg-invite-create]');
+            create.onclick = async () => {
+                if (create.disabled) return;
+                create.disabled = true;
+                this.ClearStagingInvitationLink(root);
+                try { await change({action:'staging_invite',label:stage.querySelector('[data-ucreg-invite-label]').value}); }
+                finally { create.disabled = false; }
+            };
+            const list = stage.querySelector('[data-ucreg-invite-list]');
+            list.replaceChildren();
+            for (const invitation of result.invitations || []) {
+                const row = document.createElement('div');
+                row.textContent = invitation.label + ' · expires ' + new Date(invitation.expires*1000).toLocaleString() + ' ';
+                const revoke = document.createElement('button');
+                revoke.type = 'button'; revoke.textContent = 'Revoke invitation';
+                revoke.onclick = () => change({action:'staging_invite_revoke',reference:invitation.reference});
+                const copy = document.createElement('button');
+                copy.type = 'button'; copy.textContent = 'Copy Link';
+                copy.disabled = invitation.copyable !== 1 && invitation.copyable !== true;
+                if (copy.disabled) copy.title = 'Older hash-only invitation. Create a new one to copy a link.';
+                copy.onclick = async () => {
+                    if (copy.disabled) return;
+                    copy.disabled = true;
+                    try {
+                        // Safari requires clipboard.write to begin inside the click,
+                        // not after the network request. Supply the text as a promise.
+                        // Recover the secret only for the selected invitation.
+                        const link = this.UCRegRequest('/api/v1/admin/users', {action:'staging_invite_copy',reference:invitation.reference}, session.csrf_token).then(response => {
+                            if (this.ucRegSession !== session || this.section !== 'account-users' || !this.isVisible()) throw new Error('Invitation selection changed');
+                            return this.ShowStagingInvitationLink(root,response,session);
+                        });
+                        let clipboard;
+                        if (typeof ClipboardItem === 'function' && typeof navigator.clipboard?.write === 'function') {
+                            try {
+                                const blob = link.then(value => new Blob([value], {type:'text/plain'}));
+                                // Even if the browser rejects construction synchronously, handle the promise.
+                                blob.catch(() => {});
+                                clipboard = navigator.clipboard.write([new ClipboardItem({'text/plain':blob})]);
+                                // Attach rejection handling immediately, even if retrieval fails.
+                                clipboard = Promise.resolve(clipboard).then(() => true, () => false);
+                            } catch (_) {}
+                        }
+                        await link;
+                        if (this.ucRegSession !== session || this.section !== 'account-users' || !this.isVisible()) return;
+                        if (clipboard && await clipboard) {
+                            if (this.ucRegSession === session && this.section === 'account-users' && this.isVisible()) status.textContent = 'Invitation link copied.';
+                        } else {
+                            // Browsers without promise-backed clipboard support can copy
+                            // the revealed link with a fresh trusted click.
+                            const input = stage.querySelector('[data-ucreg-invite-link]');
+                            input.focus(); input.select();
+                            status.textContent = 'Invitation link ready. Click Copy Link below or copy the selected link manually.';
+                        }
+                    } catch (error) { if (this.ucRegSession === session) status.textContent = error.message; }
+                    finally { copy.disabled = false; }
+                };
+                row.append(copy,revoke); list.appendChild(row);
+            }
+        }
+    }
     rows.replaceChildren();
     for (const user of result.data) {
         const row = rows.insertRow();
-        for (const value of [user.cinterforge_id, user.email || 'Provider account', user.role, user.is_active ? 'Yes' : 'No']) {
+        for (const value of [user.cinterforge_id, user.email || user.provider_email || user.display_name || 'Provider account', user.role, user.is_active ? 'Yes' : 'No']) {
             row.insertCell().textContent = value || '—';
         }
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = 'Manage';
         button.addEventListener('click', () => this.OpenUCRegLicenses(root, user));
-        row.insertCell().appendChild(button);
+        const actions = row.insertCell();
+        actions.appendChild(button);
+        if (result.staging && user.role !== 'admin') {
+            const access = document.createElement('button');
+            access.type = 'button';
+            access.textContent = user.staging_access ? 'Revoke staging' : 'Grant staging';
+            access.onclick = () => change({action:'staging_access',id:user.id,allowed:!user.staging_access});
+            actions.appendChild(access);
+            const remove = document.createElement('button');
+            remove.type = 'button'; remove.textContent = 'Delete user';
+            const label = (user.email || user.provider_email || user.display_name || 'Provider account') + ' · ' + user.cinterforge_id;
+            remove.setAttribute('aria-label', 'Delete user ' + label);
+            const cancel = document.createElement('button');
+            cancel.type = 'button'; cancel.textContent = 'Cancel'; cancel.hidden = true;
+            const current = () => row.isConnected && this.ucRegSession === session && this.section === 'account-users' && this.isVisible();
+            const reset = () => {
+                remove.textContent = 'Delete user'; cancel.hidden = true;
+                button.disabled = access.disabled = remove.disabled = cancel.disabled = false;
+            };
+            cancel.onclick = () => { if (current()) { reset(); status.textContent = ''; } };
+            remove.onclick = async () => {
+                if (!current() || remove.disabled) return;
+                if (cancel.hidden) {
+                    remove.textContent = 'Confirm deletion';
+                    cancel.hidden = false;
+                    button.disabled = access.disabled = true;
+                    status.textContent = 'Delete ' + label + '? This signs out the tester and releases connected sign-in identities. The old account ID and license history are retained but cannot be reused. A new invitation is required to enroll again.';
+                    return;
+                }
+                remove.disabled = cancel.disabled = true;
+                try { await change({action:'delete',id:user.id,confirmation:user.cinterforge_id}); }
+                finally { if (current()) reset(); }
+            };
+            actions.appendChild(remove);
+            actions.appendChild(cancel);
+        }
     }
 };
 
@@ -613,7 +887,7 @@ AccountSettings.prototype.OpenUCRegLicenses = async function (root, user) {
     const status = root.querySelector('[data-ucreg-license-status]');
     panel.hidden = false;
     form.hidden = true;
-    root.querySelector('[data-ucreg-license-title]').textContent = 'Licenses — ' + (user.email || 'Provider account') + ' · ' + user.cinterforge_id;
+    root.querySelector('[data-ucreg-license-title]').textContent = 'Licenses — ' + (user.email || user.provider_email || user.display_name || 'Provider account') + ' · ' + user.cinterforge_id;
     root.querySelector('[data-ucreg-license-summary]').textContent = '';
     root.querySelector('[data-ucreg-license-history]').replaceChildren();
     status.textContent = 'Loading licenses…';
@@ -689,7 +963,7 @@ AccountSettings.prototype.RenderUCRegLicenses = function (root, result) {
 
 	function setActiveSection(panel, section) {
 		if (!panel || !section) return;
-        if (section === 'account') section = 'account-federation';
+        if (section === 'account' || document.body.hasAttribute('data-staging-locked')) section = 'account-federation';
         var state = window.Cinter?.Accounts?.state;
         var usersNav = panel.querySelector('[data-settings-nav-item][data-section="account-users"]');
         if (usersNav) usersNav.hidden = state?.status === 'authenticated' && state.account.role !== 'admin';
@@ -1258,6 +1532,10 @@ AccountSettings.prototype.RenderUCRegLicenses = function (root, result) {
 	function setOpen(open, section) {
 		var panel = getPanel();
 		if (!panel) return;
+        if (document.body.hasAttribute('data-staging-locked')) {
+            if (!open) return;
+            section = 'account-federation';
+        }
 
 		if (open) {
 			panel.removeAttribute('hidden');
@@ -1459,8 +1737,25 @@ AccountSettings.prototype.RenderUCRegLicenses = function (root, result) {
 		}
 	}
 
+    // A copied link can navigate to a new fragment in an already open tab.
+    // Use the same account overlay, without reloading or redeeming on GET.
+    function openStagingInvitation() {
+        if (window.CINTERFORGE_PRIVATE_STAGING !== true || !/^#invite=[0-9a-f]{64}$/.test(window.location.hash)) return;
+        if (window.Cinter?.Accounts.state.account) {
+            const url = new URL(window.location.href);
+            url.hash = '';
+            window.history.replaceState(window.history.state, '', url.href);
+            return;
+        }
+        setOpen(true, 'account-federation');
+    }
+    window.addEventListener('hashchange', () => {
+        if (window.Cinter?._stagingWorkspaceReady) openStagingInvitation();
+    });
+
 	window.CinterSettingsPanel = {
 		init: init,
+        openStagingInvitation: openStagingInvitation,
 		open: function (section) { setOpen(true, section); },
         openAccountReturn: function () {
             var section = 'account-federation';

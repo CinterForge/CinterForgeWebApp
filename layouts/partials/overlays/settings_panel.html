@@ -370,17 +370,20 @@
           <button type="button" class="ucreg-retry" data-ucreg-retry-account hidden>Try again</button>
           <div class="ucreg-signin-layout" data-ucreg-signin-layout>
             <form data-ucreg-login hidden>
-              <h2>Sign in with email</h2>
+              <h2 data-ucreg-email-heading>Sign in with email</h2>
               <label>Email address <input name="email" type="email" autocomplete="username" placeholder="you@example.com" required></label>
               <label>Password <input name="password" type="password" autocomplete="current-password" placeholder="Your password" required></label>
+              <label data-ucreg-confirm-password hidden>Confirm password <input name="confirm_password" type="password" autocomplete="new-password" disabled></label>
               <button class="ucreg-signin-submit" type="submit">Sign in</button>
-              <p class="ucreg-signin-note">Use your existing CinterForge account. Connect external services after signing in.</p>
+              <p class="ucreg-signin-note" data-ucreg-email-note>Use your existing CinterForge account. Connect external services after signing in.</p>
             </form>
             <section data-ucreg-federation>
               <h2 data-ucreg-provider-heading>Sign in with a service</h2>
               <p data-ucreg-linked></p>
               <p data-ucreg-provider-status role="status" aria-live="polite">Checking provider availability…</p>
               <button type="button" class="ucreg-retry" data-ucreg-cancel-authorization hidden>Cancel authorization</button>
+              <label data-ucreg-staging-invitation hidden>CinterForge invitation <input type="password" autocomplete="off" maxlength="64" readonly></label>
+              <button type="button" class="ucreg-retry" data-ucreg-use-existing hidden>Already have an account? Sign in</button>
               <label data-ucreg-link-password hidden>Confirm current password to connect <input type="password" autocomplete="current-password"></label>
               <div class="ucreg-provider-grid" data-ucreg-provider-buttons></div>
               <details data-ucreg-unavailable>
@@ -395,6 +398,10 @@
               </details>
             </section>
           </div>
+          <section data-ucreg-staging-pending hidden>
+            <p>Your CinterForge account is ready. Staging access requires separate administrator approval.</p>
+            <button type="button" data-ucreg-check-staging>Check staging access</button>
+          </section>
           <p data-ucreg-provider-password-notice hidden>This account signs in through its connected services. No CinterForge password is configured.</p>
           <form data-ucreg-password hidden>
             <h2>Change password</h2>
@@ -417,8 +424,21 @@
               <label>Role <select name="role"><option value="member">Member</option><option value="manager">Manager</option><option value="admin">Admin</option></select></label>
               <button type="submit">Add user</button>
             </form>
+            <section data-ucreg-staging-admin hidden>
+              <h3>Join CinterForge invitations</h3>
+              <p>Invite someone to create a CinterForge account. Staging access is granted separately in the user list. Each invitation is single-use and expires after 24 hours. Share it privately.</p>
+              <label>Invitation label <input data-ucreg-invite-label maxlength="120" autocomplete="off"></label>
+              <button type="button" data-ucreg-invite-create>Create invitation</button>
+              <output data-ucreg-invite-code></output>
+              <div data-ucreg-invite-link-group hidden>
+                <label>Invitation link <input data-ucreg-invite-link type="url" readonly autocomplete="off" spellcheck="false"></label>
+                <button type="button" data-ucreg-invite-copy>Copy Link</button>
+                <small>Paste into Messages, Discord or email. Anyone with the link can use the invitation once, so share it privately.</small>
+              </div>
+              <div data-ucreg-invite-list></div>
+            </section>
             <p data-ucreg-user-status role="status" aria-live="polite"></p>
-            <table><thead><tr><th>CinterForge ID</th><th>Email</th><th>Role</th><th>Active</th><th>Licenses</th></tr></thead><tbody data-ucreg-user-rows></tbody></table>
+            <table><thead><tr><th>CinterForge ID</th><th>Email</th><th>Role</th><th>Active</th><th>Actions</th></tr></thead><tbody data-ucreg-user-rows></tbody></table>
             <section data-ucreg-license-panel hidden>
               <h2 data-ucreg-license-title>Manage licenses</h2>
               <p data-ucreg-license-summary></p>

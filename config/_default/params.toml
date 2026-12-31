@@ -2,6 +2,7 @@
 # boundary routes /api to the shared Python services.
 webApiURL = "/api"
 accountGateway = false
+privateStaging = false
 # The standalone live Hugo host proxies /api on the same origin.
 # The legacy separate runtime port remains available for old preview clients.
 localApiPort = 20383

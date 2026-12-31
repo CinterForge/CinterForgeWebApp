@@ -176,9 +176,9 @@ def prepare_local():
     return python
 
 
-def setup():
+def setup(*, staging=False):
     execute(hugo_tool(), 'version')
-    python = prepare_local()
+    python = require_environment() if staging else prepare_local()
     # Reuse the existing Server-owned acquisition only during explicit Setup.
     # This does not rebuild native Terminal; RuntimeEnv uses its existing owner.
     runtime_execute(python, '-c',
@@ -187,9 +187,14 @@ def setup():
     # The same maintained producer used by Terminal; no Terminal application rebuild.
     sys.path.insert(0, str(ROOT / 'tools'))
     from web_lifecycle import code
-    if not code.valid(BUILDS):
+    # Private staging must reconcile the current owner recipe, not merely
+    # accept a workbench whose files happen to exist. The producer's normal
+    # Setup/Build receipts skip unchanged dependencies and compilation.
+    if staging or not code.valid(BUILDS):
         if (ROOT.parent / 'CinterForgeCode').is_dir():
             code.setup(ROOT.parent, BUILDS)
+        elif staging:
+            raise RuntimeError('Private staging requires the current CinterForgeCode source checkout for Code browser Setup')
         else:
             print('[WebApp] Code browser build missing; CinterForgeCode source checkout required for setup.', flush=True)
 
@@ -221,24 +226,53 @@ def run(account_policy=False):
     runtime_execute(python, ROOT / 'runtime/live.py', '--builds', BUILDS, *(['--account-policy'] if account_policy else []), '--', *command, env=env)
 
 
-def build_restricted():
-    # Local static acceptance of the restricted browser surface. Never deploy.
-    python = prepare_local()
-    RESTRICTED.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='WebApp-', dir=RESTRICTED) as temporary:
+def build_restricted(*, staging=False):
+    # Same authored browser producer, with the explicitly selected HTTPS origin.
+    python = require_environment(repair=False) if staging else prepare_local()
+    from ServerSDK.Common.Hosting.filesystem import generated_scratch
+    output = BUILDS / 'Applications/UCReg/Staging' if staging else RESTRICTED
+    site = output / 'Site'
+    origin = 'https://staging.ucreg.io' if staging else LOCAL_ORIGIN
+    output.mkdir(parents=True, exist_ok=True)
+    with generated_scratch(dir=output, prefix='WebApp-') as temporary:
         candidate = Path(temporary) / 'Site'
-        env = dict(os.environ, HUGO_PARAMS_ACCOUNTGATEWAY='true', HUGO_RESOURCEDIR=str(RESTRICTED / 'Resources'))
-        execute(hugo_tool(), '--source', ROOT, '--environment', 'production', '--baseURL', LOCAL_ORIGIN+'/',
-                '--destination', candidate, '--cacheDir', RESTRICTED / 'Cache', env=env)
-        runtime_execute(python, ROOT/'runtime/stage_browser.py', '--builds', BUILDS, '--site', candidate, '--hugo', hugo_tool())
+        env = dict(os.environ, HUGO_PARAMS_ACCOUNTGATEWAY='true',
+                   HUGO_PARAMS_PRIVATESTAGING='true' if staging else 'false',
+                   HUGO_RESOURCEDIR=str(output / 'Resources'))
+        execute(hugo_tool(), '--source', ROOT, '--environment', 'production', '--baseURL', origin+'/',
+                '--destination', candidate, '--cacheDir', output / 'Cache', env=env)
+        runtime_execute(python, ROOT/'runtime/stage_browser.py', '--builds', BUILDS, '--site', candidate,
+                        '--hugo', hugo_tool(), *(['--private-staging'] if staging else []))
         previous = Path(temporary) / 'Previous'
-        if RESTRICTED_SITE.exists(): RESTRICTED_SITE.rename(previous)
-        try: candidate.rename(RESTRICTED_SITE)
+        if site.exists(): site.rename(previous)
+        try: candidate.rename(site)
         except BaseException:
-            if previous.exists(): previous.rename(RESTRICTED_SITE)
+            if previous.exists(): previous.rename(site)
             raise
-    print('[WebApp] Local restricted site: '+str(RESTRICTED_SITE), flush=True)
+    print('[WebApp] Built browser site: '+str(site), flush=True)
     return python
+
+
+def staging_lifecycle(verb, tail):
+    # Server owns the Worker and its deployment; WebApp owns Hugo and existing
+    # browser content. No native Terminal build or local account store access.
+    if verb not in ('setup','build','stage','test','all','publish'):
+        raise RuntimeError('Use the standard Setup/Build/Stage/Test/Publish staging lifecycle')
+    if (verb == 'publish' and tail not in (['internal'],['dryrun'])) or (verb != 'publish' and tail):
+        raise RuntimeError('Private staging Publish accepts only internal or dryrun')
+    phases = ('setup','build','stage','test') if verb == 'all' else (verb,)
+    for phase in phases:
+        if phase == 'setup': setup(staging=True)
+        python = require_environment(repair=False)
+        def worker(action, *args):
+            runtime_execute(python, '-m', 'cf.hosted.staging_publish', action, BUILDS, *args, cwd=SERVER)
+        if phase == 'build':
+            worker('build')
+            build_restricted(staging=True)
+            worker('record_build')
+        elif phase == 'publish': worker(phase, tail[0])
+        else: worker(phase)
+
 
 
 def run_restricted():
@@ -251,6 +285,11 @@ def run_restricted():
 
 
 def main():
+    # Both local and private staging dispatch consume the sibling Server owner.
+    sys.path.insert(0, str(SERVER))
+    if len(sys.argv) >= 3 and sys.argv[2] == 'staging':
+        staging_lifecycle(sys.argv[1], sys.argv[3:])
+        return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('verb', choices=('setup', 'prepare', 'test', 'initialize', 'run', 'build', 'stage'))
     parser.add_argument('target', choices=('local', 'cloudflare'))
